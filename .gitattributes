@@ -1,0 +1,5 @@
+# Keep sources, documents and test expectations identical on every operating system.
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
+pnpm-lock.yaml linguist-generated
