@@ -3,6 +3,7 @@
     "version": "0.1.0",
     "private": true,
     "description": "The haumea workspace: the command (apps/cli), the dashboard (apps/web), the runtime (packages/core) and the Source plugins (plugins/*).",
+    "license": "Apache-2.0",
     "type": "module",
     "scripts": {
         "build": "turbo run build",

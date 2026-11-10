@@ -3,6 +3,7 @@
     "version": "0.1.0",
     "private": true,
     "description": "The operator's dashboard of haumea: a React app that the dashboard's loopback listener serves.",
+    "license": "Apache-2.0",
     "type": "module",
     "scripts": {
         "dev": "vite",

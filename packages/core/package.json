@@ -2,6 +2,12 @@
     "name": "@haumea/core",
     "version": "0.1.0",
     "description": "The runtime of haumea: the Engine, the Policy, the agents, the state, the dashboard's API, and the contract a Source plugin builds on (`@haumea/core/plugin`).",
+    "license": "Apache-2.0",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/egoisutolabs/haumea.git",
+        "directory": "packages/core"
+    },
     "files": [
         "dist",
         "src",

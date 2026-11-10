@@ -1,0 +1,19 @@
+haumea
+Copyright 2026 egoisutolabs
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+haumea follows the design of two projects, and parts of its code are adapted from them:
+
+- dsh-superagent (the agent policy: the gate, Mandates, Tickets, tool tiers)
+  Copyright (c) 2026 DeepSeek Harness Team. MIT License.
+- pi (the agent loop and the durable state: pi-agent-core, pi-durable)
+  Copyright (c) 2025 Mario Zechner. MIT License.
+
+The repository also holds, for its own checks and not as part of the product:
+
+- anti-slop, an oxlint plugin, in tools/oxlint/anti-slop
+  Copyright (c) 2026 Dillon Mulroy. MIT License (tools/oxlint/anti-slop/LICENSE).
+- Parts of ESLint Stylistic, in tools/oxlint/anti-slop/vendor/eslint-stylistic
+  Copyright OpenJS Foundation and other contributors, and ESLint Stylistic contributors. MIT License
+  (tools/oxlint/anti-slop/vendor/eslint-stylistic/LICENSE).

@@ -2,6 +2,12 @@
     "name": "haumea",
     "version": "0.1.0",
     "description": "Always-on maintenance agent: answers team chat, reads Datadog, runs Jenkins jobs, files Jira issues. This is the `haumea` command: set it up, check it, serve it.",
+    "license": "Apache-2.0",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/egoisutolabs/haumea.git",
+        "directory": "apps/cli"
+    },
     "bin": {
         "haumea": "bin/haumea.mjs"
     },

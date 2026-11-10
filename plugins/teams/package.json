@@ -2,6 +2,12 @@
     "name": "@haumea/teams",
     "version": "0.1.0",
     "description": "The teams Source of haumea. Microsoft Teams: messages of a bot in chats and channels, with Approval cards.",
+    "license": "Apache-2.0",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/egoisutolabs/haumea.git",
+        "directory": "plugins/teams"
+    },
     "files": [
         "dist",
         "src"

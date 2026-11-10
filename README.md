@@ -108,3 +108,8 @@ The repository is a workspace (pnpm, with Turborepo for the tasks): `apps/cli` i
 - `packages/core/test/crash-matrix.test.ts` is part of the tests: it stops the process at each commit of one piece of work, before it and after it, starts again on the same file, and checks that nothing is lost and no write runs twice.
 - `pnpm golden` asks the real assessor model to judge a set of candidates with known answers (`packages/core/test/golden/`). It needs the model's settings in `.env` and costs tokens, so it is not part of `pnpm check`. Run it after a change of a prompt or of the model.
 - `.github/workflows/check.yml` runs all three, and builds the dashboard, on each push and pull request.
+
+## License
+
+haumea is licensed under the [Apache License 2.0](LICENSE). [NOTICE](NOTICE) names the projects it builds on.
+To report a security problem, read [SECURITY.md](SECURITY.md). To send a change, read [CONTRIBUTING.md](CONTRIBUTING.md).

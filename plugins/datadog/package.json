@@ -2,6 +2,12 @@
     "name": "@haumea/datadog",
     "version": "0.1.0",
     "description": "The datadog Source of haumea. Datadog: monitor alerts through a webhook.",
+    "license": "Apache-2.0",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/egoisutolabs/haumea.git",
+        "directory": "plugins/datadog"
+    },
     "files": [
         "dist",
         "src"

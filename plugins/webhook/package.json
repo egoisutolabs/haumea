@@ -2,6 +2,12 @@
     "name": "@haumea/webhook",
     "version": "0.1.0",
     "description": "The webhook Source of haumea. A generic webhook: any JSON POST becomes an event through templates (Jenkins and others).",
+    "license": "Apache-2.0",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/egoisutolabs/haumea.git",
+        "directory": "plugins/webhook"
+    },
     "files": [
         "dist",
         "src"

@@ -2,6 +2,12 @@
     "name": "@haumea/github",
     "version": "0.1.0",
     "description": "The github Source of haumea. GitHub: CI events, pull request and issue conversations, comments as answers.",
+    "license": "Apache-2.0",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/egoisutolabs/haumea.git",
+        "directory": "plugins/github"
+    },
     "files": [
         "dist",
         "src"
