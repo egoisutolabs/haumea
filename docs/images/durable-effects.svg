@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="480" viewBox="0 0 1080 480" role="img" aria-labelledby="t d">
+<title id="t">Commit first, then act</title>
+<desc id="d">Each change is one transaction. What must happen next is stored in it, and runs after the commit.</desc>
+<style>text{font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}.bg{fill:#FFFFFF}.bg2{fill:#F8FAFC}.frame{stroke:#E2E8F0}.dot{fill:#E2E8F0}.card{fill:#FFFFFF}.ink{fill:#0F172A}.sub{fill:#475569}.mute{fill:#94A3B8}.edge{stroke:#94A3B8}.edgef{fill:#94A3B8}.hair{stroke:#E2E8F0}.t-indigo{fill:#EEF2FF}.b-indigo{stroke:#C7D2FE}.a-indigo{fill:#4338CA}.s-indigo{stroke:#4338CA}.t-violet{fill:#F5F3FF}.b-violet{stroke:#DDD6FE}.a-violet{fill:#6D28D9}.s-violet{stroke:#6D28D9}.t-sky{fill:#F0F9FF}.b-sky{stroke:#BAE6FD}.a-sky{fill:#0369A1}.s-sky{stroke:#0369A1}.t-emerald{fill:#ECFDF5}.b-emerald{stroke:#A7F3D0}.a-emerald{fill:#047857}.s-emerald{stroke:#047857}.t-amber{fill:#FFFBEB}.b-amber{stroke:#FDE68A}.a-amber{fill:#B45309}.s-amber{stroke:#B45309}.t-rose{fill:#FFF1F2}.b-rose{stroke:#FECDD3}.a-rose{fill:#BE123C}.s-rose{stroke:#BE123C}.t-orange{fill:#FFF7ED}.b-orange{stroke:#FED7AA}.a-orange{fill:#C2410C}.s-orange{stroke:#C2410C}.t-slate{fill:#F8FAFC}.b-slate{stroke:#E2E8F0}.a-slate{fill:#334155}.s-slate{stroke:#334155}@media (prefers-color-scheme: dark){.bg{fill:#0B1120}.bg2{fill:#0F172A}.frame{stroke:#1E293B}.dot{fill:#1E293B}.card{fill:#131C2E}.ink{fill:#F1F5F9}.sub{fill:#9AA8BD}.mute{fill:#64748B}.edge{stroke:#5B6B82}.edgef{fill:#5B6B82}.hair{stroke:#253146}.t-indigo{fill:#1B1F4A}.b-indigo{stroke:#3F3FA8}.a-indigo{fill:#A5B4FC}.s-indigo{stroke:#A5B4FC}.t-violet{fill:#27194F}.b-violet{stroke:#5B2BB5}.a-violet{fill:#C4B5FD}.s-violet{stroke:#C4B5FD}.t-sky{fill:#0B2A42}.b-sky{stroke:#0B5E8A}.a-sky{fill:#7DD3FC}.s-sky{stroke:#7DD3FC}.t-emerald{fill:#06291F}.b-emerald{stroke:#0B6B50}.a-emerald{fill:#6EE7B7}.s-emerald{stroke:#6EE7B7}.t-amber{fill:#35260A}.b-amber{stroke:#8A4B0E}.a-amber{fill:#FCD34D}.s-amber{stroke:#FCD34D}.t-rose{fill:#3B111B}.b-rose{stroke:#9A1B3D}.a-rose{fill:#FDA4AF}.s-rose{stroke:#FDA4AF}.t-orange{fill:#381C09}.b-orange{stroke:#94390F}.a-orange{fill:#FDBA74}.s-orange{stroke:#FDBA74}.t-slate{fill:#182233}.b-slate{stroke:#3B4A60}.a-slate{fill:#CBD5E1}.s-slate{stroke:#CBD5E1}}</style>
+<defs>
+<linearGradient id="g-indigo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient><marker id="m-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-indigo"/></marker><linearGradient id="g-violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#7C3AED"/></linearGradient><marker id="m-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-violet"/></marker><linearGradient id="g-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0284C7"/></linearGradient><marker id="m-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-sky"/></marker><linearGradient id="g-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/></linearGradient><marker id="m-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-emerald"/></marker><linearGradient id="g-amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBBF24"/><stop offset="1" stop-color="#D97706"/></linearGradient><marker id="m-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-amber"/></marker><linearGradient id="g-rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB7185"/><stop offset="1" stop-color="#E11D48"/></linearGradient><marker id="m-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-rose"/></marker><linearGradient id="g-orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#EA580C"/></linearGradient><marker id="m-orange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-orange"/></marker><linearGradient id="g-slate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94A3B8"/><stop offset="1" stop-color="#475569"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-slate"/></marker>
+<marker id="m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="edgef"/></marker>
+<linearGradient id="g-brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6366F1"/><stop offset="0.5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" class="dot"/></pattern>
+<filter id="sh" x="-10%" y="-15%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0F172A" flood-opacity="0.10"/></filter>
+<clipPath id="clip"><rect x="0.5" y="0.5" width="1079" height="479" rx="20"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+<rect width="1080" height="480" class="bg"/>
+<rect width="1080" height="480" fill="url(#dots)"/>
+<rect width="1080" height="5" fill="url(#g-brand)"/>
+</g>
+<rect x="0.5" y="0.5" width="1079" height="479" rx="20" fill="none" class="frame"/>
+<text x="32" y="42" font-size="10.5" font-weight="700" letter-spacing="1.4" class="a-indigo">007 DURABLE EXECUTION</text>
+<text x="32" y="70" font-size="22" font-weight="700" class="ink">Commit first, then act</text>
+<text x="32" y="92" font-size="13" class="sub">Each change is one transaction. What must happen next is stored in it, and runs after the commit.</text>
+<rect x="276" y="126" width="308" height="222" rx="18" class="t-slate b-slate" fill-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 5"/>
+<text x="294.0" y="150.0" font-size="10.5" font-weight="700" text-anchor="start" letter-spacing="1.1" class="a-slate">ONE TRANSACTION</text>
+<path d="M228.0,234.0 L276.0,234.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M584.0,234.0 L640.0,234.0" fill="none" class="s-emerald" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-emerald)"/>
+<path d="M836.0,234.0 L843.0,234.0 Q850.0,234.0 850.0,227.0 L850.0,184.0 Q850.0,176.0 858.0,176.0 L866.0,176.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M836.0,234.0 L843.0,234.0 Q850.0,234.0 850.0,241.0 L850.0,284.0 Q850.0,292.0 858.0,292.0 L866.0,292.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<rect x="32" y="196" width="196" height="76" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="44" y="216.0" width="36" height="36" rx="10" fill="url(#g-indigo)"/>
+<g transform="translate(52,224.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></g>
+<text x="92.0" y="223.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Engine command</text>
+<text x="92.0" y="241.0" font-size="12" font-weight="400" text-anchor="start" class="sub">one change</text>
+<text x="92.0" y="257.0" font-size="12" font-weight="400" text-anchor="start" class="sub">of the domain</text>
+<rect x="296" y="166" width="268" height="70" rx="14" class="card b-slate" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="308" y="183.0" width="36" height="36" rx="10" fill="url(#g-slate)"/>
+<g transform="translate(316,191.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></g>
+<text x="356.0" y="198.0" font-size="14" font-weight="650" text-anchor="start" class="ink">The records</text>
+<text x="356.0" y="216.0" font-size="12" font-weight="400" text-anchor="start" class="sub">Ticket · Decision · Thread</text>
+<rect x="296" y="256" width="268" height="70" rx="14" class="card b-violet" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="308" y="273.0" width="36" height="36" rx="10" fill="url(#g-violet)"/>
+<g transform="translate(316,281.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13h6l-1 8 8-10h-6z"/></g>
+<text x="356.0" y="288.0" font-size="14" font-weight="650" text-anchor="start" class="ink">The effects owed</text>
+<text x="356.0" y="306.0" font-size="12" font-weight="400" text-anchor="start" class="sub">launch · delivery · halt · reply</text>
+<rect x="640" y="196" width="196" height="76" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="652" y="216.0" width="36" height="36" rx="10" fill="url(#g-indigo)"/>
+<g transform="translate(660,224.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h11l-3-3M20 13v2a3 3 0 0 1-3 3H6l3 3"/></g>
+<text x="700.0" y="223.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Effect runner</text>
+<text x="700.0" y="241.0" font-size="12" font-weight="400" text-anchor="start" class="sub">after the commit,</text>
+<text x="700.0" y="257.0" font-size="12" font-weight="400" text-anchor="start" class="sub">with retries</text>
+<rect x="866" y="140" width="182" height="72" rx="14" class="card b-violet" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="878" y="158.0" width="36" height="36" rx="10" fill="url(#g-violet)"/>
+<g transform="translate(886,166.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4.5V8M9.5 12.5v2M14.5 12.5v2M2.5 12v3M21.5 12v3"/><circle cx="12" cy="3.6" r="1"/></g>
+<text x="926.0" y="173.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Agent runtime</text>
+<text x="926.0" y="191.0" font-size="12" font-weight="400" text-anchor="start" class="sub">launch · deliver</text>
+<rect x="866" y="256" width="182" height="72" rx="14" class="card b-sky" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="878" y="274.0" width="36" height="36" rx="10" fill="url(#g-sky)"/>
+<g transform="translate(886,282.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L3 10.5l7 3 3 7z"/><path d="M10 13.5L21 3"/></g>
+<text x="926.0" y="289.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Source sender</text>
+<text x="926.0" y="307.0" font-size="12" font-weight="400" text-anchor="start" class="sub">the reply</text>
+<rect x="32" y="380" width="500" height="74" rx="12" class="t-rose b-rose" stroke-width="1.2"/>
+<g transform="translate(46,407.0) scale(0.8333)" fill="none" class="s-rose" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13h6l-1 8 8-10h-6z"/></g>
+<text x="76.0" y="406.5" font-size="13" font-weight="700" text-anchor="start" class="a-rose">A crash at any point loses no work</text>
+<text x="76.0" y="423.5" font-size="12" font-weight="400" text-anchor="start" class="sub">Before the commit, nothing happened.</text>
+<text x="76.0" y="439.5" font-size="12" font-weight="400" text-anchor="start" class="sub">After it, the effect is stored, and runs after the restart.</text>
+<rect x="548" y="380" width="500" height="74" rx="12" class="t-emerald b-emerald" stroke-width="1.2"/>
+<g transform="translate(562,407.0) scale(0.8333)" fill="none" class="s-emerald" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="592.0" y="406.5" font-size="13" font-weight="700" text-anchor="start" class="a-emerald">A handler can run two times</text>
+<text x="592.0" y="423.5" font-size="12" font-weight="400" text-anchor="start" class="sub">Each handler is idempotent:</text>
+<text x="592.0" y="439.5" font-size="12" font-weight="400" text-anchor="start" class="sub">a second run changes nothing, and sends nothing again.</text>
+<rect x="586.0" y="224.0" width="52.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="612.0" y="238.0" font-size="11" font-weight="600" text-anchor="middle" class="a-emerald">commit</text>
+</svg>

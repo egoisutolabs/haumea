@@ -1,0 +1,32 @@
+# Every push and pull request: types, lint, format and the tests of each package (Turborepo), the tests on SQLite,
+# the coverage target, and the build of every package.
+name: check
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: check-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    check:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v4
+            - uses: pnpm/action-setup@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: package.json
+                  cache: pnpm
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm check
+            - run: pnpm test:sqlite
+            - run: pnpm coverage
+            - run: pnpm build

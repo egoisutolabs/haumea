@@ -1,0 +1,62 @@
+{
+    "models": {
+        "url": "env:LITELLM_URL",
+        "apiKey": "env:LITELLM_API_KEY",
+        "worker": "env:HAUMEA_WORKER_MODEL",
+        "assessor": "env:HAUMEA_ASSESSOR_MODEL"
+    },
+    "sources": {},
+    "policy": {
+        "mode": "observe",
+        "rules": [
+            {
+                "id": "alert-triage",
+                "name": "Alert triage",
+                "enabled": true,
+                "instruction": "A Datadog monitor alert for this service. Read the related logs and recent deploys, then post a short triage: probable cause, impact and the next step. Do not run builds."
+            },
+            {
+                "id": "unanswered-question",
+                "name": "Unanswered question",
+                "enabled": false,
+                "instruction": "A clear question about this service in an observed channel that nobody answered. Answer only from facts the tools give."
+            },
+            {
+                "id": "failed-build",
+                "name": "Failed build triage",
+                "enabled": false,
+                "instruction": "A Jenkins build failed. Read the build log and the pull request in meta.pr, find the probable cause, and post a short triage. Do not start builds."
+            }
+        ],
+        "sources": {},
+        "tools": [
+            {
+                "tool": "datadog_*",
+                "tier": "read"
+            },
+            {
+                "tool": "jenkins_get_*",
+                "tier": "read"
+            },
+            {
+                "tool": "jenkins_build_job",
+                "args": {
+                    "job": "*-staging"
+                },
+                "tier": "auto"
+            },
+            {
+                "tool": "jenkins_build_job",
+                "tier": "confirm"
+            },
+            {
+                "tool": "jira_create_issue",
+                "tier": "confirm"
+            },
+            {
+                "tool": "jira_delete_*",
+                "tier": "deny"
+            }
+        ]
+    }
+}

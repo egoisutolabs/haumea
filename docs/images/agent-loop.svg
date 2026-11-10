@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="530" viewBox="0 0 1080 530" role="img" aria-labelledby="t d">
+<title id="t">The agent loop</title>
+<desc id="d">An Effect port of the design of pi-agent-core. The same loop runs the Tickets and the orchestrator.</desc>
+<style>text{font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}.bg{fill:#FFFFFF}.bg2{fill:#F8FAFC}.frame{stroke:#E2E8F0}.dot{fill:#E2E8F0}.card{fill:#FFFFFF}.ink{fill:#0F172A}.sub{fill:#475569}.mute{fill:#94A3B8}.edge{stroke:#94A3B8}.edgef{fill:#94A3B8}.hair{stroke:#E2E8F0}.t-indigo{fill:#EEF2FF}.b-indigo{stroke:#C7D2FE}.a-indigo{fill:#4338CA}.s-indigo{stroke:#4338CA}.t-violet{fill:#F5F3FF}.b-violet{stroke:#DDD6FE}.a-violet{fill:#6D28D9}.s-violet{stroke:#6D28D9}.t-sky{fill:#F0F9FF}.b-sky{stroke:#BAE6FD}.a-sky{fill:#0369A1}.s-sky{stroke:#0369A1}.t-emerald{fill:#ECFDF5}.b-emerald{stroke:#A7F3D0}.a-emerald{fill:#047857}.s-emerald{stroke:#047857}.t-amber{fill:#FFFBEB}.b-amber{stroke:#FDE68A}.a-amber{fill:#B45309}.s-amber{stroke:#B45309}.t-rose{fill:#FFF1F2}.b-rose{stroke:#FECDD3}.a-rose{fill:#BE123C}.s-rose{stroke:#BE123C}.t-orange{fill:#FFF7ED}.b-orange{stroke:#FED7AA}.a-orange{fill:#C2410C}.s-orange{stroke:#C2410C}.t-slate{fill:#F8FAFC}.b-slate{stroke:#E2E8F0}.a-slate{fill:#334155}.s-slate{stroke:#334155}@media (prefers-color-scheme: dark){.bg{fill:#0B1120}.bg2{fill:#0F172A}.frame{stroke:#1E293B}.dot{fill:#1E293B}.card{fill:#131C2E}.ink{fill:#F1F5F9}.sub{fill:#9AA8BD}.mute{fill:#64748B}.edge{stroke:#5B6B82}.edgef{fill:#5B6B82}.hair{stroke:#253146}.t-indigo{fill:#1B1F4A}.b-indigo{stroke:#3F3FA8}.a-indigo{fill:#A5B4FC}.s-indigo{stroke:#A5B4FC}.t-violet{fill:#27194F}.b-violet{stroke:#5B2BB5}.a-violet{fill:#C4B5FD}.s-violet{stroke:#C4B5FD}.t-sky{fill:#0B2A42}.b-sky{stroke:#0B5E8A}.a-sky{fill:#7DD3FC}.s-sky{stroke:#7DD3FC}.t-emerald{fill:#06291F}.b-emerald{stroke:#0B6B50}.a-emerald{fill:#6EE7B7}.s-emerald{stroke:#6EE7B7}.t-amber{fill:#35260A}.b-amber{stroke:#8A4B0E}.a-amber{fill:#FCD34D}.s-amber{stroke:#FCD34D}.t-rose{fill:#3B111B}.b-rose{stroke:#9A1B3D}.a-rose{fill:#FDA4AF}.s-rose{stroke:#FDA4AF}.t-orange{fill:#381C09}.b-orange{stroke:#94390F}.a-orange{fill:#FDBA74}.s-orange{stroke:#FDBA74}.t-slate{fill:#182233}.b-slate{stroke:#3B4A60}.a-slate{fill:#CBD5E1}.s-slate{stroke:#CBD5E1}}</style>
+<defs>
+<linearGradient id="g-indigo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient><marker id="m-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-indigo"/></marker><linearGradient id="g-violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#7C3AED"/></linearGradient><marker id="m-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-violet"/></marker><linearGradient id="g-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0284C7"/></linearGradient><marker id="m-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-sky"/></marker><linearGradient id="g-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/></linearGradient><marker id="m-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-emerald"/></marker><linearGradient id="g-amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBBF24"/><stop offset="1" stop-color="#D97706"/></linearGradient><marker id="m-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-amber"/></marker><linearGradient id="g-rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB7185"/><stop offset="1" stop-color="#E11D48"/></linearGradient><marker id="m-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-rose"/></marker><linearGradient id="g-orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#EA580C"/></linearGradient><marker id="m-orange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-orange"/></marker><linearGradient id="g-slate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94A3B8"/><stop offset="1" stop-color="#475569"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-slate"/></marker>
+<marker id="m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="edgef"/></marker>
+<linearGradient id="g-brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6366F1"/><stop offset="0.5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" class="dot"/></pattern>
+<filter id="sh" x="-10%" y="-15%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0F172A" flood-opacity="0.10"/></filter>
+<clipPath id="clip"><rect x="0.5" y="0.5" width="1079" height="529" rx="20"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+<rect width="1080" height="530" class="bg"/>
+<rect width="1080" height="530" fill="url(#dots)"/>
+<rect width="1080" height="5" fill="url(#g-brand)"/>
+</g>
+<rect x="0.5" y="0.5" width="1079" height="529" rx="20" fill="none" class="frame"/>
+<text x="32" y="42" font-size="10.5" font-weight="700" letter-spacing="1.4" class="a-indigo">008 AGENTS AT WORK</text>
+<text x="32" y="70" font-size="22" font-weight="700" class="ink">The agent loop</text>
+<text x="32" y="92" font-size="13" class="sub">An Effect port of the design of pi-agent-core. The same loop runs the Tickets and the orchestrator.</text>
+<path d="M218.0,188.0 L272.0,188.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M478.0,188.0 L532.0,188.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M718.0,188.0 L772.0,188.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M922.0,188.0 L962.0,188.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M847.0,226.0 L847.0,304.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M752.0,342.0 L718.0,342.0" fill="none" class="s-emerald" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-emerald)"/>
+<path d="M532.0,342.0 L478.0,342.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M375.0,304.0 L375.0,226.0" fill="none" class="s-indigo" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-indigo)"/>
+<path d="M375.0,380.0 L375.0,432.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#m)"/>
+<path d="M625.0,380.0 L625.0,432.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#m)"/>
+<rect x="32" y="150" width="186" height="76" rx="14" class="card b-sky" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="44" y="170.0" width="36" height="36" rx="10" fill="url(#g-sky)"/>
+<g transform="translate(52,178.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l3-8h10l3 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></g>
+<text x="92.0" y="177.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Input</text>
+<text x="92.0" y="195.0" font-size="12" font-weight="400" text-anchor="start" class="sub">the inbox</text>
+<text x="92.0" y="211.0" font-size="12" font-weight="400" text-anchor="start" class="sub">of the Ticket</text>
+<rect x="272" y="150" width="206" height="76" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="284" y="170.0" width="36" height="36" rx="10" fill="url(#g-indigo)"/>
+<g transform="translate(292,178.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4M6 5h11l-2.5 4 2.5 4H6"/></g>
+<text x="332.0" y="185.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Turn boundary</text>
+<text x="332.0" y="203.0" font-size="12" font-weight="400" text-anchor="start" class="sub">steered messages join</text>
+<rect x="532" y="150" width="186" height="76" rx="14" class="card b-orange" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="544" y="170.0" width="36" height="36" rx="10" fill="url(#g-orange)"/>
+<g transform="translate(552,178.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 9a4.5 4.5 0 0 1 0 9z"/></g>
+<text x="592.0" y="185.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Model turn</text>
+<text x="592.0" y="203.0" font-size="12" font-weight="400" text-anchor="start" class="sub">through LiteLLM</text>
+<rect x="772" y="150" width="150" height="76" rx="14" class="card b-slate" stroke-width="1.4" filter="url(#sh)"/>
+<text x="847.0" y="193.0" font-size="14" font-weight="650" text-anchor="middle" class="ink">Tool calls?</text>
+<rect x="962" y="172" width="90" height="32" rx="16.0" fill="url(#g-emerald)"/>
+<text x="1007.0" y="192.2" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">no: ends</text>
+<rect x="752" y="304" width="190" height="76" rx="14" class="card b-rose" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="764" y="324.0" width="36" height="36" rx="10" fill="url(#g-rose)"/>
+<g transform="translate(772,332.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></g>
+<text x="812.0" y="338.5" font-size="13" font-weight="650" text-anchor="start" class="ink mono">beforeToolCall</text>
+<text x="812.0" y="356.5" font-size="12" font-weight="400" text-anchor="start" class="sub">the tool guard</text>
+<rect x="532" y="304" width="186" height="76" rx="14" class="card b-violet" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="544" y="324.0" width="36" height="36" rx="10" fill="url(#g-violet)"/>
+<g transform="translate(552,332.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13h6l-1 8 8-10h-6z"/></g>
+<text x="592.0" y="330.5" font-size="13" font-weight="650" text-anchor="start" class="ink mono">runTool</text>
+<text x="592.0" y="348.5" font-size="12" font-weight="400" text-anchor="start" class="sub">intent → run</text>
+<text x="592.0" y="364.5" font-size="12" font-weight="400" text-anchor="start" class="sub">→ outcome</text>
+<rect x="272" y="304" width="206" height="76" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="284" y="324.0" width="36" height="36" rx="10" fill="url(#g-indigo)"/>
+<g transform="translate(292,332.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></g>
+<text x="332.0" y="339.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Tool results</text>
+<text x="332.0" y="357.0" font-size="12" font-weight="400" text-anchor="start" class="sub">one message per round</text>
+<rect x="272" y="432" width="670" height="64" rx="14" class="card b-slate" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="284" y="446.0" width="36" height="36" rx="10" fill="url(#g-slate)"/>
+<g transform="translate(292,454.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></g>
+<text x="332.0" y="460.5" font-size="13" font-weight="650" text-anchor="start" class="ink mono">onMessage</text>
+<text x="332.0" y="478.5" font-size="12" font-weight="400" text-anchor="start" class="sub">each message goes to the Journal before the loop goes on</text>
+<rect x="32" y="304" width="186" height="192" rx="12" class="t-slate b-slate" stroke-width="1.2"/>
+<text x="50.0" y="365.5" font-size="13" font-weight="700" text-anchor="start" class="a-slate">A run ends</text>
+<text x="50.0" y="382.5" font-size="12" font-weight="400" text-anchor="start" class="sub">at an answer with</text>
+<text x="50.0" y="398.5" font-size="12" font-weight="400" text-anchor="start" class="sub">no tool calls,</text>
+<text x="50.0" y="414.5" font-size="12" font-weight="400" text-anchor="start" class="sub">when each result</text>
+<text x="50.0" y="430.5" font-size="12" font-weight="400" text-anchor="start" class="sub">asks to terminate,</text>
+<text x="50.0" y="446.5" font-size="12" font-weight="400" text-anchor="start" class="sub">or at the turn limit.</text>
+<rect x="830.0" y="255.0" width="34.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="847.0" y="269.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">yes</text>
+<rect x="328.0" y="255.0" width="94.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="375.0" y="269.0" font-size="11" font-weight="600" text-anchor="middle" class="a-indigo">the next turn</text>
+</svg>

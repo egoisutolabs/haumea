@@ -1,0 +1,44 @@
+{
+    "name": "@haumea/teams",
+    "version": "0.1.0",
+    "description": "The teams Source of haumea. Microsoft Teams: messages of a bot in chats and channels, with Approval cards.",
+    "files": [
+        "dist",
+        "src"
+    ],
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./src/index.ts",
+            "default": "./dist/index.js"
+        },
+        "./*.ts": {
+            "types": "./src/*.ts",
+            "default": "./dist/*.js"
+        }
+    },
+    "publishConfig": {
+        "exports": {
+            ".": {
+                "types": "./src/index.ts",
+                "default": "./dist/index.js"
+            },
+            "./*.ts": {
+                "types": "./src/*.ts",
+                "default": "./dist/*.js"
+            }
+        }
+    },
+    "scripts": {
+        "build": "node ../../tools/build.mjs",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@haumea/core": "workspace:*",
+        "effect": "4.1.2"
+    },
+    "engines": {
+        "node": ">=22.19.0"
+    }
+}

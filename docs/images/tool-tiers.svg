@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="530" viewBox="0 0 1080 530" role="img" aria-labelledby="t d">
+<title id="t">Tool tiers: which tool calls can run</title>
+<desc id="d">Each tool call of an agent goes through the tool guard. There is no default tier.</desc>
+<style>text{font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}.bg{fill:#FFFFFF}.bg2{fill:#F8FAFC}.frame{stroke:#E2E8F0}.dot{fill:#E2E8F0}.card{fill:#FFFFFF}.ink{fill:#0F172A}.sub{fill:#475569}.mute{fill:#94A3B8}.edge{stroke:#94A3B8}.edgef{fill:#94A3B8}.hair{stroke:#E2E8F0}.t-indigo{fill:#EEF2FF}.b-indigo{stroke:#C7D2FE}.a-indigo{fill:#4338CA}.s-indigo{stroke:#4338CA}.t-violet{fill:#F5F3FF}.b-violet{stroke:#DDD6FE}.a-violet{fill:#6D28D9}.s-violet{stroke:#6D28D9}.t-sky{fill:#F0F9FF}.b-sky{stroke:#BAE6FD}.a-sky{fill:#0369A1}.s-sky{stroke:#0369A1}.t-emerald{fill:#ECFDF5}.b-emerald{stroke:#A7F3D0}.a-emerald{fill:#047857}.s-emerald{stroke:#047857}.t-amber{fill:#FFFBEB}.b-amber{stroke:#FDE68A}.a-amber{fill:#B45309}.s-amber{stroke:#B45309}.t-rose{fill:#FFF1F2}.b-rose{stroke:#FECDD3}.a-rose{fill:#BE123C}.s-rose{stroke:#BE123C}.t-orange{fill:#FFF7ED}.b-orange{stroke:#FED7AA}.a-orange{fill:#C2410C}.s-orange{stroke:#C2410C}.t-slate{fill:#F8FAFC}.b-slate{stroke:#E2E8F0}.a-slate{fill:#334155}.s-slate{stroke:#334155}@media (prefers-color-scheme: dark){.bg{fill:#0B1120}.bg2{fill:#0F172A}.frame{stroke:#1E293B}.dot{fill:#1E293B}.card{fill:#131C2E}.ink{fill:#F1F5F9}.sub{fill:#9AA8BD}.mute{fill:#64748B}.edge{stroke:#5B6B82}.edgef{fill:#5B6B82}.hair{stroke:#253146}.t-indigo{fill:#1B1F4A}.b-indigo{stroke:#3F3FA8}.a-indigo{fill:#A5B4FC}.s-indigo{stroke:#A5B4FC}.t-violet{fill:#27194F}.b-violet{stroke:#5B2BB5}.a-violet{fill:#C4B5FD}.s-violet{stroke:#C4B5FD}.t-sky{fill:#0B2A42}.b-sky{stroke:#0B5E8A}.a-sky{fill:#7DD3FC}.s-sky{stroke:#7DD3FC}.t-emerald{fill:#06291F}.b-emerald{stroke:#0B6B50}.a-emerald{fill:#6EE7B7}.s-emerald{stroke:#6EE7B7}.t-amber{fill:#35260A}.b-amber{stroke:#8A4B0E}.a-amber{fill:#FCD34D}.s-amber{stroke:#FCD34D}.t-rose{fill:#3B111B}.b-rose{stroke:#9A1B3D}.a-rose{fill:#FDA4AF}.s-rose{stroke:#FDA4AF}.t-orange{fill:#381C09}.b-orange{stroke:#94390F}.a-orange{fill:#FDBA74}.s-orange{stroke:#FDBA74}.t-slate{fill:#182233}.b-slate{stroke:#3B4A60}.a-slate{fill:#CBD5E1}.s-slate{stroke:#CBD5E1}}</style>
+<defs>
+<linearGradient id="g-indigo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient><marker id="m-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-indigo"/></marker><linearGradient id="g-violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#7C3AED"/></linearGradient><marker id="m-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-violet"/></marker><linearGradient id="g-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0284C7"/></linearGradient><marker id="m-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-sky"/></marker><linearGradient id="g-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/></linearGradient><marker id="m-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-emerald"/></marker><linearGradient id="g-amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBBF24"/><stop offset="1" stop-color="#D97706"/></linearGradient><marker id="m-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-amber"/></marker><linearGradient id="g-rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB7185"/><stop offset="1" stop-color="#E11D48"/></linearGradient><marker id="m-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-rose"/></marker><linearGradient id="g-orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#EA580C"/></linearGradient><marker id="m-orange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-orange"/></marker><linearGradient id="g-slate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94A3B8"/><stop offset="1" stop-color="#475569"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-slate"/></marker>
+<marker id="m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="edgef"/></marker>
+<linearGradient id="g-brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6366F1"/><stop offset="0.5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" class="dot"/></pattern>
+<filter id="sh" x="-10%" y="-15%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0F172A" flood-opacity="0.10"/></filter>
+<clipPath id="clip"><rect x="0.5" y="0.5" width="1079" height="529" rx="20"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+<rect width="1080" height="530" class="bg"/>
+<rect width="1080" height="530" fill="url(#dots)"/>
+<rect width="1080" height="5" fill="url(#g-brand)"/>
+</g>
+<rect x="0.5" y="0.5" width="1079" height="529" rx="20" fill="none" class="frame"/>
+<text x="32" y="42" font-size="10.5" font-weight="700" letter-spacing="1.4" class="a-indigo">002 POLICY</text>
+<text x="32" y="70" font-size="22" font-weight="700" class="ink">Tool tiers: which tool calls can run</text>
+<text x="32" y="92" font-size="13" class="sub">Each tool call of an agent goes through the tool guard. There is no default tier.</text>
+<path d="M208.0,270.0 L256.0,270.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M518.0,270.0 L538.0,270.0 Q548.0,270.0 548.0,260.0 L548.0,171.0 Q548.0,161.0 558.0,161.0 L580.0,161.0" fill="none" class="s-emerald" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-emerald)"/>
+<path d="M676.0,161.0 L726.0,161.0" fill="none" class="s-emerald" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-emerald)"/>
+<path d="M518.0,270.0 L538.0,270.0 Q548.0,270.0 548.0,260.0 L548.0,253.0 Q548.0,243.0 558.0,243.0 L580.0,243.0" fill="none" class="s-emerald" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-emerald)"/>
+<path d="M676.0,243.0 L726.0,243.0" fill="none" class="s-emerald" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-emerald)"/>
+<path d="M518.0,270.0 L538.0,270.0 Q548.0,270.0 548.0,280.0 L548.0,315.0 Q548.0,325.0 558.0,325.0 L580.0,325.0" fill="none" class="s-rose" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-rose)"/>
+<path d="M676.0,325.0 L726.0,325.0" fill="none" class="s-rose" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-rose)"/>
+<path d="M518.0,270.0 L538.0,270.0 Q548.0,270.0 548.0,280.0 L548.0,397.0 Q548.0,407.0 558.0,407.0 L580.0,407.0" fill="none" class="s-amber" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-amber)"/>
+<path d="M676.0,407.0 L726.0,407.0" fill="none" class="s-amber" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-amber)"/>
+<path d="M785.0,438.0 L785.0,478.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M909.0,438.0 L909.0,478.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M1011.0,438.0 L1011.0,478.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<rect x="32" y="232" width="176" height="76" rx="14" class="card b-violet" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="44" y="252.0" width="36" height="36" rx="10" fill="url(#g-violet)"/>
+<g transform="translate(52,260.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4.5V8M9.5 12.5v2M14.5 12.5v2M2.5 12v3M21.5 12v3"/><circle cx="12" cy="3.6" r="1"/></g>
+<text x="92.0" y="267.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Tool call</text>
+<text x="92.0" y="285.0" font-size="12" font-weight="400" text-anchor="start" class="sub">from an agent</text>
+<rect x="256" y="208" width="262" height="124" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="268" y="252.0" width="36" height="36" rx="10" fill="url(#g-indigo)"/>
+<g transform="translate(276,260.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></g>
+<text x="316.0" y="251.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Find the tier</text>
+<text x="316.0" y="269.0" font-size="12" font-weight="400" text-anchor="start" class="sub">the first tool rule that matches</text>
+<text x="316.0" y="285.0" font-size="12" font-weight="400" text-anchor="start" class="sub">no rule matches: deny</text>
+<text x="316.0" y="301.0" font-size="12" font-weight="400" text-anchor="start" class="sub">inferred Mandate: auto → confirm</text>
+<rect x="580" y="147" width="96" height="28" rx="14.0" fill="url(#g-emerald)"/>
+<text x="628.0" y="165.2" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF" class="mono">read</text>
+<rect x="726" y="130" width="322" height="62" rx="14" class="card b-emerald" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="738" y="143.0" width="36" height="36" rx="10" fill="url(#g-emerald)"/>
+<g transform="translate(746,151.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="786.0" y="158.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Runs</text>
+<text x="786.0" y="176.0" font-size="12" font-weight="400" text-anchor="start" class="sub">safe to run again after a crash</text>
+<rect x="580" y="229" width="96" height="28" rx="14.0" fill="url(#g-emerald)"/>
+<text x="628.0" y="247.2" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF" class="mono">auto</text>
+<rect x="726" y="212" width="322" height="62" rx="14" class="card b-emerald" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="738" y="225.0" width="36" height="36" rx="10" fill="url(#g-emerald)"/>
+<g transform="translate(746,233.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="786.0" y="240.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Runs</text>
+<text x="786.0" y="258.0" font-size="12" font-weight="400" text-anchor="start" class="sub">intent and outcome go to the Journal</text>
+<rect x="580" y="311" width="96" height="28" rx="14.0" fill="url(#g-rose)"/>
+<text x="628.0" y="329.2" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF" class="mono">deny</text>
+<rect x="726" y="294" width="322" height="62" rx="14" class="card b-rose" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="738" y="307.0" width="36" height="36" rx="10" fill="url(#g-rose)"/>
+<g transform="translate(746,315.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></g>
+<text x="786.0" y="322.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Never runs</text>
+<text x="786.0" y="340.0" font-size="12" font-weight="400" text-anchor="start" class="sub">the model gets the reason</text>
+<rect x="580" y="393" width="96" height="28" rx="14.0" fill="url(#g-amber)"/>
+<text x="628.0" y="411.2" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF" class="mono">confirm</text>
+<rect x="726" y="376" width="322" height="62" rx="14" class="card b-amber" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="738" y="389.0" width="36" height="36" rx="10" fill="url(#g-amber)"/>
+<g transform="translate(746,397.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></g>
+<text x="786.0" y="404.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Asks a person</text>
+<text x="786.0" y="422.0" font-size="12" font-weight="400" text-anchor="start" class="sub">an Approval card; the call waits</text>
+<rect x="726" y="478" width="118" height="26" rx="13.0" class="t-emerald b-emerald" stroke-width="1.3"/>
+<text x="785.0" y="495.2" font-size="12" font-weight="650" text-anchor="middle" class="a-emerald">approve → runs</text>
+<rect x="854" y="478" width="110" height="26" rx="13.0" class="t-rose b-rose" stroke-width="1.3"/>
+<text x="909.0" y="495.2" font-size="12" font-weight="650" text-anchor="middle" class="a-rose">deny → reason</text>
+<rect x="974" y="478" width="74" height="26" rx="13.0" class="t-slate b-slate" stroke-width="1.3"/>
+<text x="1011.0" y="495.2" font-size="12" font-weight="650" text-anchor="middle" class="a-slate">expired</text>
+<text x="256.0" y="372.0" font-size="11.5" font-weight="400" text-anchor="start" class="sub">After Approve, the guard checks the Policy again,</text>
+<text x="256.0" y="389.0" font-size="11.5" font-weight="400" text-anchor="start" class="sub">and that the Ticket still runs.</text>
+</svg>

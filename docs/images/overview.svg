@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="520" viewBox="0 0 1120 520" role="img" aria-labelledby="t d">
+<title id="t">haumea at a glance</title>
+<desc id="d">An agent that runs all the time, for the routine work of one maintenance team.</desc>
+<style>text{font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}.bg{fill:#FFFFFF}.bg2{fill:#F8FAFC}.frame{stroke:#E2E8F0}.dot{fill:#E2E8F0}.card{fill:#FFFFFF}.ink{fill:#0F172A}.sub{fill:#475569}.mute{fill:#94A3B8}.edge{stroke:#94A3B8}.edgef{fill:#94A3B8}.hair{stroke:#E2E8F0}.t-indigo{fill:#EEF2FF}.b-indigo{stroke:#C7D2FE}.a-indigo{fill:#4338CA}.s-indigo{stroke:#4338CA}.t-violet{fill:#F5F3FF}.b-violet{stroke:#DDD6FE}.a-violet{fill:#6D28D9}.s-violet{stroke:#6D28D9}.t-sky{fill:#F0F9FF}.b-sky{stroke:#BAE6FD}.a-sky{fill:#0369A1}.s-sky{stroke:#0369A1}.t-emerald{fill:#ECFDF5}.b-emerald{stroke:#A7F3D0}.a-emerald{fill:#047857}.s-emerald{stroke:#047857}.t-amber{fill:#FFFBEB}.b-amber{stroke:#FDE68A}.a-amber{fill:#B45309}.s-amber{stroke:#B45309}.t-rose{fill:#FFF1F2}.b-rose{stroke:#FECDD3}.a-rose{fill:#BE123C}.s-rose{stroke:#BE123C}.t-orange{fill:#FFF7ED}.b-orange{stroke:#FED7AA}.a-orange{fill:#C2410C}.s-orange{stroke:#C2410C}.t-slate{fill:#F8FAFC}.b-slate{stroke:#E2E8F0}.a-slate{fill:#334155}.s-slate{stroke:#334155}@media (prefers-color-scheme: dark){.bg{fill:#0B1120}.bg2{fill:#0F172A}.frame{stroke:#1E293B}.dot{fill:#1E293B}.card{fill:#131C2E}.ink{fill:#F1F5F9}.sub{fill:#9AA8BD}.mute{fill:#64748B}.edge{stroke:#5B6B82}.edgef{fill:#5B6B82}.hair{stroke:#253146}.t-indigo{fill:#1B1F4A}.b-indigo{stroke:#3F3FA8}.a-indigo{fill:#A5B4FC}.s-indigo{stroke:#A5B4FC}.t-violet{fill:#27194F}.b-violet{stroke:#5B2BB5}.a-violet{fill:#C4B5FD}.s-violet{stroke:#C4B5FD}.t-sky{fill:#0B2A42}.b-sky{stroke:#0B5E8A}.a-sky{fill:#7DD3FC}.s-sky{stroke:#7DD3FC}.t-emerald{fill:#06291F}.b-emerald{stroke:#0B6B50}.a-emerald{fill:#6EE7B7}.s-emerald{stroke:#6EE7B7}.t-amber{fill:#35260A}.b-amber{stroke:#8A4B0E}.a-amber{fill:#FCD34D}.s-amber{stroke:#FCD34D}.t-rose{fill:#3B111B}.b-rose{stroke:#9A1B3D}.a-rose{fill:#FDA4AF}.s-rose{stroke:#FDA4AF}.t-orange{fill:#381C09}.b-orange{stroke:#94390F}.a-orange{fill:#FDBA74}.s-orange{stroke:#FDBA74}.t-slate{fill:#182233}.b-slate{stroke:#3B4A60}.a-slate{fill:#CBD5E1}.s-slate{stroke:#CBD5E1}}</style>
+<defs>
+<linearGradient id="g-indigo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient><marker id="m-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-indigo"/></marker><linearGradient id="g-violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#7C3AED"/></linearGradient><marker id="m-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-violet"/></marker><linearGradient id="g-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0284C7"/></linearGradient><marker id="m-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-sky"/></marker><linearGradient id="g-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/></linearGradient><marker id="m-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-emerald"/></marker><linearGradient id="g-amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBBF24"/><stop offset="1" stop-color="#D97706"/></linearGradient><marker id="m-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-amber"/></marker><linearGradient id="g-rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB7185"/><stop offset="1" stop-color="#E11D48"/></linearGradient><marker id="m-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-rose"/></marker><linearGradient id="g-orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#EA580C"/></linearGradient><marker id="m-orange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-orange"/></marker><linearGradient id="g-slate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94A3B8"/><stop offset="1" stop-color="#475569"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-slate"/></marker>
+<marker id="m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="edgef"/></marker>
+<linearGradient id="g-brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6366F1"/><stop offset="0.5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" class="dot"/></pattern>
+<filter id="sh" x="-10%" y="-15%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0F172A" flood-opacity="0.10"/></filter>
+<clipPath id="clip"><rect x="0.5" y="0.5" width="1119" height="519" rx="20"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+<rect width="1120" height="520" class="bg"/>
+<rect width="1120" height="520" fill="url(#dots)"/>
+<rect width="1120" height="5" fill="url(#g-brand)"/>
+</g>
+<rect x="0.5" y="0.5" width="1119" height="519" rx="20" fill="none" class="frame"/>
+<text x="32" y="42" font-size="10.5" font-weight="700" letter-spacing="1.4" class="a-indigo">HAUMEA</text>
+<text x="32" y="70" font-size="22" font-weight="700" class="ink">haumea at a glance</text>
+<text x="32" y="92" font-size="13" class="sub">An agent that runs all the time, for the routine work of one maintenance team.</text>
+<rect x="350" y="116" width="484" height="372" rx="18" class="t-indigo b-indigo" fill-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 5"/>
+<text x="368.0" y="140.0" font-size="10.5" font-weight="700" text-anchor="start" letter-spacing="1.1" class="a-indigo">HAUMEA</text>
+<path d="M264.0,174.8 L374.0,174.8" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M374.0,200.6 L264.0,200.6" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#m)"/>
+<path d="M264.0,305.0 L308.0,305.0 Q318.0,305.0 318.0,295.0 L318.0,230.4 Q318.0,220.4 328.0,220.4 L374.0,220.4" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M430.7,228.0 L430.7,270.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M531.5,270.0 L531.5,228.0" fill="none" class="s-violet" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-violet)"/>
+<path d="M584.0,190.0 L604.0,190.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M707.0,228.0 L707.0,270.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M810.0,305.0 L912.0,305.0" fill="none" class="s-emerald" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-emerald)"/>
+<path d="M810.0,190.0 L912.0,190.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M912.0,422.0 L810.0,422.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)" marker-start="url(#m)"/>
+<rect x="28" y="152" width="236" height="76" rx="14" class="card b-sky" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="40" y="172.0" width="36" height="36" rx="10" fill="url(#g-sky)"/>
+<g transform="translate(48,180.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M8 10h8M8 13h5"/></g>
+<text x="88.0" y="187.0" font-size="14" font-weight="650" text-anchor="start" class="ink">People ask</text>
+<text x="88.0" y="205.0" font-size="12" font-weight="400" text-anchor="start" class="sub">Teams · GitHub · the console</text>
+<rect x="28" y="270" width="236" height="70" rx="14" class="card b-sky" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="40" y="287.0" width="36" height="36" rx="10" fill="url(#g-sky)"/>
+<g transform="translate(48,295.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></g>
+<text x="88.0" y="302.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Events arrive</text>
+<text x="88.0" y="320.0" font-size="12" font-weight="400" text-anchor="start" class="sub">alerts · CI runs · schedules</text>
+<rect x="374" y="152" width="210" height="76" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="386" y="172.0" width="36" height="36" rx="10" fill="url(#g-indigo)"/>
+<g transform="translate(394,180.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></g>
+<text x="434.0" y="187.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Engine</text>
+<text x="434.0" y="205.0" font-size="12" font-weight="400" text-anchor="start" class="sub">gate · Evals · Tickets</text>
+<rect x="374" y="270" width="210" height="70" rx="14" class="card b-violet" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="386" y="287.0" width="36" height="36" rx="10" fill="url(#g-violet)"/>
+<g transform="translate(394,295.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-2.5 6a2.8 2.8 0 0 0 5 0zM19 7l-2.5 6a2.8 2.8 0 0 0 5 0z"/></g>
+<text x="434.0" y="302.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Orchestrator</text>
+<text x="434.0" y="320.0" font-size="12" font-weight="400" text-anchor="start" class="sub">judges each candidate</text>
+<rect x="604" y="152" width="206" height="76" rx="14" class="card b-violet" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="616" y="172.0" width="36" height="36" rx="10" fill="url(#g-violet)"/>
+<g transform="translate(624,180.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4.5V8M9.5 12.5v2M14.5 12.5v2M2.5 12v3M21.5 12v3"/><circle cx="12" cy="3.6" r="1"/></g>
+<text x="664.0" y="187.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Ticket agents</text>
+<text x="664.0" y="205.0" font-size="12" font-weight="400" text-anchor="start" class="sub">one loop per Ticket</text>
+<rect x="604" y="270" width="206" height="70" rx="14" class="card b-rose" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="616" y="287.0" width="36" height="36" rx="10" fill="url(#g-rose)"/>
+<g transform="translate(624,295.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></g>
+<text x="664.0" y="302.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Tool guard</text>
+<text x="664.0" y="320.0" font-size="12" font-weight="400" text-anchor="start" class="sub">read · auto · confirm</text>
+<rect x="374" y="384" width="436" height="76" rx="14" class="card b-slate" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="386" y="404.0" width="36" height="36" rx="10" fill="url(#g-slate)"/>
+<g transform="translate(394,412.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></g>
+<text x="434.0" y="419.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Durable state (SQLite)</text>
+<text x="434.0" y="437.0" font-size="12" font-weight="400" text-anchor="start" class="sub">each decision commits with its next step</text>
+<rect x="912" y="152" width="180" height="76" rx="14" class="card b-orange" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="924" y="172.0" width="36" height="36" rx="10" fill="url(#g-orange)"/>
+<g transform="translate(932,180.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 9a4.5 4.5 0 0 1 0 9z"/></g>
+<text x="972.0" y="187.0" font-size="14" font-weight="650" text-anchor="start" class="ink">LiteLLM</text>
+<text x="972.0" y="205.0" font-size="12" font-weight="400" text-anchor="start" class="sub">every model call</text>
+<rect x="912" y="270" width="180" height="70" rx="14" class="card b-orange" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="924" y="287.0" width="36" height="36" rx="10" fill="url(#g-orange)"/>
+<g transform="translate(932,295.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></g>
+<text x="972.0" y="302.0" font-size="14" font-weight="650" text-anchor="start" class="ink">MCP servers</text>
+<text x="972.0" y="320.0" font-size="12" font-weight="400" text-anchor="start" class="sub">the team's tools</text>
+<rect x="912" y="384" width="180" height="76" rx="14" class="card b-emerald" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="924" y="404.0" width="36" height="36" rx="10" fill="url(#g-emerald)"/>
+<g transform="translate(932,412.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></g>
+<text x="972.0" y="419.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Operator</text>
+<text x="972.0" y="437.0" font-size="12" font-weight="400" text-anchor="start" class="sub">the dashboard</text>
+<rect x="287.0" y="164.8" width="64.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="319.0" y="178.8" font-size="11" font-weight="600" text-anchor="middle" class="sub">Triggers</text>
+<rect x="290.0" y="190.64" width="58.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="319.0" y="204.6" font-size="11" font-weight="600" text-anchor="middle" class="sub">replies</text>
+<rect x="395.7" y="239.0" width="70.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="430.7" y="253.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">candidate</text>
+<rect x="499.5" y="239.0" width="64.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="531.5" y="253.0" font-size="11" font-weight="600" text-anchor="middle" class="a-violet">Decision</text>
+<rect x="672.0" y="239.0" width="70.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="707.0" y="253.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">tool call</text>
+<rect x="832.0" y="295.0" width="58.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="861.0" y="309.0" font-size="11" font-weight="600" text-anchor="middle" class="a-emerald">allowed</text>
+<rect x="838.0" y="180.0" width="46.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="861.0" y="194.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">model</text>
+<rect x="814.0" y="412.0" width="94.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="861.0" y="426.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">ask · approve</text>
+</svg>

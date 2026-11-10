@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="450" viewBox="0 0 1080 450" role="img" aria-labelledby="t d">
+<title id="t">Context-only follows</title>
+<desc id="d">A Ticket can follow a related Thread for information, and take no requests from it.</desc>
+<style>text{font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}.bg{fill:#FFFFFF}.bg2{fill:#F8FAFC}.frame{stroke:#E2E8F0}.dot{fill:#E2E8F0}.card{fill:#FFFFFF}.ink{fill:#0F172A}.sub{fill:#475569}.mute{fill:#94A3B8}.edge{stroke:#94A3B8}.edgef{fill:#94A3B8}.hair{stroke:#E2E8F0}.t-indigo{fill:#EEF2FF}.b-indigo{stroke:#C7D2FE}.a-indigo{fill:#4338CA}.s-indigo{stroke:#4338CA}.t-violet{fill:#F5F3FF}.b-violet{stroke:#DDD6FE}.a-violet{fill:#6D28D9}.s-violet{stroke:#6D28D9}.t-sky{fill:#F0F9FF}.b-sky{stroke:#BAE6FD}.a-sky{fill:#0369A1}.s-sky{stroke:#0369A1}.t-emerald{fill:#ECFDF5}.b-emerald{stroke:#A7F3D0}.a-emerald{fill:#047857}.s-emerald{stroke:#047857}.t-amber{fill:#FFFBEB}.b-amber{stroke:#FDE68A}.a-amber{fill:#B45309}.s-amber{stroke:#B45309}.t-rose{fill:#FFF1F2}.b-rose{stroke:#FECDD3}.a-rose{fill:#BE123C}.s-rose{stroke:#BE123C}.t-orange{fill:#FFF7ED}.b-orange{stroke:#FED7AA}.a-orange{fill:#C2410C}.s-orange{stroke:#C2410C}.t-slate{fill:#F8FAFC}.b-slate{stroke:#E2E8F0}.a-slate{fill:#334155}.s-slate{stroke:#334155}@media (prefers-color-scheme: dark){.bg{fill:#0B1120}.bg2{fill:#0F172A}.frame{stroke:#1E293B}.dot{fill:#1E293B}.card{fill:#131C2E}.ink{fill:#F1F5F9}.sub{fill:#9AA8BD}.mute{fill:#64748B}.edge{stroke:#5B6B82}.edgef{fill:#5B6B82}.hair{stroke:#253146}.t-indigo{fill:#1B1F4A}.b-indigo{stroke:#3F3FA8}.a-indigo{fill:#A5B4FC}.s-indigo{stroke:#A5B4FC}.t-violet{fill:#27194F}.b-violet{stroke:#5B2BB5}.a-violet{fill:#C4B5FD}.s-violet{stroke:#C4B5FD}.t-sky{fill:#0B2A42}.b-sky{stroke:#0B5E8A}.a-sky{fill:#7DD3FC}.s-sky{stroke:#7DD3FC}.t-emerald{fill:#06291F}.b-emerald{stroke:#0B6B50}.a-emerald{fill:#6EE7B7}.s-emerald{stroke:#6EE7B7}.t-amber{fill:#35260A}.b-amber{stroke:#8A4B0E}.a-amber{fill:#FCD34D}.s-amber{stroke:#FCD34D}.t-rose{fill:#3B111B}.b-rose{stroke:#9A1B3D}.a-rose{fill:#FDA4AF}.s-rose{stroke:#FDA4AF}.t-orange{fill:#381C09}.b-orange{stroke:#94390F}.a-orange{fill:#FDBA74}.s-orange{stroke:#FDBA74}.t-slate{fill:#182233}.b-slate{stroke:#3B4A60}.a-slate{fill:#CBD5E1}.s-slate{stroke:#CBD5E1}}</style>
+<defs>
+<linearGradient id="g-indigo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient><marker id="m-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-indigo"/></marker><linearGradient id="g-violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#7C3AED"/></linearGradient><marker id="m-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-violet"/></marker><linearGradient id="g-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0284C7"/></linearGradient><marker id="m-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-sky"/></marker><linearGradient id="g-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/></linearGradient><marker id="m-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-emerald"/></marker><linearGradient id="g-amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBBF24"/><stop offset="1" stop-color="#D97706"/></linearGradient><marker id="m-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-amber"/></marker><linearGradient id="g-rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB7185"/><stop offset="1" stop-color="#E11D48"/></linearGradient><marker id="m-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-rose"/></marker><linearGradient id="g-orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#EA580C"/></linearGradient><marker id="m-orange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-orange"/></marker><linearGradient id="g-slate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94A3B8"/><stop offset="1" stop-color="#475569"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-slate"/></marker>
+<marker id="m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="edgef"/></marker>
+<linearGradient id="g-brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6366F1"/><stop offset="0.5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" class="dot"/></pattern>
+<filter id="sh" x="-10%" y="-15%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0F172A" flood-opacity="0.10"/></filter>
+<clipPath id="clip"><rect x="0.5" y="0.5" width="1079" height="449" rx="20"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+<rect width="1080" height="450" class="bg"/>
+<rect width="1080" height="450" fill="url(#dots)"/>
+<rect width="1080" height="5" fill="url(#g-brand)"/>
+</g>
+<rect x="0.5" y="0.5" width="1079" height="449" rx="20" fill="none" class="frame"/>
+<text x="32" y="42" font-size="10.5" font-weight="700" letter-spacing="1.4" class="a-indigo">006 EVALS AND ROUTING</text>
+<text x="32" y="70" font-size="22" font-weight="700" class="ink">Context-only follows</text>
+<text x="32" y="92" font-size="13" class="sub">A Ticket can follow a related Thread for information, and take no requests from it.</text>
+<path d="M163.0,206.0 L163.0,310.0" fill="none" class="s-indigo" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-indigo)"/>
+<path d="M372.0,348.0 L294.0,348.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M608.0,348.0 L644.0,348.0 Q654.0,348.0 654.0,338.0 L654.0,178.0 Q654.0,168.0 664.0,168.0 L700.0,168.0" fill="none" class="s-violet" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-violet)"/>
+<path d="M608.0,348.0 L644.0,348.0 Q654.0,348.0 654.0,338.0 L654.0,286.0 Q654.0,276.0 664.0,276.0 L700.0,276.0" fill="none" class="s-emerald" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-emerald)"/>
+<path d="M608.0,348.0 L644.0,348.0 Q654.0,348.0 654.0,358.0 L654.0,368.0 Q654.0,378.0 664.0,378.0 L700.0,378.0" fill="none" class="s-rose" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#m-rose)"/>
+<rect x="32" y="130" width="262" height="76" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="44" y="150.0" width="36" height="36" rx="10" fill="url(#g-indigo)"/>
+<g transform="translate(52,158.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2.6"/></g>
+<text x="92.0" y="165.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Ticket A</text>
+<text x="92.0" y="183.0" font-size="12" font-weight="400" text-anchor="start" class="sub">a question about checkout</text>
+<rect x="32" y="310" width="262" height="76" rx="14" class="card b-sky" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="44" y="330.0" width="36" height="36" rx="10" fill="url(#g-sky)"/>
+<g transform="translate(52,338.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></g>
+<text x="92.0" y="344.5" font-size="13" font-weight="650" text-anchor="start" class="ink mono">datadog:monitor:42</text>
+<text x="92.0" y="362.5" font-size="12" font-weight="400" text-anchor="start" class="sub">a related Thread</text>
+<rect x="372" y="310" width="236" height="76" rx="14" class="card b-sky" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="384" y="330.0" width="36" height="36" rx="10" fill="url(#g-sky)"/>
+<g transform="translate(392,338.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></g>
+<text x="432.0" y="345.0" font-size="14" font-weight="650" text-anchor="start" class="ink">A new alert</text>
+<text x="432.0" y="363.0" font-size="12" font-weight="400" text-anchor="start" class="sub">on the followed Thread</text>
+<rect x="700" y="124" width="348" height="88" rx="14" class="card b-violet" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="712" y="150.0" width="36" height="36" rx="10" fill="url(#g-violet)"/>
+<g transform="translate(720,158.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></g>
+<text x="760.0" y="157.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Ticket A gets it, marked context</text>
+<text x="760.0" y="175.0" font-size="12" font-weight="400" text-anchor="start" class="sub">information, not a request</text>
+<text x="760.0" y="191.0" font-size="12" font-weight="400" text-anchor="start" class="sub">no ownership, no follow-up strength</text>
+<rect x="700" y="238" width="348" height="76" rx="14" class="card b-emerald" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="712" y="258.0" width="36" height="36" rx="10" fill="url(#g-emerald)"/>
+<g transform="translate(720,266.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-2.5 6a2.8 2.8 0 0 0 5 0zM19 7l-2.5 6a2.8 2.8 0 0 0 5 0z"/></g>
+<text x="760.0" y="273.0" font-size="14" font-weight="650" text-anchor="start" class="ink">It still gets its own Eval</text>
+<text x="760.0" y="291.0" font-size="12" font-weight="400" text-anchor="start" class="sub">A is not a Ticket of that Thread</text>
+<rect x="700" y="340" width="348" height="76" rx="14" class="card b-rose" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="712" y="360.0" width="36" height="36" rx="10" fill="url(#g-rose)"/>
+<g transform="translate(720,368.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></g>
+<text x="760.0" y="375.0" font-size="14" font-weight="650" text-anchor="start" class="ink">It never reopens Ticket A</text>
+<text x="760.0" y="393.0" font-size="12" font-weight="400" text-anchor="start" class="sub">a follower leaves when it ends</text>
+<rect x="95.0" y="248.0" width="136.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="163.0" y="262.0" font-size="11" font-weight="600" text-anchor="middle" class="a-indigo">haumea_thread_follow</text>
+</svg>

@@ -1,0 +1,23 @@
+{
+    "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    "printWidth": 80,
+    "singleQuote": false,
+    "tabWidth": 4,
+    "semi": true,
+    "trailingComma": "es5",
+    "ignorePatterns": [
+        ".agent/**",
+        ".agents/**",
+        ".claude/**",
+        ".codex/**",
+        ".pi/**",
+        "tools/oxlint/anti-slop/**",
+        "pnpm-lock.yaml",
+        "apps/web/src/components/ui/**",
+        "apps/web/components.json",
+        "**/dist/**",
+        "apps/cli/web/**",
+        "release/**",
+        ".turbo/**"
+    ]
+}

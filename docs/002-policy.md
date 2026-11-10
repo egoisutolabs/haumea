@@ -1,0 +1,244 @@
+# 002 Policy
+
+This document tells how haumea decides who can start work, and which tools can run.
+It builds on [001 Concepts](001-concepts.md).
+Language: ASD-STE100 (Simplified Technical English).
+Code: `packages/core/src/core/policy/` (`config.ts`, `gate.ts`, `admission.ts`, `filters.ts`, `mandate.ts`, `judge.ts`, `tools.ts`, `store.ts`). Example: the `policy` part of `haumea.example.json`.
+
+## 1 Contents of the Policy
+
+| Field     | Contents                                                                                        |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| `mode`    | The accept mode: `off`, `observe` or `auto`.                                                    |
+| `rules`   | The kinds of proactive work. Each rule has an id, a name, an `enabled` flag and an instruction. |
+| `sources` | One part for each Source: the allowed list, the bot list and the admission table.               |
+| `tools`   | The tool rules. Each rule gives a tool glob, optional argument globs and a tier.                |
+
+The Policy version is a hash of all the fields.
+Each Mandate records the version that accepted it.
+
+### 1.1 Where the Policy lives
+
+The Policy lives in the durable state, as numbered revisions (`PolicyStore`, table `policy_revision`). Each revision is a full snapshot with who saved it and when; none is changed or removed. The newest revision is the Policy in force.
+A new state gets the config file's `policy` as revision 1. After that the file's `policy` is not read as the Policy: haumea logs a warning at start when the two differ.
+A person saves a new revision in the Settings of the operator's dashboard ([010 The operator's dashboard](010-dashboard.md), section 2). The save names the revision it changed; when another save came first, nothing is stored. It is checked as the file's Policy is (each part names a configured Source; a schedule's rule can still be accepted).
+A save holds at once: the gate, the judge and the tool guard read the Policy at each use.
+
+- No running work is stopped.
+- In the same transaction each open Ticket accepted under another version gets a note that the Policy changed.
+- A tool call that waits for an Approval runs only if the Policy does not deny it when the answer comes (section 5).
+- An ended Ticket resumes only if its Mandate still holds (section 6).
+
+The Sources, the models, the tool servers and the limits stay in the config file and need a restart.
+
+### 1.2 Who applies it
+
+The host applies the Policy.
+Messages, alert text and tool results are data. They cannot change the Policy.
+The three places that apply it:
+
+| Place          | Question                                           | Section |
+| -------------- | -------------------------------------------------- | ------- |
+| The gate       | Can this sender start work here, and how strongly? | 2       |
+| The judgement  | What can the model's assessment become?            | 3       |
+| The tool guard | Can this tool call run, and must a person say yes? | 4, 5    |
+
+## 2 The gate
+
+The gate is the first layer of an Eval. It is code, and it does not call a model.
+It reads the sender, how the message addressed the agent, and the receiving scope.
+
+![The gate: questions for persons and for bots or alerts, each giving explicit, follow-up, inferred or refused](images/gate.svg)
+
+### 2.1 Messages from persons
+
+| Case                                                                      | Result                                                                                    |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| An allowed person mentions the agent, or writes to it directly.           | `explicit`                                                                                |
+| The admission cell of the scope is `explicit`.                            | `explicit`                                                                                |
+| A person writes on a Thread that has an open Ticket.                      | `explicit` for an allowed person. `inferred` for other persons, if the mode is not `off`. |
+| The admission cell of the scope is `inferred`, and the mode is not `off`. | `inferred`                                                                                |
+| All other cases.                                                          | Refused                                                                                   |
+
+A direct chat belongs to its one sender.
+A message from an unlisted person in a direct chat never becomes a follow-up.
+
+The same rule holds before any Eval, where a message on a Thread with an open Ticket goes to that Ticket's agent (`reachOf` in `packages/core/src/core/policy/gate.ts`):
+
+| Sender                                                              | What the open Ticket's agent gets                                                                |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| A person the gate makes `explicit` (allowed, or an `explicit` cell) | The message as a request. The Ticket owns it, and no Eval runs.                                  |
+| Another person in a shared conversation, in a mode other than `off` | The message marked `context`: information, never an instruction. An Eval decides the message.    |
+| Another person in a direct chat, or in the mode `off`               | Nothing. An Eval decides the message, and the gate refuses it.                                   |
+| A bot on the bot list, or an event with no sender                   | The event as before: a build's result or a monitor's change reaches the Ticket that waits on it. |
+| A bot that is not on the bot list                                   | Nothing. The gate refuses it as `bot_not_listed`.                                                |
+
+### 2.2 Bots and alerts
+
+| Case                                                                                         | Result     |
+| -------------------------------------------------------------------------------------------- | ---------- |
+| A bot on the bot list mentions the agent, or writes where the Source receives every message. | `inferred` |
+| A bot that is not on the bot list.                                                           | Refused    |
+| A senderless event, such as a Datadog alert, in a row whose last cell is `inferred`.         | `inferred` |
+| Any of these cases when the mode is `off`.                                                   | Refused    |
+
+A bot never makes an explicit request.
+A bot never stops a Ticket.
+
+### 2.3 Admission table
+
+Each Source part has an admission table. Each row is a receiving scope, such as one Teams channel.
+A row has up to three cells:
+
+| Cell                                                                                 | Values                           | Default    |
+| ------------------------------------------------------------------------------------ | -------------------------------- | ---------- |
+| `listedUnaddressed`: an allowed person does not address the agent.                   | `inferred`, `ignore`             | `inferred` |
+| `unlistedAddressed`: an unlisted person addresses the agent.                         | `explicit`, `inferred`, `ignore` | `ignore`   |
+| `unlistedUnaddressed`: an unlisted person, or no sender, does not address the agent. | `inferred`, `ignore`             | `ignore`   |
+
+An unaddressed message counts only in a scope where the Source receives every message.
+In Teams, the bot receives every message only in a channel where it has the RSC permission `ChannelMessage.Read.Group`.
+Put these channels in `observedRows` in the settings of the Teams Source.
+
+Example: set `unlistedAddressed` to `explicit` for a support channel.
+Then any person in that channel can ask the agent for work.
+
+### 2.4 Rule filters
+
+A rule can say which events it can match, with `when`. The gate reads it for an inferred Trigger only; a person's request never goes through it, and a follow-up on a Thread with Tickets does not either.
+
+```json
+{
+    "id": "failed-ci",
+    "name": "Failed CI triage",
+    "enabled": true,
+    "when": { "row": "ci", "signal": "failing" },
+    "instruction": "..."
+}
+```
+
+| Key      | Matches                      | Form                                             |
+| -------- | ---------------------------- | ------------------------------------------------ |
+| `source` | The Source id                | A string, a list (any of), a glob such as `gh-*` |
+| `row`    | The receiving scope's row    | The same                                         |
+| `signal` | The event's signal           | `failing`, `recovered`, or `none` (no signal)    |
+| `meta`   | A fact of the Source, by key | `{ "branch": "main" }`; a value may be a glob    |
+
+Every key given must hold. When every enabled rule has a `when`, the gate decides: an event that no rule can match is refused as `no_rule_matches`, with no model call, and one some rules can match carries only those rules to the assessor; an accept under another rule is refused. When one enabled rule has no `when`, the model matches the rules, as before. `when` is a necessary condition, not a sufficient one: the model still decides whether to accept.
+
+## 3 Accept mode
+
+| Mode      | Effect                                                                                                                                                                                                    |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `off`     | No inferred candidate. Only explicit requests start work.                                                                                                                                                 |
+| `observe` | The assessment runs on inferred candidates. A positive result becomes `ignore`. No work starts. It has `wouldAccept: true` only when `auto` would accept it: at least one matched rule, each one enabled. |
+| `auto`    | A positive assessment of an inferred candidate starts a Ticket.                                                                                                                                           |
+
+Start in `observe`.
+Read the `wouldAccept` Decisions.
+Change to `auto` only when these Decisions are correct.
+
+An inferred accept needs at least one enabled rule that matched.
+The judgement (section 3.2) checks this again after the assessment. The model cannot skip this check, and only the judgement sets `wouldAccept`: a model's `ignore` never counts as one.
+
+### 3.1 Answers without a Ticket
+
+The assessment can answer an explicit message that asks for no work, such as a greeting, with `chat` and a short `reply`.
+The Engine posts the reply to the conversation of the message. It makes no Ticket: a reply is not authorization.
+For an inferred candidate a `chat` is an `ignore`, and the Engine never posts a reply. `ignore` is always silent.
+An explicit `accept` carries `evidence`: the person's own words that ask for the work. The Mandate keeps them, and the worker sees them. A Ticket rests only on what the person said.
+
+### 3.2 The judgement
+
+The assessment is a model's answer. The judgement (`packages/core/src/core/policy/judge.ts`, pure) decides what the Policy lets it become; the Engine only carries out the result.
+
+| Assessment | Explicit candidate                                              | Inferred candidate                                                                                                          |
+| ---------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `accept`   | A Ticket, with the acknowledgement and the `evidence`; no rules | A Ticket with its matched rules, in `auto` with enabled rules. Else `ignore`, `wouldAccept` in `observe` with enabled rules |
+| `chat`     | `ignore`, and the reply is posted                               | `ignore`, silent                                                                                                            |
+| `ignore`   | `ignore`                                                        | `ignore`, `wouldAccept: false`                                                                                              |
+| `attach`   | The batch goes to the Ticket, if `attachRefusal` allows         | The same; an ended Ticket only as below                                                                                     |
+| `stop`     | The Ticket stops, if `stopRefusal` allows (section 7)           | Refused                                                                                                                     |
+
+An inferred batch that is attached to an open Ticket with an explicit Mandate only informs it: its messages come to the agent marked `context`, the Ticket follows the Thread for context and owns nothing there. What nobody asked for does not steer work that a person asked for.
+
+`attachRefusal` refuses a missing Ticket, one that a person stopped, and one that handed a message of the batch back. An ended target reopens: its Mandate must hold (section 6), and an inferred batch (an event, or a message nobody sent to the agent) reopens it only where an inferred accept of its rules would be made: mode `auto`, its rules enabled. So an event never reopens a person's Ticket, whose Mandate has no rules.
+
+## 4 Tool tiers
+
+![Tool tiers: the first tool rule that matches gives the tier; read and auto run, deny never runs, confirm waits for an Approval](images/tool-tiers.svg)
+
+Each tool call of an Executor goes through the tool guard (`packages/core/src/executor/guard.ts`).
+The guard finds the tier of the call:
+
+1. The guard reads the tool rules in order. The first rule that matches gives the tier.
+2. A rule matches when its `tool` glob matches the tool name, and each `args` glob matches the argument value.
+3. There is no default. If no rule matches, the call does not run (`deny`), and the model is told that no rule names the tool. What a tool server says about its own tool, such as the MCP `readOnlyHint`, lets nothing run: every tool the agent may use is named in a rule, read tools too (`{ "tool": "datadog_*", "tier": "read" }`). At start, haumea logs a warning with the connected tools that no rule names, and Settings shows them as `deny`.
+4. If the Mandate is `inferred`, the tier `auto` becomes `confirm`.
+
+| Tier      | Effect                                                                                             |
+| --------- | -------------------------------------------------------------------------------------------------- |
+| `read`    | The call runs.                                                                                     |
+| `auto`    | The call runs without a question. Use it for safe writes, such as a build of a staging job.        |
+| `confirm` | The guard posts an Approval card to the conversations of the Ticket. The call waits for an answer. |
+| `deny`    | The call never runs. The model gets the reason.                                                    |
+
+A glob uses `*` for any text. Other characters match only themselves.
+An argument that is not text is matched as its JSON. A field inside an object also has a dotted name, such as `options.env`, so a rule can name it.
+A rule of the tier `read`, `auto` or `confirm` never matches an argument value with a line break: the text after the break could be anything. A `deny` rule does match it, so a line break does not get a call past a `deny`.
+In the arguments of a rule of the tier `read`, `auto` or `confirm`, `*` stops at a `/`: `docs/*` matches `docs/readme.md`, and not `docs/a/b.md` or `docs/../secrets`. `**` matches across `/`: `docs/**` matches every path under `docs/`. A `deny` rule matches as widely as it can: its `*` crosses `/` too.
+Tool names have the form `<server>_<tool>`, for example `jenkins_build_job`. Two kinds of call have names of their own, and need a rule as a tool does: a stored script is `script:<name>`, and a message to people outside the Ticket's conversations is `outreach:<destination id>` ([008 Agents at work](008-agents.md), section 9).
+
+Example:
+
+```json
+{ "tool": "jenkins_build_job", "args": { "job": "*-staging" }, "tier": "auto" },
+{ "tool": "jenkins_build_job", "tier": "confirm" }
+```
+
+The first rule lets an explicit Ticket start any staging build.
+The second rule makes all other builds wait for an Approval.
+
+## 5 Approvals
+
+1. The guard makes an Approval with the id `<ticket id>:<tool call id>`. The Approval records the conversations of the Ticket.
+2. `Approvals` registers the Approval before any message shows its id. An answer that comes while the cards go out is not lost.
+3. The Teams Source posts an Adaptive Card with the buttons **Approve** and **Deny**. A Source without buttons posts the text `approve <id>` or `deny <id>`.
+4. A click on a button, or that text, sends a Trigger with the answer.
+5. The Engine accepts the answer only from a person on the allowed list of that Source, and only from a conversation where the Approval was posted. An answer from another conversation, or from another Source, has no effect.
+6. The tool call runs after **Approve**. After **Deny**, the model gets the reason.
+7. If nobody answers in 30 minutes, the call fails as expired. A durable timer sets this limit.
+8. Each Approval is recorded with its state (`ApprovalLog`). A restart cuts a pending wait: its tool call gets a `not run` result, the record becomes `superseded`, and the agent can ask again.
+9. An answer to an Approval that no longer waits, from one of its conversations, gets a reply that it is closed. It does not start an Eval.
+10. After **Approve**, the guard checks the Policy again and that the Ticket still runs. A call that the Policy came to deny, or whose Ticket ended, does not run.
+
+The answer goes to the Approval before fan-out and before Eval.
+No model, and no other Ticket, can answer an Approval.
+
+## 6 Revalidation
+
+Before an ended Ticket resumes (an Eval attached a message to it), the Engine checks its Mandate against the current Policy:
+
+- The Source must still listen to the receiving scope of the Mandate.
+- An `addressed` Mandate needs the sender on the allowed list.
+- An explicit follow-up Mandate holds.
+- An inferred Mandate needs the mode `auto`, and all its matched rules enabled.
+- A bot Mandate needs the bot on the bot list, the mode `auto` and its rules enabled.
+- An admission Mandate needs a cell that gives at least the strength of the Mandate.
+
+An inferred Mandate also needs the conditions of an inferred acceptance on every path: the mode `auto`, and at least one matched rule, with each one enabled.
+A Mandate keeps its strength. If its sender is on the allowed list now, an inferred Mandate does not become explicit.
+
+If the check fails, the Ticket stays ended.
+
+## 7 Stop
+
+An agent never declares that a person stopped its work (dsh-superagent rejects an Executor that declares a stop). A person's stop in a conversation goes through an Eval, which reads the request and decides `stop`; a person outside a conversation, such as an operator, stops a Ticket directly (`Engine.stop`, dsh `stopTicket`).
+
+1. A message on a Thread without a Ticket goes through an Eval, and the assessment gives `stop`.
+2. A message on the Thread of a Ticket goes to the Ticket as a follow-up. If it asks to stop, the agent hands it back with `haumea_handback`, and the Eval decides.
+3. If the Ticket ends before its agent read the message, the Ticket lets go of it, and it goes to an Eval.
+
+The Engine accepts a `stop` only from a person, and only for an open Ticket on the same Thread.
+A stop by a person records `ended.by: person`. A stopped Ticket never resumes.
+A Ticket that finishes its work (`ready` or `dropped`) records `ended.by: executor`. This is not a stop.

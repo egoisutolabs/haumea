@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="516" viewBox="0 0 1080 516" role="img" aria-labelledby="t d">
+<title id="t">Roadmap</title>
+<desc id="d">The parts are built and tested. Now: tests against the real systems.</desc>
+<style>text{font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}.bg{fill:#FFFFFF}.bg2{fill:#F8FAFC}.frame{stroke:#E2E8F0}.dot{fill:#E2E8F0}.card{fill:#FFFFFF}.ink{fill:#0F172A}.sub{fill:#475569}.mute{fill:#94A3B8}.edge{stroke:#94A3B8}.edgef{fill:#94A3B8}.hair{stroke:#E2E8F0}.t-indigo{fill:#EEF2FF}.b-indigo{stroke:#C7D2FE}.a-indigo{fill:#4338CA}.s-indigo{stroke:#4338CA}.t-violet{fill:#F5F3FF}.b-violet{stroke:#DDD6FE}.a-violet{fill:#6D28D9}.s-violet{stroke:#6D28D9}.t-sky{fill:#F0F9FF}.b-sky{stroke:#BAE6FD}.a-sky{fill:#0369A1}.s-sky{stroke:#0369A1}.t-emerald{fill:#ECFDF5}.b-emerald{stroke:#A7F3D0}.a-emerald{fill:#047857}.s-emerald{stroke:#047857}.t-amber{fill:#FFFBEB}.b-amber{stroke:#FDE68A}.a-amber{fill:#B45309}.s-amber{stroke:#B45309}.t-rose{fill:#FFF1F2}.b-rose{stroke:#FECDD3}.a-rose{fill:#BE123C}.s-rose{stroke:#BE123C}.t-orange{fill:#FFF7ED}.b-orange{stroke:#FED7AA}.a-orange{fill:#C2410C}.s-orange{stroke:#C2410C}.t-slate{fill:#F8FAFC}.b-slate{stroke:#E2E8F0}.a-slate{fill:#334155}.s-slate{stroke:#334155}@media (prefers-color-scheme: dark){.bg{fill:#0B1120}.bg2{fill:#0F172A}.frame{stroke:#1E293B}.dot{fill:#1E293B}.card{fill:#131C2E}.ink{fill:#F1F5F9}.sub{fill:#9AA8BD}.mute{fill:#64748B}.edge{stroke:#5B6B82}.edgef{fill:#5B6B82}.hair{stroke:#253146}.t-indigo{fill:#1B1F4A}.b-indigo{stroke:#3F3FA8}.a-indigo{fill:#A5B4FC}.s-indigo{stroke:#A5B4FC}.t-violet{fill:#27194F}.b-violet{stroke:#5B2BB5}.a-violet{fill:#C4B5FD}.s-violet{stroke:#C4B5FD}.t-sky{fill:#0B2A42}.b-sky{stroke:#0B5E8A}.a-sky{fill:#7DD3FC}.s-sky{stroke:#7DD3FC}.t-emerald{fill:#06291F}.b-emerald{stroke:#0B6B50}.a-emerald{fill:#6EE7B7}.s-emerald{stroke:#6EE7B7}.t-amber{fill:#35260A}.b-amber{stroke:#8A4B0E}.a-amber{fill:#FCD34D}.s-amber{stroke:#FCD34D}.t-rose{fill:#3B111B}.b-rose{stroke:#9A1B3D}.a-rose{fill:#FDA4AF}.s-rose{stroke:#FDA4AF}.t-orange{fill:#381C09}.b-orange{stroke:#94390F}.a-orange{fill:#FDBA74}.s-orange{stroke:#FDBA74}.t-slate{fill:#182233}.b-slate{stroke:#3B4A60}.a-slate{fill:#CBD5E1}.s-slate{stroke:#CBD5E1}}</style>
+<defs>
+<linearGradient id="g-indigo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient><marker id="m-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-indigo"/></marker><linearGradient id="g-violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#7C3AED"/></linearGradient><marker id="m-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-violet"/></marker><linearGradient id="g-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0284C7"/></linearGradient><marker id="m-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-sky"/></marker><linearGradient id="g-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/></linearGradient><marker id="m-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-emerald"/></marker><linearGradient id="g-amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBBF24"/><stop offset="1" stop-color="#D97706"/></linearGradient><marker id="m-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-amber"/></marker><linearGradient id="g-rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB7185"/><stop offset="1" stop-color="#E11D48"/></linearGradient><marker id="m-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-rose"/></marker><linearGradient id="g-orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#EA580C"/></linearGradient><marker id="m-orange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-orange"/></marker><linearGradient id="g-slate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94A3B8"/><stop offset="1" stop-color="#475569"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-slate"/></marker>
+<marker id="m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="edgef"/></marker>
+<linearGradient id="g-brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6366F1"/><stop offset="0.5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" class="dot"/></pattern>
+<filter id="sh" x="-10%" y="-15%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0F172A" flood-opacity="0.10"/></filter>
+<clipPath id="clip"><rect x="0.5" y="0.5" width="1079" height="515" rx="20"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+<rect width="1080" height="516" class="bg"/>
+<rect width="1080" height="516" fill="url(#dots)"/>
+<rect width="1080" height="5" fill="url(#g-brand)"/>
+</g>
+<rect x="0.5" y="0.5" width="1079" height="515" rx="20" fill="none" class="frame"/>
+<text x="32" y="42" font-size="10.5" font-weight="700" letter-spacing="1.4" class="a-indigo">004 ROADMAP</text>
+<text x="32" y="70" font-size="22" font-weight="700" class="ink">Roadmap</text>
+<text x="32" y="92" font-size="13" class="sub">The parts are built and tested. Now: tests against the real systems.</text>
+<rect x="32" y="120" width="430" height="368" rx="18" class="t-emerald b-emerald" fill-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 5"/>
+<text x="50.0" y="144.0" font-size="10.5" font-weight="700" text-anchor="start" letter-spacing="1.1" class="a-emerald">BUILT AND TESTED</text>
+<rect x="486" y="120" width="282" height="368" rx="18" class="t-amber b-amber" fill-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 5"/>
+<text x="504.0" y="144.0" font-size="10.5" font-weight="700" text-anchor="start" letter-spacing="1.1" class="a-amber">NOW: THE REAL SYSTEMS</text>
+<rect x="792" y="120" width="256" height="368" rx="18" class="t-slate b-slate" fill-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 5"/>
+<text x="810.0" y="144.0" font-size="10.5" font-weight="700" text-anchor="start" letter-spacing="1.1" class="a-slate">LATER</text>
+<path d="M462.0,304.0 L486.0,304.0" fill="none" class="s-emerald" stroke-width="2" stroke-linecap="round" marker-end="url(#m-emerald)"/>
+<path d="M768.0,304.0 L792.0,304.0" fill="none" class="s-amber" stroke-width="2" stroke-linecap="round" marker-end="url(#m-amber)"/>
+<circle cx="64" cy="172" r="10" fill="url(#g-emerald)"/>
+<g transform="translate(57,165) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="84.0" y="176.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Policy: the gate, tool tiers, Approvals</text>
+<circle cx="64" cy="204" r="10" fill="url(#g-emerald)"/>
+<g transform="translate(57,197) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="84.0" y="208.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Evals, the orchestrator, hand-backs</text>
+<circle cx="64" cy="236" r="10" fill="url(#g-emerald)"/>
+<g transform="translate(57,229) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="84.0" y="240.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Durable execution, the restart rule</text>
+<circle cx="64" cy="268" r="10" fill="url(#g-emerald)"/>
+<g transform="translate(57,261) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="84.0" y="272.5" font-size="13" font-weight="500" text-anchor="start" class="ink">SQLite state, timers, the outbox</text>
+<circle cx="64" cy="300" r="10" fill="url(#g-emerald)"/>
+<g transform="translate(57,293) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="84.0" y="304.5" font-size="13" font-weight="500" text-anchor="start" class="ink">The agent loop, evidence, compaction</text>
+<circle cx="64" cy="332" r="10" fill="url(#g-emerald)"/>
+<g transform="translate(57,325) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="84.0" y="336.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Watches, schedules, scripts, outreach</text>
+<circle cx="64" cy="364" r="10" fill="url(#g-emerald)"/>
+<g transform="translate(57,357) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="84.0" y="368.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Sources: Teams, GitHub, Datadog, webhook</text>
+<circle cx="64" cy="396" r="10" fill="url(#g-emerald)"/>
+<g transform="translate(57,389) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="84.0" y="400.5" font-size="13" font-weight="500" text-anchor="start" class="ink">MCP tool servers</text>
+<circle cx="64" cy="428" r="10" fill="url(#g-emerald)"/>
+<g transform="translate(57,421) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="84.0" y="432.5" font-size="13" font-weight="500" text-anchor="start" class="ink">The operator's dashboard</text>
+<circle cx="64" cy="460" r="10" fill="url(#g-emerald)"/>
+<g transform="translate(57,453) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="84.0" y="464.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Health, telemetry, a container image</text>
+<circle cx="518" cy="172" r="10" fill="url(#g-emerald)"/>
+<g transform="translate(511,165) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="538.0" y="176.5" font-size="13" font-weight="500" text-anchor="start" class="ink">GitHub, with real models</text>
+<circle cx="518" cy="204" r="10" fill="url(#g-amber)"/>
+<g transform="translate(511,197) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></g>
+<text x="538.0" y="208.5" font-size="13" font-weight="500" text-anchor="start" class="ink">LiteLLM as the gateway</text>
+<circle cx="518" cy="236" r="10" fill="url(#g-amber)"/>
+<g transform="translate(511,229) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></g>
+<text x="538.0" y="240.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Datadog, Jenkins, Jira tools</text>
+<circle cx="518" cy="268" r="10" fill="url(#g-amber)"/>
+<g transform="translate(511,261) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></g>
+<text x="538.0" y="272.5" font-size="13" font-weight="500" text-anchor="start" class="ink">A Datadog alert, and its recovery</text>
+<circle cx="518" cy="300" r="10" fill="url(#g-amber)"/>
+<g transform="translate(511,293) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></g>
+<text x="538.0" y="304.5" font-size="13" font-weight="500" text-anchor="start" class="ink">A Teams test tenant</text>
+<circle cx="518" cy="332" r="10" fill="url(#g-amber)"/>
+<g transform="translate(511,325) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></g>
+<text x="538.0" y="336.5" font-size="13" font-weight="500" text-anchor="start" class="ink">A write that a crash cut</text>
+<circle cx="824" cy="172" r="9" fill="none" class="s-slate" stroke-width="1.8" stroke-dasharray="3 3"/>
+<text x="844.0" y="176.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Routing tools for the</text>
+<circle cx="824" cy="220" r="9" fill="none" class="s-slate" stroke-width="1.8" stroke-dasharray="3 3"/>
+<text x="844.0" y="224.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Slack, Discord, Jira Sources</text>
+<circle cx="824" cy="268" r="9" fill="none" class="s-slate" stroke-width="1.8" stroke-dasharray="3 3"/>
+<text x="844.0" y="272.5" font-size="13" font-weight="500" text-anchor="start" class="ink">A workspace for code work</text>
+<circle cx="824" cy="316" r="9" fill="none" class="s-slate" stroke-width="1.8" stroke-dasharray="3 3"/>
+<text x="844.0" y="320.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Outbox retention</text>
+<circle cx="824" cy="364" r="9" fill="none" class="s-slate" stroke-width="1.8" stroke-dasharray="3 3"/>
+<text x="844.0" y="368.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Pushes to the dashboard</text>
+<text x="844.0" y="192.5" font-size="13" font-weight="500" text-anchor="start" class="ink">orchestrator</text>
+</svg>

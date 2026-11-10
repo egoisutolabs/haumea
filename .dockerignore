@@ -1,0 +1,17 @@
+# Only what the Dockerfile copies needs to reach the build.
+**/node_modules
+**/dist
+apps/cli/web
+release
+.turbo
+coverage
+.haumea
+.env
+.env.*
+*.log
+haumea*.json
+**/test
+docs
+.git
+.github
+.vscode

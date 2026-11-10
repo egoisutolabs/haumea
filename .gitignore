@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.turbo/
+release/
+apps/cli/web/
+.haumea/
+*.log
+.env
+haumea.github-test.json
+coverage/

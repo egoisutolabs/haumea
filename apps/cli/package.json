@@ -1,0 +1,46 @@
+{
+    "name": "haumea",
+    "version": "0.1.0",
+    "description": "Always-on maintenance agent: answers team chat, reads Datadog, runs Jenkins jobs, files Jira issues. This is the `haumea` command: set it up, check it, serve it.",
+    "bin": {
+        "haumea": "bin/haumea.mjs"
+    },
+    "files": [
+        "bin",
+        "dist",
+        "src",
+        "web"
+    ],
+    "type": "module",
+    "exports": {
+        "./*.ts": "./src/*.ts"
+    },
+    "publishConfig": {
+        "exports": {
+            "./*.ts": {
+                "types": "./src/*.ts",
+                "default": "./dist/*.js"
+            }
+        }
+    },
+    "scripts": {
+        "build": "node ../../tools/build.mjs && node ../../tools/copy-dashboard.mjs",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@effect/platform-node": "4.1.2",
+        "@haumea/core": "workspace:*",
+        "@haumea/datadog": "workspace:*",
+        "@haumea/github": "workspace:*",
+        "@haumea/teams": "workspace:*",
+        "@haumea/webhook": "workspace:*",
+        "effect": "4.1.2"
+    },
+    "devDependencies": {
+        "haumea-web": "workspace:*"
+    },
+    "engines": {
+        "node": ">=22.19.0"
+    }
+}

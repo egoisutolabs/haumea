@@ -1,0 +1,33 @@
+// A Decision: the recorded result of one Eval.
+import { Schema } from "effect";
+
+/** The result of an Eval. */
+export const DecisionKind = Schema.Literals([
+    "accept",
+    "attach",
+    "ignore",
+    "stop",
+    "unavailable",
+]);
+
+export type DecisionKind = typeof DecisionKind.Type;
+
+export const Decision = Schema.Struct({
+    id: Schema.String,
+    threadKey: Schema.String,
+    /** The primary Trigger: the one that gave the batch its strength. */
+    triggerId: Schema.String,
+    /** Every Trigger of the batch, when the Eval had more than one. */
+    triggerIds: Schema.optionalKey(Schema.Array(Schema.String)),
+    kind: DecisionKind,
+    reason: Schema.String,
+    policyVersion: Schema.String,
+    ticketId: Schema.optionalKey(Schema.String),
+    /** An `unavailable` Decision a person dismissed from the overview (dsh `dismiss`). */
+    dismissed: Schema.optionalKey(Schema.Boolean),
+    /** Set when an inferred candidate would have been accepted in `auto` mode. */
+    wouldAccept: Schema.optionalKey(Schema.Boolean),
+    at: Schema.String,
+});
+
+export type Decision = typeof Decision.Type;

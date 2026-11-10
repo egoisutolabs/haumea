@@ -1,0 +1,49 @@
+{
+    "name": "@haumea/core",
+    "version": "0.1.0",
+    "description": "The runtime of haumea: the Engine, the Policy, the agents, the state, the dashboard's API, and the contract a Source plugin builds on (`@haumea/core/plugin`).",
+    "files": [
+        "dist",
+        "src",
+        "prompts"
+    ],
+    "type": "module",
+    "exports": {
+        "./plugin": {
+            "types": "./src/plugin.ts",
+            "default": "./dist/plugin.js"
+        },
+        "./*.ts": {
+            "types": "./src/*.ts",
+            "default": "./dist/*.js"
+        }
+    },
+    "publishConfig": {
+        "exports": {
+            "./plugin": {
+                "types": "./src/plugin.ts",
+                "default": "./dist/plugin.js"
+            },
+            "./*.ts": {
+                "types": "./src/*.ts",
+                "default": "./dist/*.js"
+            }
+        }
+    },
+    "scripts": {
+        "build": "node ../../tools/build.mjs",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run",
+        "test:sqlite": "HAUMEA_TEST_STORE=sqlite vitest run"
+    },
+    "dependencies": {
+        "@earendil-works/pi-codemode": "1.5.0",
+        "@effect/ai-openai-compat": "4.1.2",
+        "@effect/platform-node": "4.1.2",
+        "@effect/sql-sqlite-node": "4.1.2",
+        "effect": "4.1.2"
+    },
+    "engines": {
+        "node": ">=22.19.0"
+    }
+}

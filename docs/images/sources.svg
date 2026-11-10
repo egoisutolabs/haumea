@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="570" viewBox="0 0 1080 570" role="img" aria-labelledby="t d">
+<title id="t">Sources are plugins</title>
+<desc id="d">One module for each provider, instances from the config, and one registry that the core talks to through ports.</desc>
+<style>text{font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}.bg{fill:#FFFFFF}.bg2{fill:#F8FAFC}.frame{stroke:#E2E8F0}.dot{fill:#E2E8F0}.card{fill:#FFFFFF}.ink{fill:#0F172A}.sub{fill:#475569}.mute{fill:#94A3B8}.edge{stroke:#94A3B8}.edgef{fill:#94A3B8}.hair{stroke:#E2E8F0}.t-indigo{fill:#EEF2FF}.b-indigo{stroke:#C7D2FE}.a-indigo{fill:#4338CA}.s-indigo{stroke:#4338CA}.t-violet{fill:#F5F3FF}.b-violet{stroke:#DDD6FE}.a-violet{fill:#6D28D9}.s-violet{stroke:#6D28D9}.t-sky{fill:#F0F9FF}.b-sky{stroke:#BAE6FD}.a-sky{fill:#0369A1}.s-sky{stroke:#0369A1}.t-emerald{fill:#ECFDF5}.b-emerald{stroke:#A7F3D0}.a-emerald{fill:#047857}.s-emerald{stroke:#047857}.t-amber{fill:#FFFBEB}.b-amber{stroke:#FDE68A}.a-amber{fill:#B45309}.s-amber{stroke:#B45309}.t-rose{fill:#FFF1F2}.b-rose{stroke:#FECDD3}.a-rose{fill:#BE123C}.s-rose{stroke:#BE123C}.t-orange{fill:#FFF7ED}.b-orange{stroke:#FED7AA}.a-orange{fill:#C2410C}.s-orange{stroke:#C2410C}.t-slate{fill:#F8FAFC}.b-slate{stroke:#E2E8F0}.a-slate{fill:#334155}.s-slate{stroke:#334155}@media (prefers-color-scheme: dark){.bg{fill:#0B1120}.bg2{fill:#0F172A}.frame{stroke:#1E293B}.dot{fill:#1E293B}.card{fill:#131C2E}.ink{fill:#F1F5F9}.sub{fill:#9AA8BD}.mute{fill:#64748B}.edge{stroke:#5B6B82}.edgef{fill:#5B6B82}.hair{stroke:#253146}.t-indigo{fill:#1B1F4A}.b-indigo{stroke:#3F3FA8}.a-indigo{fill:#A5B4FC}.s-indigo{stroke:#A5B4FC}.t-violet{fill:#27194F}.b-violet{stroke:#5B2BB5}.a-violet{fill:#C4B5FD}.s-violet{stroke:#C4B5FD}.t-sky{fill:#0B2A42}.b-sky{stroke:#0B5E8A}.a-sky{fill:#7DD3FC}.s-sky{stroke:#7DD3FC}.t-emerald{fill:#06291F}.b-emerald{stroke:#0B6B50}.a-emerald{fill:#6EE7B7}.s-emerald{stroke:#6EE7B7}.t-amber{fill:#35260A}.b-amber{stroke:#8A4B0E}.a-amber{fill:#FCD34D}.s-amber{stroke:#FCD34D}.t-rose{fill:#3B111B}.b-rose{stroke:#9A1B3D}.a-rose{fill:#FDA4AF}.s-rose{stroke:#FDA4AF}.t-orange{fill:#381C09}.b-orange{stroke:#94390F}.a-orange{fill:#FDBA74}.s-orange{stroke:#FDBA74}.t-slate{fill:#182233}.b-slate{stroke:#3B4A60}.a-slate{fill:#CBD5E1}.s-slate{stroke:#CBD5E1}}</style>
+<defs>
+<linearGradient id="g-indigo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient><marker id="m-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-indigo"/></marker><linearGradient id="g-violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#7C3AED"/></linearGradient><marker id="m-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-violet"/></marker><linearGradient id="g-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0284C7"/></linearGradient><marker id="m-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-sky"/></marker><linearGradient id="g-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/></linearGradient><marker id="m-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-emerald"/></marker><linearGradient id="g-amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBBF24"/><stop offset="1" stop-color="#D97706"/></linearGradient><marker id="m-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-amber"/></marker><linearGradient id="g-rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB7185"/><stop offset="1" stop-color="#E11D48"/></linearGradient><marker id="m-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-rose"/></marker><linearGradient id="g-orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#EA580C"/></linearGradient><marker id="m-orange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-orange"/></marker><linearGradient id="g-slate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94A3B8"/><stop offset="1" stop-color="#475569"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-slate"/></marker>
+<marker id="m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="edgef"/></marker>
+<linearGradient id="g-brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6366F1"/><stop offset="0.5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" class="dot"/></pattern>
+<filter id="sh" x="-10%" y="-15%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0F172A" flood-opacity="0.10"/></filter>
+<clipPath id="clip"><rect x="0.5" y="0.5" width="1079" height="569" rx="20"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+<rect width="1080" height="570" class="bg"/>
+<rect width="1080" height="570" fill="url(#dots)"/>
+<rect width="1080" height="5" fill="url(#g-brand)"/>
+</g>
+<rect x="0.5" y="0.5" width="1079" height="569" rx="20" fill="none" class="frame"/>
+<text x="32" y="42" font-size="10.5" font-weight="700" letter-spacing="1.4" class="a-indigo">009 SOURCES AND TOOL SERVERS</text>
+<text x="32" y="70" font-size="22" font-weight="700" class="ink">Sources are plugins</text>
+<text x="32" y="92" font-size="13" class="sub">One module for each provider, instances from the config, and one registry that the core talks to through ports.</text>
+<rect x="32" y="120" width="296" height="420" rx="18" class="t-emerald b-emerald" fill-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 5"/>
+<text x="50.0" y="144.0" font-size="10.5" font-weight="700" text-anchor="start" letter-spacing="1.1" class="a-emerald">THE CATALOG OF KINDS</text>
+<path d="M328.0,421.0 L398.0,421.0" fill="none" class="s-emerald" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-emerald)"/>
+<path d="M534.0,262.0 L534.0,346.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M670.0,421.0 L695.0,421.0 Q705.0,421.0 705.0,411.0 L705.0,176.0 Q705.0,166.0 715.0,166.0 L740.0,166.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M670.0,421.0 L695.0,421.0 Q705.0,421.0 705.0,411.0 L705.0,274.0 Q705.0,264.0 715.0,264.0 L740.0,264.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M670.0,421.0 L695.0,421.0 Q705.0,421.0 705.0,411.0 L705.0,372.0 Q705.0,362.0 715.0,362.0 L740.0,362.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<rect x="52" y="158" width="256" height="60" rx="14" class="card b-emerald" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="64" y="170.0" width="36" height="36" rx="10" fill="url(#g-emerald)"/>
+<g transform="translate(72,178.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M8 10h8M8 13h5"/></g>
+<text x="112.0" y="185.0" font-size="14" font-weight="650" text-anchor="start" class="ink mono">teams</text>
+<text x="112.0" y="203.0" font-size="12" font-weight="400" text-anchor="start" class="sub">Bot Framework in, cards out</text>
+<rect x="52" y="232" width="256" height="60" rx="14" class="card b-emerald" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="64" y="244.0" width="36" height="36" rx="10" fill="url(#g-emerald)"/>
+<g transform="translate(72,252.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 3-3 3.5-6 3.5H8.5"/></g>
+<text x="112.0" y="259.0" font-size="14" font-weight="650" text-anchor="start" class="ink mono">github</text>
+<text x="112.0" y="277.0" font-size="12" font-weight="400" text-anchor="start" class="sub">webhooks in, comments out</text>
+<rect x="52" y="306" width="256" height="60" rx="14" class="card b-emerald" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="64" y="318.0" width="36" height="36" rx="10" fill="url(#g-emerald)"/>
+<g transform="translate(72,326.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></g>
+<text x="112.0" y="333.0" font-size="14" font-weight="650" text-anchor="start" class="ink mono">datadog</text>
+<text x="112.0" y="351.0" font-size="12" font-weight="400" text-anchor="start" class="sub">monitor alerts in</text>
+<rect x="52" y="380" width="256" height="60" rx="14" class="card b-emerald" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="64" y="392.0" width="36" height="36" rx="10" fill="url(#g-emerald)"/>
+<g transform="translate(72,400.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></g>
+<text x="112.0" y="407.0" font-size="14" font-weight="650" text-anchor="start" class="ink mono">webhook</text>
+<text x="112.0" y="425.0" font-size="12" font-weight="400" text-anchor="start" class="sub">any JSON in, by templates</text>
+<rect x="52" y="454" width="256" height="60" rx="14" class="card b-emerald" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="64" y="466.0" width="36" height="36" rx="10" fill="url(#g-emerald)"/>
+<g transform="translate(72,474.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></g>
+<text x="112.0" y="481.0" font-size="14" font-weight="650" text-anchor="start" class="ink mono">console</text>
+<text x="112.0" y="499.0" font-size="12" font-weight="400" text-anchor="start" class="sub">Ask, in the dashboard</text>
+<rect x="398" y="130" width="272" height="132" rx="14" class="card b-slate" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="410" y="178.0" width="36" height="36" rx="10" fill="url(#g-slate)"/>
+<g transform="translate(418,186.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></g>
+<text x="458.0" y="177.0" font-size="14" font-weight="650" text-anchor="start" class="ink">haumea.json → sources</text>
+<text x="458.0" y="195.0" font-size="12" font-weight="400" text-anchor="start" class="sub">ops: kind teams</text>
+<text x="458.0" y="211.0" font-size="12" font-weight="400" text-anchor="start" class="sub">alerts: kind datadog</text>
+<text x="458.0" y="227.0" font-size="12" font-weight="400" text-anchor="start" class="sub">ci: kind webhook (Jenkins)</text>
+<rect x="398" y="346" width="272" height="150" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="410" y="403.0" width="36" height="36" rx="10" fill="url(#g-indigo)"/>
+<g transform="translate(418,411.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></g>
+<text x="458.0" y="394.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Registry</text>
+<text x="458.0" y="412.0" font-size="12" font-weight="400" text-anchor="start" class="sub">one instance for each entry</text>
+<text x="458.0" y="428.0" font-size="12" font-weight="400" text-anchor="start" class="sub">routes → the HTTP server</text>
+<text x="458.0" y="444.0" font-size="12" font-weight="400" text-anchor="start" class="sub">run → a background intake</text>
+<text x="458.0" y="460.0" font-size="12" font-weight="400" text-anchor="start" class="sub">notes → the agents' prompts</text>
+<rect x="740" y="130" width="308" height="72" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="752" y="148.0" width="36" height="36" rx="10" fill="url(#g-indigo)"/>
+<g transform="translate(760,156.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l3-8h10l3 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></g>
+<text x="800.0" y="163.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Triggers → Inbox → Engine</text>
+<text x="800.0" y="181.0" font-size="12" font-weight="400" text-anchor="start" class="sub">source = the id of the instance</text>
+<rect x="740" y="228" width="308" height="72" rx="14" class="card b-sky" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="752" y="246.0" width="36" height="36" rx="10" fill="url(#g-sky)"/>
+<g transform="translate(760,254.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L3 10.5l7 3 3 7z"/><path d="M10 13.5L21 3"/></g>
+<text x="800.0" y="261.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Channel sends</text>
+<text x="800.0" y="279.0" font-size="12" font-weight="400" text-anchor="start" class="sub">buttons, or “approve &lt;id&gt;” as text</text>
+<rect x="740" y="326" width="308" height="72" rx="14" class="card b-emerald" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="752" y="344.0" width="36" height="36" rx="10" fill="url(#g-emerald)"/>
+<g transform="translate(760,352.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="800.0" y="358.5" font-size="13" font-weight="650" text-anchor="start" class="ink mono">listening(source, row)</text>
+<text x="800.0" y="376.5" font-size="12" font-weight="400" text-anchor="start" class="sub">enabled, and the scope accepts the row</text>
+<rect x="740" y="428" width="308" height="68" rx="12" class="t-amber b-amber" stroke-width="1.2"/>
+<g transform="translate(754,452.0) scale(0.8333)" fill="none" class="s-amber" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g>
+<text x="784.0" y="451.5" font-size="13" font-weight="700" text-anchor="start" class="a-amber">The core knows no provider</text>
+<text x="784.0" y="468.5" font-size="12" font-weight="400" text-anchor="start" class="sub">A new kind is one module,</text>
+<text x="784.0" y="484.5" font-size="12" font-weight="400" text-anchor="start" class="sub">and one line in the catalog.</text>
+<rect x="343.0" y="411.0" width="40.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="363.0" y="425.0" font-size="11" font-weight="600" text-anchor="middle" class="a-emerald">kind</text>
+<rect x="499.0" y="294.0" width="70.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="534.0" y="308.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">instances</text>
+</svg>

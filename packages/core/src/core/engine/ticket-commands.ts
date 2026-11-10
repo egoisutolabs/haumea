@@ -1,0 +1,142 @@
+// The commands on a Ticket from outside an Eval: a Source binds or closes a Thread, the agent hands a message back,
+// follows or drops a Thread, and a person stops the Ticket. Each is one transaction.
+import { Effect } from "effect";
+import {
+    bind,
+    followsDone,
+    threadClosed as threadClosedStep,
+    unfinished,
+} from "../lifecycle/follows.ts";
+import * as Membership from "../membership.ts";
+import { isOpen } from "../models/ticket.ts";
+import type { EnginePart } from "./part.ts";
+import type { TicketOwnership } from "./ticket-ownership.ts";
+import type { TicketWork } from "./ticket-work.ts";
+
+export const ticketCommandsPart = (
+    part: EnginePart,
+    ownership: TicketOwnership,
+    work: TicketWork
+) => {
+    const { store, command, apply, threadOf, saveMembership } = part;
+    const { release } = ownership;
+    const { followThread, join, end } = work;
+
+    // A Source's commands (dsh `bindThread`, `threadClosed`).
+
+    /** A Source binds a Thread to an open Ticket, such as its pull request: the Ticket takes part in it and follows it. */
+    const bindThread = (ticketId: string, key: string, own: boolean) =>
+        command(() =>
+            Effect.gen(function* () {
+                const bound = yield* apply(
+                    bind(yield* store.ticket(ticketId), key, own)
+                );
+
+                if (bound === undefined) return false;
+
+                yield* join(bound, [key]);
+
+                return true;
+            })
+        );
+
+    /**
+     * A Source says a Thread closed, such as a merged pull request, at `at`. Each open Ticket that follows it records
+     * the close, and ends with its outcome once it is done with its Threads, unless its work has not finished: that
+     * work ends the Ticket once it reports `ready`.
+     */
+    const threadClosed = (
+        key: string,
+        outcome: "merged" | "closed",
+        at: string
+    ) =>
+        command((after) =>
+            Effect.gen(function* () {
+                const open = yield* store.openTickets;
+
+                for (const ticket of open) {
+                    const closed = yield* apply(
+                        threadClosedStep(ticket, key, outcome, at)
+                    );
+
+                    if (closed === undefined) continue;
+
+                    const done = followsDone(closed);
+
+                    if (done === undefined || unfinished(closed)) continue;
+
+                    yield* end(
+                        closed,
+                        { by: "executor", outcome: "completed" },
+                        `${key} ${done.outcome}`,
+                        after
+                    );
+                }
+            })
+        );
+
+    // The agent's commands (EngineCalls).
+
+    const handback = (ticketId: string, triggerId: string, reason: string) =>
+        command((after) => release(ticketId, triggerId, reason, after));
+
+    /** A Ticket drops a Thread that an attach gave it, and hands back what it owns there. Not its first Thread. */
+    const unrelated = (ticketId: string, key: string, reason: string) =>
+        command((after) =>
+            Effect.gen(function* () {
+                const ticket = yield* store.ticket(ticketId);
+
+                if (ticket === undefined) return false;
+
+                const step = Membership.leave(ticket, yield* threadOf(key));
+
+                if (step === undefined) return false;
+
+                yield* saveMembership(step);
+                yield* Effect.forEach(
+                    step.thread.triggerIds,
+                    (id) => release(ticketId, id, reason, after),
+                    { discard: true }
+                );
+
+                return true;
+            })
+        );
+
+    /** A Ticket follows a related Thread for context, such as the Datadog monitor of its alert. */
+    const follow = (ticketId: string, key: string) =>
+        command(() =>
+            Effect.gen(function* () {
+                const ticket = yield* store.ticket(ticketId);
+
+                if (
+                    ticket === undefined ||
+                    !isOpen(ticket) ||
+                    ticket.threads.includes(key)
+                )
+                    return false;
+
+                yield* followThread(ticket, key);
+
+                return true;
+            })
+        );
+
+    /** A person stops a Ticket (dsh `stopTicket`). */
+    const stop = (ticketId: string, reason: string) =>
+        command((after) =>
+            Effect.gen(function* () {
+                const ticket = yield* store.ticket(ticketId);
+
+                if (ticket !== undefined && isOpen(ticket))
+                    yield* end(
+                        ticket,
+                        { by: "person", outcome: "stopped" },
+                        reason,
+                        after
+                    );
+            })
+        );
+
+    return { bindThread, threadClosed, handback, unrelated, follow, stop };
+};

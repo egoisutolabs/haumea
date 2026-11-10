@@ -1,0 +1,158 @@
+{
+    "http": {
+        "port": 3978
+    },
+    "state": {
+        "path": ".haumea/github-test.db"
+    },
+    "models": {
+        "url": "env:LITELLM_URL",
+        "apiKey": "env:LITELLM_API_KEY",
+        "worker": "env:HAUMEA_WORKER_MODEL",
+        "assessor": "env:HAUMEA_ASSESSOR_MODEL"
+    },
+    "assessment": {
+        "implementation": "orchestrator",
+        "timeoutSeconds": 120
+    },
+    "agents": {
+        "maxWorkers": 2,
+        "maxTurns": 30
+    },
+    "sources": {
+        "github": {
+            "kind": "github",
+            "settings": {
+                "webhookSecret": "env:GITHUB_WEBHOOK_SECRET",
+                "auth": {
+                    "type": "token",
+                    "token": "env:GITHUB_TOKEN"
+                },
+                "login": "env:GITHUB_BOT_LOGIN",
+                "repos": ["your-org/haumea-sandbox"],
+                "notify": {
+                    "source": "github",
+                    "address": "your-org/haumea-sandbox#1"
+                }
+            }
+        },
+        "github-app": {
+            "kind": "github",
+            "enabled": false,
+            "settings": {
+                "webhookSecret": "env:GITHUB_APP_WEBHOOK_SECRET",
+                "auth": {
+                    "type": "app",
+                    "appId": "env:GITHUB_APP_ID",
+                    "privateKey": "env:GITHUB_APP_PRIVATE_KEY",
+                    "installationId": "env:GITHUB_APP_INSTALLATION_ID"
+                },
+                "login": "env:GITHUB_APP_LOGIN",
+                "repos": ["your-org/haumea-sandbox"],
+                "notify": {
+                    "source": "github-app",
+                    "address": "your-org/haumea-sandbox#1"
+                }
+            }
+        }
+    },
+    "policy": {
+        "mode": "observe",
+        "rules": [
+            {
+                "id": "failed-ci",
+                "name": "Failed CI triage",
+                "when": {
+                    "row": "ci",
+                    "signal": "failing"
+                },
+                "enabled": true,
+                "instruction": "A GitHub Actions run failed. Read the failed job's log and the pull request in meta.pr, if any, find the probable cause, and post a short triage. Do not rerun workflows."
+            }
+        ],
+        "sources": {
+            "github": {
+                "allowed": [
+                    {
+                        "id": "your-github-login",
+                        "name": "You"
+                    }
+                ],
+                "bots": [],
+                "admission": {
+                    "ci": {
+                        "unlistedUnaddressed": "inferred"
+                    }
+                }
+            },
+            "github-app": {
+                "allowed": [
+                    {
+                        "id": "your-github-login",
+                        "name": "You"
+                    }
+                ],
+                "bots": [],
+                "admission": {
+                    "ci": {
+                        "unlistedUnaddressed": "inferred"
+                    }
+                }
+            }
+        },
+        "tools": [
+            {
+                "tool": "github_get_*",
+                "tier": "read"
+            },
+            {
+                "tool": "github_search_*",
+                "tier": "read"
+            },
+            {
+                "tool": "github_list_*",
+                "tier": "read"
+            },
+            {
+                "tool": "github_actions_run_trigger",
+                "tier": "confirm"
+            },
+            {
+                "tool": "github_merge_pull_request",
+                "tier": "deny"
+            },
+            {
+                "tool": "github_delete_*",
+                "tier": "deny"
+            },
+            {
+                "tool": "github_push_files",
+                "tier": "deny"
+            },
+            {
+                "tool": "github_create_or_update_file",
+                "tier": "deny"
+            }
+        ]
+    },
+    "mcp": [
+        {
+            "name": "github",
+            "command": "docker",
+            "args": [
+                "run",
+                "-i",
+                "--rm",
+                "-e",
+                "GITHUB_PERSONAL_ACCESS_TOKEN",
+                "-e",
+                "GITHUB_TOOLSETS",
+                "ghcr.io/github/github-mcp-server"
+            ],
+            "env": {
+                "GITHUB_PERSONAL_ACCESS_TOKEN": "env:GITHUB_MCP_TOKEN",
+                "GITHUB_TOOLSETS": "repos,issues,pull_requests,actions"
+            }
+        }
+    ]
+}

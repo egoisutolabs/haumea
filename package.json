@@ -1,0 +1,46 @@
+{
+    "name": "haumea-workspace",
+    "version": "0.1.0",
+    "private": true,
+    "description": "The haumea workspace: the command (apps/cli), the dashboard (apps/web), the runtime (packages/core) and the Source plugins (plugins/*).",
+    "type": "module",
+    "scripts": {
+        "build": "turbo run build",
+        "typecheck": "turbo run typecheck",
+        "test": "turbo run test",
+        "test:sqlite": "HAUMEA_TEST_STORE=sqlite vitest run",
+        "coverage": "vitest run --coverage",
+        "golden": "HAUMEA_GOLDEN=1 node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run packages/core/test/golden",
+        "lint": "oxlint",
+        "fmt": "oxfmt",
+        "fmt:check": "oxfmt --check",
+        "check": "turbo run typecheck test //#lint //#fmt:check",
+        "haumea": "node apps/cli/bin/haumea.mjs",
+        "start": "node apps/cli/bin/haumea.mjs serve",
+        "ask": "HAUMEA_CONFIG=${HAUMEA_CONFIG:-haumea.dev.json} node apps/cli/bin/haumea.mjs ask",
+        "release": "turbo run build && node tools/release.mjs"
+    },
+    "devDependencies": {
+        "@effect/platform-node": "4.1.2",
+        "@effect/vitest": "4.1.2",
+        "@haumea/core": "workspace:*",
+        "@haumea/datadog": "workspace:*",
+        "@haumea/github": "workspace:*",
+        "@haumea/teams": "workspace:*",
+        "@haumea/webhook": "workspace:*",
+        "@oxlint/plugins": "1.91.0",
+        "@types/node": "^22.20.5",
+        "@vitest/coverage-v8": "5.1.0",
+        "effect": "4.1.2",
+        "haumea": "workspace:*",
+        "oxfmt": "0.76.0",
+        "oxlint": "1.91.0",
+        "turbo": "2.11.10",
+        "typescript": "7.0.2",
+        "vitest": "5.1.0"
+    },
+    "engines": {
+        "node": ">=22.19.0"
+    },
+    "packageManager": "pnpm@11.7.0"
+}

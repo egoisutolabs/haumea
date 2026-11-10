@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="470" viewBox="0 0 1080 470" role="img" aria-labelledby="t d">
+<title id="t">The life of a Ticket</title>
+<desc id="d">Only an accept makes a Ticket. Only a person's stop ends it for ever.</desc>
+<style>text{font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}.bg{fill:#FFFFFF}.bg2{fill:#F8FAFC}.frame{stroke:#E2E8F0}.dot{fill:#E2E8F0}.card{fill:#FFFFFF}.ink{fill:#0F172A}.sub{fill:#475569}.mute{fill:#94A3B8}.edge{stroke:#94A3B8}.edgef{fill:#94A3B8}.hair{stroke:#E2E8F0}.t-indigo{fill:#EEF2FF}.b-indigo{stroke:#C7D2FE}.a-indigo{fill:#4338CA}.s-indigo{stroke:#4338CA}.t-violet{fill:#F5F3FF}.b-violet{stroke:#DDD6FE}.a-violet{fill:#6D28D9}.s-violet{stroke:#6D28D9}.t-sky{fill:#F0F9FF}.b-sky{stroke:#BAE6FD}.a-sky{fill:#0369A1}.s-sky{stroke:#0369A1}.t-emerald{fill:#ECFDF5}.b-emerald{stroke:#A7F3D0}.a-emerald{fill:#047857}.s-emerald{stroke:#047857}.t-amber{fill:#FFFBEB}.b-amber{stroke:#FDE68A}.a-amber{fill:#B45309}.s-amber{stroke:#B45309}.t-rose{fill:#FFF1F2}.b-rose{stroke:#FECDD3}.a-rose{fill:#BE123C}.s-rose{stroke:#BE123C}.t-orange{fill:#FFF7ED}.b-orange{stroke:#FED7AA}.a-orange{fill:#C2410C}.s-orange{stroke:#C2410C}.t-slate{fill:#F8FAFC}.b-slate{stroke:#E2E8F0}.a-slate{fill:#334155}.s-slate{stroke:#334155}@media (prefers-color-scheme: dark){.bg{fill:#0B1120}.bg2{fill:#0F172A}.frame{stroke:#1E293B}.dot{fill:#1E293B}.card{fill:#131C2E}.ink{fill:#F1F5F9}.sub{fill:#9AA8BD}.mute{fill:#64748B}.edge{stroke:#5B6B82}.edgef{fill:#5B6B82}.hair{stroke:#253146}.t-indigo{fill:#1B1F4A}.b-indigo{stroke:#3F3FA8}.a-indigo{fill:#A5B4FC}.s-indigo{stroke:#A5B4FC}.t-violet{fill:#27194F}.b-violet{stroke:#5B2BB5}.a-violet{fill:#C4B5FD}.s-violet{stroke:#C4B5FD}.t-sky{fill:#0B2A42}.b-sky{stroke:#0B5E8A}.a-sky{fill:#7DD3FC}.s-sky{stroke:#7DD3FC}.t-emerald{fill:#06291F}.b-emerald{stroke:#0B6B50}.a-emerald{fill:#6EE7B7}.s-emerald{stroke:#6EE7B7}.t-amber{fill:#35260A}.b-amber{stroke:#8A4B0E}.a-amber{fill:#FCD34D}.s-amber{stroke:#FCD34D}.t-rose{fill:#3B111B}.b-rose{stroke:#9A1B3D}.a-rose{fill:#FDA4AF}.s-rose{stroke:#FDA4AF}.t-orange{fill:#381C09}.b-orange{stroke:#94390F}.a-orange{fill:#FDBA74}.s-orange{stroke:#FDBA74}.t-slate{fill:#182233}.b-slate{stroke:#3B4A60}.a-slate{fill:#CBD5E1}.s-slate{stroke:#CBD5E1}}</style>
+<defs>
+<linearGradient id="g-indigo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient><marker id="m-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-indigo"/></marker><linearGradient id="g-violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#7C3AED"/></linearGradient><marker id="m-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-violet"/></marker><linearGradient id="g-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0284C7"/></linearGradient><marker id="m-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-sky"/></marker><linearGradient id="g-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/></linearGradient><marker id="m-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-emerald"/></marker><linearGradient id="g-amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBBF24"/><stop offset="1" stop-color="#D97706"/></linearGradient><marker id="m-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-amber"/></marker><linearGradient id="g-rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB7185"/><stop offset="1" stop-color="#E11D48"/></linearGradient><marker id="m-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-rose"/></marker><linearGradient id="g-orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#EA580C"/></linearGradient><marker id="m-orange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-orange"/></marker><linearGradient id="g-slate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94A3B8"/><stop offset="1" stop-color="#475569"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-slate"/></marker>
+<marker id="m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="edgef"/></marker>
+<linearGradient id="g-brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6366F1"/><stop offset="0.5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" class="dot"/></pattern>
+<filter id="sh" x="-10%" y="-15%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0F172A" flood-opacity="0.10"/></filter>
+<clipPath id="clip"><rect x="0.5" y="0.5" width="1079" height="469" rx="20"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+<rect width="1080" height="470" class="bg"/>
+<rect width="1080" height="470" fill="url(#dots)"/>
+<rect width="1080" height="5" fill="url(#g-brand)"/>
+</g>
+<rect x="0.5" y="0.5" width="1079" height="469" rx="20" fill="none" class="frame"/>
+<text x="32" y="42" font-size="10.5" font-weight="700" letter-spacing="1.4" class="a-indigo">001 CONCEPTS</text>
+<text x="32" y="70" font-size="22" font-weight="700" class="ink">The life of a Ticket</text>
+<text x="32" y="92" font-size="13" class="sub">Only an accept makes a Ticket. Only a person's stop ends it for ever.</text>
+<rect x="170" y="124" width="338" height="316" rx="18" class="t-indigo b-indigo" fill-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 5"/>
+<text x="188.0" y="148.0" font-size="10.5" font-weight="700" text-anchor="start" letter-spacing="1.1" class="a-indigo">OPEN</text>
+<path d="M132.0,206.0 L194.0,206.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M484.0,206.0 L676.0,206.0" fill="none" class="s-emerald" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-emerald)"/>
+<path d="M786.0,164.0 L786.0,128.0 Q786.0,118.0 776.0,118.0 L349.0,118.0 Q339.0,118.0 339.0,128.0 L339.0,164.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M263.6,248.0 L263.6,334.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M414.4,334.0 L414.4,248.0" fill="none" class="s-indigo" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-indigo)"/>
+<path d="M484.0,231.2 L582.0,231.2 Q592.0,231.2 592.0,241.2 L592.0,366.0 Q592.0,376.0 602.0,376.0 L676.0,376.0" fill="none" class="s-rose" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-rose)"/>
+<path d="M484.0,376.0 L592.0,376.0" fill="none" class="s-rose" stroke-width="1.7" stroke-linecap="round"/>
+<path d="M896.0,206.0 L936.0,206.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#m)"/>
+<rect x="32" y="190" width="100" height="32" rx="16.0" fill="url(#g-emerald)"/>
+<text x="82.0" y="210.2" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">accept</text>
+<rect x="194" y="164" width="290" height="84" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="206" y="188.0" width="36" height="36" rx="10" fill="url(#g-indigo)"/>
+<g transform="translate(214,196.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l11 7-11 7z"/></g>
+<text x="254.0" y="203.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Works</text>
+<text x="254.0" y="221.0" font-size="12" font-weight="400" text-anchor="start" class="sub">the agent runs on its Threads</text>
+<rect x="194" y="334" width="290" height="84" rx="14" class="card b-amber" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="206" y="358.0" width="36" height="36" rx="10" fill="url(#g-amber)"/>
+<g transform="translate(214,366.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6v12M15 6v12"/></g>
+<text x="254.0" y="365.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Waits</text>
+<text x="254.0" y="383.0" font-size="12" font-weight="400" text-anchor="start" class="sub">for a person, an event,</text>
+<text x="254.0" y="399.0" font-size="12" font-weight="400" text-anchor="start" class="sub">a watch or a confirmation</text>
+<rect x="676" y="164" width="220" height="84" rx="14" class="card b-slate" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="688" y="188.0" width="36" height="36" rx="10" fill="url(#g-slate)"/>
+<g transform="translate(696,196.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="736.0" y="203.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Ended</text>
+<text x="736.0" y="221.0" font-size="12" font-weight="400" text-anchor="start" class="sub">completed · dropped</text>
+<rect x="676" y="334" width="220" height="84" rx="14" class="card b-rose" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="688" y="358.0" width="36" height="36" rx="10" fill="url(#g-rose)"/>
+<g transform="translate(696,366.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></g>
+<text x="736.0" y="365.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Stopped</text>
+<text x="736.0" y="383.0" font-size="12" font-weight="400" text-anchor="start" class="sub">by a person:</text>
+<text x="736.0" y="399.0" font-size="12" font-weight="400" text-anchor="start" class="sub">never resumes</text>
+<rect x="936" y="164" width="116" height="84" rx="14" class="card b-slate" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="994.0" y="194.5" font-size="13" font-weight="650" text-anchor="middle" class="ink">Back to Eval</text>
+<text x="994.0" y="212.5" font-size="12" font-weight="400" text-anchor="middle" class="sub">messages it</text>
+<text x="994.0" y="228.5" font-size="12" font-weight="400" text-anchor="middle" class="sub">did not read</text>
+<rect x="527.0" y="196.0" width="106.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="580.0" y="210.0" font-size="11" font-weight="600" text-anchor="middle" class="a-emerald">ready · dropped</text>
+<rect x="365.0" y="108" width="394.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="562.0" y="122.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">an Eval attaches a message, and the Mandate still holds: resume</text>
+<rect x="204.6" y="281.0" width="118.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="263.6" y="295.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">blocked · waiting</text>
+<rect x="346.4" y="281.0" width="136.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="414.4" y="295.0" font-size="11" font-weight="600" text-anchor="middle" class="a-indigo">an answer · an event</text>
+<rect x="533.0" y="286" width="118.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="592.0" y="300.0" font-size="11" font-weight="600" text-anchor="middle" class="a-rose">a person stops it</text>
+</svg>

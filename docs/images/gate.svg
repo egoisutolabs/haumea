@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="570" viewBox="0 0 1080 570" role="img" aria-labelledby="t d">
+<title id="t">The gate: who can start work</title>
+<desc id="d">Code, not a model. The first question with the answer yes decides the strength.</desc>
+<style>text{font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}.bg{fill:#FFFFFF}.bg2{fill:#F8FAFC}.frame{stroke:#E2E8F0}.dot{fill:#E2E8F0}.card{fill:#FFFFFF}.ink{fill:#0F172A}.sub{fill:#475569}.mute{fill:#94A3B8}.edge{stroke:#94A3B8}.edgef{fill:#94A3B8}.hair{stroke:#E2E8F0}.t-indigo{fill:#EEF2FF}.b-indigo{stroke:#C7D2FE}.a-indigo{fill:#4338CA}.s-indigo{stroke:#4338CA}.t-violet{fill:#F5F3FF}.b-violet{stroke:#DDD6FE}.a-violet{fill:#6D28D9}.s-violet{stroke:#6D28D9}.t-sky{fill:#F0F9FF}.b-sky{stroke:#BAE6FD}.a-sky{fill:#0369A1}.s-sky{stroke:#0369A1}.t-emerald{fill:#ECFDF5}.b-emerald{stroke:#A7F3D0}.a-emerald{fill:#047857}.s-emerald{stroke:#047857}.t-amber{fill:#FFFBEB}.b-amber{stroke:#FDE68A}.a-amber{fill:#B45309}.s-amber{stroke:#B45309}.t-rose{fill:#FFF1F2}.b-rose{stroke:#FECDD3}.a-rose{fill:#BE123C}.s-rose{stroke:#BE123C}.t-orange{fill:#FFF7ED}.b-orange{stroke:#FED7AA}.a-orange{fill:#C2410C}.s-orange{stroke:#C2410C}.t-slate{fill:#F8FAFC}.b-slate{stroke:#E2E8F0}.a-slate{fill:#334155}.s-slate{stroke:#334155}@media (prefers-color-scheme: dark){.bg{fill:#0B1120}.bg2{fill:#0F172A}.frame{stroke:#1E293B}.dot{fill:#1E293B}.card{fill:#131C2E}.ink{fill:#F1F5F9}.sub{fill:#9AA8BD}.mute{fill:#64748B}.edge{stroke:#5B6B82}.edgef{fill:#5B6B82}.hair{stroke:#253146}.t-indigo{fill:#1B1F4A}.b-indigo{stroke:#3F3FA8}.a-indigo{fill:#A5B4FC}.s-indigo{stroke:#A5B4FC}.t-violet{fill:#27194F}.b-violet{stroke:#5B2BB5}.a-violet{fill:#C4B5FD}.s-violet{stroke:#C4B5FD}.t-sky{fill:#0B2A42}.b-sky{stroke:#0B5E8A}.a-sky{fill:#7DD3FC}.s-sky{stroke:#7DD3FC}.t-emerald{fill:#06291F}.b-emerald{stroke:#0B6B50}.a-emerald{fill:#6EE7B7}.s-emerald{stroke:#6EE7B7}.t-amber{fill:#35260A}.b-amber{stroke:#8A4B0E}.a-amber{fill:#FCD34D}.s-amber{stroke:#FCD34D}.t-rose{fill:#3B111B}.b-rose{stroke:#9A1B3D}.a-rose{fill:#FDA4AF}.s-rose{stroke:#FDA4AF}.t-orange{fill:#381C09}.b-orange{stroke:#94390F}.a-orange{fill:#FDBA74}.s-orange{stroke:#FDBA74}.t-slate{fill:#182233}.b-slate{stroke:#3B4A60}.a-slate{fill:#CBD5E1}.s-slate{stroke:#CBD5E1}}</style>
+<defs>
+<linearGradient id="g-indigo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient><marker id="m-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-indigo"/></marker><linearGradient id="g-violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#7C3AED"/></linearGradient><marker id="m-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-violet"/></marker><linearGradient id="g-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0284C7"/></linearGradient><marker id="m-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-sky"/></marker><linearGradient id="g-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/></linearGradient><marker id="m-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-emerald"/></marker><linearGradient id="g-amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBBF24"/><stop offset="1" stop-color="#D97706"/></linearGradient><marker id="m-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-amber"/></marker><linearGradient id="g-rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB7185"/><stop offset="1" stop-color="#E11D48"/></linearGradient><marker id="m-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-rose"/></marker><linearGradient id="g-orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#EA580C"/></linearGradient><marker id="m-orange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-orange"/></marker><linearGradient id="g-slate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94A3B8"/><stop offset="1" stop-color="#475569"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-slate"/></marker>
+<marker id="m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="edgef"/></marker>
+<linearGradient id="g-brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6366F1"/><stop offset="0.5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" class="dot"/></pattern>
+<filter id="sh" x="-10%" y="-15%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0F172A" flood-opacity="0.10"/></filter>
+<clipPath id="clip"><rect x="0.5" y="0.5" width="1079" height="569" rx="20"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+<rect width="1080" height="570" class="bg"/>
+<rect width="1080" height="570" fill="url(#dots)"/>
+<rect width="1080" height="5" fill="url(#g-brand)"/>
+</g>
+<rect x="0.5" y="0.5" width="1079" height="569" rx="20" fill="none" class="frame"/>
+<text x="32" y="42" font-size="10.5" font-weight="700" letter-spacing="1.4" class="a-indigo">002 POLICY</text>
+<text x="32" y="70" font-size="22" font-weight="700" class="ink">The gate: who can start work</text>
+<text x="32" y="92" font-size="13" class="sub">Code, not a model. The first question with the answer yes decides the strength.</text>
+<path d="M380.0,230.0 L432.0,230.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M440.0,139.0 L220.0,139.0 Q210.0,139.0 210.0,149.0 L210.0,204.0" fill="none" class="s-sky" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-sky)"/>
+<path d="M380.0,308.0 L432.0,308.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M210.0,256.0 L210.0,282.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M380.0,386.0 L432.0,386.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M210.0,334.0 L210.0,360.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M380.0,464.0 L432.0,464.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M210.0,412.0 L210.0,438.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M210.0,490.0 L210.0,522.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M912.0,230.0 L968.0,230.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M640.0,139.0 L744.0,139.0 Q754.0,139.0 754.0,149.0 L754.0,204.0" fill="none" class="s-sky" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-sky)"/>
+<path d="M912.0,308.0 L968.0,308.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M754.0,256.0 L754.0,282.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M754.0,334.0 L754.0,366.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<rect x="440" y="112" width="200" height="54" rx="14" class="card b-sky" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="452" y="121.0" width="36" height="36" rx="10" fill="url(#g-sky)"/>
+<g transform="translate(460,129.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l3-8h10l3 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></g>
+<text x="500.0" y="144.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Trigger</text>
+<rect x="40" y="204" width="340" height="52" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<text x="210.0" y="234.5" font-size="13" font-weight="650" text-anchor="middle" class="ink">An allowed person addresses the agent?</text>
+<rect x="432" y="216" width="104" height="28" rx="14.0" fill="url(#g-emerald)"/>
+<text x="484.0" y="234.2" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">explicit</text>
+<rect x="40" y="282" width="340" height="52" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<text x="210.0" y="312.5" font-size="13" font-weight="650" text-anchor="middle" class="ink">The admission cell of the scope is explicit?</text>
+<rect x="432" y="294" width="104" height="28" rx="14.0" fill="url(#g-emerald)"/>
+<text x="484.0" y="312.2" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">explicit</text>
+<rect x="40" y="360" width="340" height="52" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<text x="210.0" y="390.5" font-size="13" font-weight="650" text-anchor="middle" class="ink">The Thread has an open Ticket?</text>
+<rect x="432" y="372" width="104" height="28" rx="14.0" fill="url(#g-emerald)"/>
+<text x="484.0" y="390.2" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">follow-up</text>
+<text x="484.0" y="416.0" font-size="10.5" font-weight="400" text-anchor="middle" class="sub">explicit for an allowed person,</text>
+<text x="484.0" y="429.0" font-size="10.5" font-weight="400" text-anchor="middle" class="sub">inferred for other persons</text>
+<rect x="40" y="438" width="340" height="52" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<text x="210.0" y="468.5" font-size="13" font-weight="650" text-anchor="middle" class="ink">The cell is inferred, and the mode is not off?</text>
+<rect x="432" y="450" width="104" height="28" rx="14.0" fill="url(#g-amber)"/>
+<text x="484.0" y="468.2" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">inferred</text>
+<rect x="158" y="522" width="104" height="28" rx="14.0" fill="url(#g-rose)"/>
+<text x="210.0" y="540.2" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">refused</text>
+<rect x="596" y="204" width="316" height="52" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<text x="754.0" y="234.5" font-size="13" font-weight="650" text-anchor="middle" class="ink">A bot on the bot list, and the mode is not off?</text>
+<rect x="968" y="216" width="84" height="28" rx="14.0" fill="url(#g-amber)"/>
+<text x="1010.0" y="234.2" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">inferred</text>
+<rect x="596" y="282" width="316" height="52" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<text x="754.0" y="312.5" font-size="13" font-weight="650" text-anchor="middle" class="ink">No sender, and the last cell is inferred?</text>
+<rect x="968" y="294" width="84" height="28" rx="14.0" fill="url(#g-amber)"/>
+<text x="1010.0" y="312.2" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">inferred</text>
+<rect x="702" y="366" width="104" height="28" rx="14.0" fill="url(#g-rose)"/>
+<text x="754.0" y="384.2" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">refused</text>
+<rect x="596" y="438" width="452" height="96" rx="12" class="t-amber b-amber" stroke-width="1.2"/>
+<g transform="translate(610,476.0) scale(0.8333)" fill="none" class="s-amber" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g>
+<text x="640.0" y="467.5" font-size="13" font-weight="700" text-anchor="start" class="a-amber">What a bot can never do</text>
+<text x="640.0" y="484.5" font-size="12" font-weight="400" text-anchor="start" class="sub">Make an explicit request, or stop a Ticket.</text>
+<text x="640.0" y="500.5" font-size="12" font-weight="400" text-anchor="start" class="sub">In the mode off, no inferred Trigger passes.</text>
+<text x="640.0" y="516.5" font-size="12" font-weight="400" text-anchor="start" class="sub">A rule filter (when) can refuse an event with no model call.</text>
+<rect x="389.0" y="220.0" width="34.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="406.0" y="234.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">yes</text>
+<rect x="293.0" y="129.0" width="64.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="325.0" y="143.0" font-size="11" font-weight="600" text-anchor="middle" class="a-sky">a person</text>
+<rect x="389.0" y="298.0" width="34.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="406.0" y="312.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">yes</text>
+<rect x="196.0" y="259.0" width="28.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="210.0" y="273.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">no</text>
+<rect x="389.0" y="376.0" width="34.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="406.0" y="390.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">yes</text>
+<rect x="196.0" y="337.0" width="28.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="210.0" y="351.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">no</text>
+<rect x="389.0" y="454.0" width="34.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="406.0" y="468.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">yes</text>
+<rect x="196.0" y="415.0" width="28.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="210.0" y="429.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">no</text>
+<rect x="196.0" y="496.0" width="28.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="210.0" y="510.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">no</text>
+<rect x="923.0" y="220.0" width="34.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="940.0" y="234.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">yes</text>
+<rect x="638.0" y="129.0" width="118.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="697.0" y="143.0" font-size="11" font-weight="600" text-anchor="middle" class="a-sky">a bot or an alert</text>
+<rect x="923.0" y="298.0" width="34.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="940.0" y="312.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">yes</text>
+<rect x="740.0" y="259.0" width="28.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="754.0" y="273.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">no</text>
+<rect x="740.0" y="340.0" width="28.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="754.0" y="354.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">no</text>
+</svg>

@@ -1,0 +1,124 @@
+// The SQLite database of haumea: the file, the client and the migrations.
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
+import { Effect, Layer } from "effect";
+import { SqlClient } from "effect/sql";
+
+const migrations = {
+    "0001_haumea": Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+
+        // Domain records: one JSON document per row, decoded with its Schema on read.
+        yield* sql`CREATE TABLE triggers (id TEXT PRIMARY KEY, body TEXT NOT NULL)`;
+        yield* sql`CREATE TABLE threads (key TEXT PRIMARY KEY, body TEXT NOT NULL)`;
+        yield* sql`CREATE TABLE tickets (id TEXT PRIMARY KEY, open INTEGER NOT NULL, body TEXT NOT NULL)`;
+        yield* sql`CREATE TABLE decisions (id TEXT PRIMARY KEY, thread_key TEXT NOT NULL, body TEXT NOT NULL)`;
+        yield* sql`CREATE INDEX decisions_thread ON decisions (thread_key)`;
+
+        // The Journal: transcripts, tool-call intents and outcomes, and the inbox of each Ticket.
+        yield* sql`CREATE TABLE transcript (ticket_id TEXT NOT NULL, seq INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (ticket_id, seq))`;
+        yield* sql`CREATE TABLE tool_calls (id TEXT PRIMARY KEY, ticket_id TEXT NOT NULL, intent TEXT NOT NULL, outcome TEXT)`;
+        yield* sql`CREATE INDEX tool_calls_ticket ON tool_calls (ticket_id)`;
+        yield* sql`CREATE TABLE inbox (ticket_id TEXT NOT NULL, input_id TEXT NOT NULL, seq INTEGER NOT NULL, body TEXT NOT NULL, taken INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (ticket_id, input_id))`;
+
+        // Durable timers.
+        yield* sql`CREATE TABLE timers (id TEXT PRIMARY KEY, kind TEXT NOT NULL, at INTEGER NOT NULL, payload TEXT NOT NULL)`;
+        yield* sql`CREATE INDEX timers_at ON timers (at)`;
+    }),
+    "0002_eval_queue": Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+
+        // A Thread is active while Triggers wait for its Eval, or its Eval runs.
+        yield* sql`ALTER TABLE threads ADD COLUMN active INTEGER NOT NULL DEFAULT 0`;
+        yield* sql`CREATE INDEX threads_active ON threads (active)`;
+    }),
+    "0003_transcript_checkpoint": Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+
+        // The context a transcript starts from after a compaction. `after_seq` is the last raw message it covers.
+        yield* sql`CREATE TABLE transcript_checkpoint (ticket_id TEXT PRIMARY KEY, after_seq INTEGER NOT NULL, body TEXT NOT NULL)`;
+    }),
+    "0004_dispositions": Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+
+        // Which Tickets own a person's message, and which handed it back.
+        yield* sql`CREATE TABLE dispositions (trigger_id TEXT PRIMARY KEY, body TEXT NOT NULL)`;
+    }),
+    "0005_runs": Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+
+        // Not used any more: the current Assignment of a Ticket records whether its run was active.
+        yield* sql`CREATE TABLE runs (ticket_id TEXT PRIMARY KEY)`;
+    }),
+    "0006_outbox": Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+
+        // Each outbound Channel message, stored before it goes out. `state` is pending, delivered or abandoned.
+        yield* sql`CREATE TABLE outbox (id TEXT PRIMARY KEY, body TEXT NOT NULL, state TEXT NOT NULL, attempts INTEGER NOT NULL, next_at INTEGER NOT NULL, error TEXT)`;
+        yield* sql`CREATE INDEX outbox_due ON outbox (state, next_at)`;
+    }),
+    "0007_effects": Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+
+        // Durable effects (dsh-superagent's effect table): stored in a decision's transaction, run after it.
+        yield* sql`CREATE TABLE effect (kind TEXT NOT NULL, key TEXT NOT NULL, payload TEXT NOT NULL, seq INTEGER NOT NULL, generation INTEGER NOT NULL, attempts INTEGER NOT NULL, due INTEGER NOT NULL, error TEXT NOT NULL, PRIMARY KEY (kind, key))`;
+        yield* sql`CREATE INDEX effect_order ON effect (kind, seq)`;
+    }),
+    "0008_approvals": Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+
+        // Each Approval request and its state: pending, approve, deny, expired or superseded.
+        yield* sql`CREATE TABLE approvals (id TEXT PRIMARY KEY, body TEXT NOT NULL, state TEXT NOT NULL)`;
+    }),
+    "0009_effect_identity": Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+
+        // Keep committed insertion identities after deletion, including when the queue becomes empty.
+        // The migrator runs this rebuild atomically; existing order, generations and retry state survive.
+        yield* sql`CREATE TABLE effect_with_identity (seq INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, key TEXT NOT NULL, payload TEXT NOT NULL, generation INTEGER NOT NULL, attempts INTEGER NOT NULL, due INTEGER NOT NULL, error TEXT NOT NULL, UNIQUE (kind, key))`;
+        yield* sql`INSERT INTO effect_with_identity (seq, kind, key, payload, generation, attempts, due, error)
+            SELECT seq, kind, key, payload, generation, attempts, due, error FROM effect ORDER BY seq`;
+        yield* sql`DROP TABLE effect`;
+        yield* sql`ALTER TABLE effect_with_identity RENAME TO effect`;
+        yield* sql`CREATE INDEX effect_order ON effect (kind, seq)`;
+    }),
+    "0010_outbox_time": Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+
+        // When each outbound message was stored, so a conversation shows its messages in the order of time.
+        yield* sql`ALTER TABLE outbox ADD COLUMN at INTEGER NOT NULL DEFAULT 0`;
+    }),
+    "0011_policy": Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+
+        // Each saved Policy as a full snapshot. The newest revision is the Policy in force; none is ever removed.
+        yield* sql`CREATE TABLE policy_revision (revision INTEGER PRIMARY KEY, version TEXT NOT NULL, saved_by TEXT NOT NULL, at INTEGER NOT NULL, body TEXT NOT NULL)`;
+    }),
+    "0012_open_tickets": Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+
+        // The passes read the open Tickets each minute: they must not read every Ticket that ever ended.
+        yield* sql`CREATE INDEX tickets_open ON tickets (open)`;
+    }),
+    "0013_drop_runs": Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+
+        // Unused since the current Assignment records whether a run was active (migration `0005_runs`).
+        yield* sql`DROP TABLE IF EXISTS runs`;
+    }),
+};
+
+/** The SQLite client on one file, with every migration applied. */
+export const databaseAt = (filename: string) => {
+    if (filename !== ":memory:")
+        mkdirSync(dirname(filename), { recursive: true });
+
+    const client = SqliteClient.layer({ filename });
+
+    const migrator = SqliteMigrator.layer({
+        loader: SqliteMigrator.fromRecord(migrations),
+    });
+
+    return migrator.pipe(Layer.provideMerge(client));
+};

@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="540" viewBox="0 0 1080 540" role="img" aria-labelledby="t d">
+<title id="t">From an event to a result</title>
+<desc id="d">Each Trigger is stored one time. A message for an open Ticket skips the Eval; all other messages go through it.</desc>
+<style>text{font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}.bg{fill:#FFFFFF}.bg2{fill:#F8FAFC}.frame{stroke:#E2E8F0}.dot{fill:#E2E8F0}.card{fill:#FFFFFF}.ink{fill:#0F172A}.sub{fill:#475569}.mute{fill:#94A3B8}.edge{stroke:#94A3B8}.edgef{fill:#94A3B8}.hair{stroke:#E2E8F0}.t-indigo{fill:#EEF2FF}.b-indigo{stroke:#C7D2FE}.a-indigo{fill:#4338CA}.s-indigo{stroke:#4338CA}.t-violet{fill:#F5F3FF}.b-violet{stroke:#DDD6FE}.a-violet{fill:#6D28D9}.s-violet{stroke:#6D28D9}.t-sky{fill:#F0F9FF}.b-sky{stroke:#BAE6FD}.a-sky{fill:#0369A1}.s-sky{stroke:#0369A1}.t-emerald{fill:#ECFDF5}.b-emerald{stroke:#A7F3D0}.a-emerald{fill:#047857}.s-emerald{stroke:#047857}.t-amber{fill:#FFFBEB}.b-amber{stroke:#FDE68A}.a-amber{fill:#B45309}.s-amber{stroke:#B45309}.t-rose{fill:#FFF1F2}.b-rose{stroke:#FECDD3}.a-rose{fill:#BE123C}.s-rose{stroke:#BE123C}.t-orange{fill:#FFF7ED}.b-orange{stroke:#FED7AA}.a-orange{fill:#C2410C}.s-orange{stroke:#C2410C}.t-slate{fill:#F8FAFC}.b-slate{stroke:#E2E8F0}.a-slate{fill:#334155}.s-slate{stroke:#334155}@media (prefers-color-scheme: dark){.bg{fill:#0B1120}.bg2{fill:#0F172A}.frame{stroke:#1E293B}.dot{fill:#1E293B}.card{fill:#131C2E}.ink{fill:#F1F5F9}.sub{fill:#9AA8BD}.mute{fill:#64748B}.edge{stroke:#5B6B82}.edgef{fill:#5B6B82}.hair{stroke:#253146}.t-indigo{fill:#1B1F4A}.b-indigo{stroke:#3F3FA8}.a-indigo{fill:#A5B4FC}.s-indigo{stroke:#A5B4FC}.t-violet{fill:#27194F}.b-violet{stroke:#5B2BB5}.a-violet{fill:#C4B5FD}.s-violet{stroke:#C4B5FD}.t-sky{fill:#0B2A42}.b-sky{stroke:#0B5E8A}.a-sky{fill:#7DD3FC}.s-sky{stroke:#7DD3FC}.t-emerald{fill:#06291F}.b-emerald{stroke:#0B6B50}.a-emerald{fill:#6EE7B7}.s-emerald{stroke:#6EE7B7}.t-amber{fill:#35260A}.b-amber{stroke:#8A4B0E}.a-amber{fill:#FCD34D}.s-amber{stroke:#FCD34D}.t-rose{fill:#3B111B}.b-rose{stroke:#9A1B3D}.a-rose{fill:#FDA4AF}.s-rose{stroke:#FDA4AF}.t-orange{fill:#381C09}.b-orange{stroke:#94390F}.a-orange{fill:#FDBA74}.s-orange{stroke:#FDBA74}.t-slate{fill:#182233}.b-slate{stroke:#3B4A60}.a-slate{fill:#CBD5E1}.s-slate{stroke:#CBD5E1}}</style>
+<defs>
+<linearGradient id="g-indigo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient><marker id="m-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-indigo"/></marker><linearGradient id="g-violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#7C3AED"/></linearGradient><marker id="m-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-violet"/></marker><linearGradient id="g-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0284C7"/></linearGradient><marker id="m-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-sky"/></marker><linearGradient id="g-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/></linearGradient><marker id="m-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-emerald"/></marker><linearGradient id="g-amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBBF24"/><stop offset="1" stop-color="#D97706"/></linearGradient><marker id="m-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-amber"/></marker><linearGradient id="g-rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB7185"/><stop offset="1" stop-color="#E11D48"/></linearGradient><marker id="m-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-rose"/></marker><linearGradient id="g-orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#EA580C"/></linearGradient><marker id="m-orange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-orange"/></marker><linearGradient id="g-slate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94A3B8"/><stop offset="1" stop-color="#475569"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-slate"/></marker>
+<marker id="m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="edgef"/></marker>
+<linearGradient id="g-brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6366F1"/><stop offset="0.5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" class="dot"/></pattern>
+<filter id="sh" x="-10%" y="-15%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0F172A" flood-opacity="0.10"/></filter>
+<clipPath id="clip"><rect x="0.5" y="0.5" width="1079" height="539" rx="20"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+<rect width="1080" height="540" class="bg"/>
+<rect width="1080" height="540" fill="url(#dots)"/>
+<rect width="1080" height="5" fill="url(#g-brand)"/>
+</g>
+<rect x="0.5" y="0.5" width="1079" height="539" rx="20" fill="none" class="frame"/>
+<text x="32" y="42" font-size="10.5" font-weight="700" letter-spacing="1.4" class="a-indigo">001 CONCEPTS</text>
+<text x="32" y="70" font-size="22" font-weight="700" class="ink">From an event to a result</text>
+<text x="32" y="92" font-size="13" class="sub">Each Trigger is stored one time. A message for an open Ticket skips the Eval; all other messages go through it.</text>
+<path d="M238.0,168.0 L302.0,168.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M508.0,168.0 L572.0,168.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M778.0,168.0 L842.0,168.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M945.0,206.0 L945.0,286.0" fill="none" class="s-emerald" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-emerald)"/>
+<path d="M842.0,324.0 L778.0,324.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M405.0,206.0 L405.0,298.8 Q405.0,308.8 415.0,308.8 L572.0,308.8" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#m)"/>
+<path d="M572.0,340.7 L238.0,340.7" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M675.0,362.0 L675.0,432.0" fill="none" class="edge" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M572.0,470.0 L508.0,470.0" fill="none" class="s-emerald" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-emerald)"/>
+<path d="M778.0,470.0 L842.0,470.0" fill="none" class="s-amber" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-amber)"/>
+<rect x="32" y="130" width="206" height="76" rx="14" class="card b-sky" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="44" y="150.0" width="36" height="36" rx="10" fill="url(#g-sky)"/>
+<g transform="translate(52,158.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M8 10h8M8 13h5"/></g>
+<text x="92.0" y="165.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Source</text>
+<text x="92.0" y="183.0" font-size="12" font-weight="400" text-anchor="start" class="sub">Teams · GitHub · Datadog</text>
+<rect x="302" y="130" width="206" height="76" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="314" y="150.0" width="36" height="36" rx="10" fill="url(#g-indigo)"/>
+<g transform="translate(322,158.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l3-8h10l3 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></g>
+<text x="362.0" y="165.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Inbox → Engine</text>
+<text x="362.0" y="183.0" font-size="12" font-weight="400" text-anchor="start" class="sub">stores the Trigger one time</text>
+<rect x="572" y="130" width="206" height="76" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="584" y="150.0" width="36" height="36" rx="10" fill="url(#g-indigo)"/>
+<g transform="translate(592,158.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-2.5 6a2.8 2.8 0 0 0 5 0zM19 7l-2.5 6a2.8 2.8 0 0 0 5 0z"/></g>
+<text x="632.0" y="157.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Eval</text>
+<text x="632.0" y="175.0" font-size="12" font-weight="400" text-anchor="start" class="sub">gate: code</text>
+<text x="632.0" y="191.0" font-size="12" font-weight="400" text-anchor="start" class="sub">assessment: a model</text>
+<rect x="842" y="130" width="206" height="76" rx="14" class="card b-emerald" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="854" y="150.0" width="36" height="36" rx="10" fill="url(#g-emerald)"/>
+<g transform="translate(862,158.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4M6 5h11l-2.5 4 2.5 4H6"/></g>
+<text x="902.0" y="157.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Decision</text>
+<text x="902.0" y="175.0" font-size="12" font-weight="400" text-anchor="start" class="sub">accept · attach · chat</text>
+<text x="902.0" y="191.0" font-size="12" font-weight="400" text-anchor="start" class="sub">ignore · stop</text>
+<rect x="32" y="286" width="206" height="76" rx="14" class="card b-sky" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="44" y="306.0" width="36" height="36" rx="10" fill="url(#g-sky)"/>
+<g transform="translate(52,314.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L3 10.5l7 3 3 7z"/><path d="M10 13.5L21 3"/></g>
+<text x="92.0" y="321.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Channel</text>
+<text x="92.0" y="339.0" font-size="12" font-weight="400" text-anchor="start" class="sub">the conversation</text>
+<rect x="572" y="286" width="206" height="76" rx="14" class="card b-violet" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="584" y="306.0" width="36" height="36" rx="10" fill="url(#g-violet)"/>
+<g transform="translate(592,314.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4.5V8M9.5 12.5v2M14.5 12.5v2M2.5 12v3M21.5 12v3"/><circle cx="12" cy="3.6" r="1"/></g>
+<text x="632.0" y="321.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Executor</text>
+<text x="632.0" y="339.0" font-size="12" font-weight="400" text-anchor="start" class="sub">the agent of the Ticket</text>
+<rect x="842" y="286" width="206" height="76" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="854" y="306.0" width="36" height="36" rx="10" fill="url(#g-indigo)"/>
+<g transform="translate(862,314.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2.6"/></g>
+<text x="902.0" y="313.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Ticket</text>
+<text x="902.0" y="331.0" font-size="12" font-weight="400" text-anchor="start" class="sub">one unit of</text>
+<text x="902.0" y="347.0" font-size="12" font-weight="400" text-anchor="start" class="sub">authorized work</text>
+<rect x="302" y="432" width="206" height="76" rx="14" class="card b-orange" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="314" y="452.0" width="36" height="36" rx="10" fill="url(#g-orange)"/>
+<g transform="translate(322,460.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></g>
+<text x="362.0" y="467.0" font-size="14" font-weight="650" text-anchor="start" class="ink">MCP tools</text>
+<text x="362.0" y="485.0" font-size="12" font-weight="400" text-anchor="start" class="sub">Datadog · Jenkins · Jira</text>
+<rect x="572" y="432" width="206" height="76" rx="14" class="card b-rose" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="584" y="452.0" width="36" height="36" rx="10" fill="url(#g-rose)"/>
+<g transform="translate(592,460.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></g>
+<text x="632.0" y="459.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Tool guard</text>
+<text x="632.0" y="477.0" font-size="12" font-weight="400" text-anchor="start" class="sub">the tool tiers</text>
+<text x="632.0" y="493.0" font-size="12" font-weight="400" text-anchor="start" class="sub">of the Policy</text>
+<rect x="842" y="432" width="206" height="76" rx="14" class="card b-amber" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="854" y="452.0" width="36" height="36" rx="10" fill="url(#g-amber)"/>
+<g transform="translate(862,460.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></g>
+<text x="902.0" y="459.0" font-size="14" font-weight="650" text-anchor="start" class="ink">Approval</text>
+<text x="902.0" y="477.0" font-size="12" font-weight="400" text-anchor="start" class="sub">an allowed person</text>
+<text x="902.0" y="493.0" font-size="12" font-weight="400" text-anchor="start" class="sub">answers</text>
+<rect x="241.0" y="158.0" width="58.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="270.0" y="172.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">Trigger</text>
+<rect x="508.0" y="158.0" width="64.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="540.0" y="172.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">no owner</text>
+<rect x="919.0" y="236.0" width="52.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="945.0" y="250.0" font-size="11" font-weight="600" text-anchor="middle" class="a-emerald">accept</text>
+<rect x="784.0" y="314.0" width="52.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="810.0" y="328.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">launch</text>
+<rect x="328.0" y="240" width="202.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="429.0" y="254.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">an open Ticket owns it: no Eval</text>
+<rect x="352.0" y="330.72" width="106.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="405.0" y="344.7" font-size="11" font-weight="600" text-anchor="middle" class="sub">Report → result</text>
+<rect x="640.0" y="387.0" width="70.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="675.0" y="401.0" font-size="11" font-weight="600" text-anchor="middle" class="sub">tool call</text>
+<rect x="511.0" y="460.0" width="58.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="540.0" y="474.0" font-size="11" font-weight="600" text-anchor="middle" class="a-emerald">allowed</text>
+<rect x="781.0" y="460.0" width="58.0" height="20" rx="10" class="bg hair" stroke-width="1"/>
+<text x="810.0" y="474.0" font-size="11" font-weight="600" text-anchor="middle" class="a-amber">confirm</text>
+<circle cx="34" cy="132" r="13" fill="url(#g-indigo)"/>
+<text x="34" y="136.3" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">1</text>
+<circle cx="304" cy="132" r="13" fill="url(#g-indigo)"/>
+<text x="304" y="136.3" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">2</text>
+<circle cx="574" cy="132" r="13" fill="url(#g-indigo)"/>
+<text x="574" y="136.3" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">3</text>
+<circle cx="844" cy="132" r="13" fill="url(#g-indigo)"/>
+<text x="844" y="136.3" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">4</text>
+<circle cx="844" cy="288" r="13" fill="url(#g-indigo)"/>
+<text x="844" y="292.3" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">5</text>
+<circle cx="574" cy="288" r="13" fill="url(#g-indigo)"/>
+<text x="574" y="292.3" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">6</text>
+<circle cx="574" cy="434" r="13" fill="url(#g-indigo)"/>
+<text x="574" y="438.3" font-size="12" font-weight="700" text-anchor="middle" fill="#FFFFFF">7</text>
+</svg>
