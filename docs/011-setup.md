@@ -6,13 +6,13 @@ This document tells how a person installs haumea, sets it up and adds to it with
 
 A person who runs haumea does not open a file of haumea. Everything of a team is in one home directory:
 
-| In the home directory | Contents                                                                                 |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| `haumea.json`         | The config: Sources, tool servers, models, services, destinations and the first Policy.  |
-| `.env`                | The secrets. The config names each one as `env:NAME`. Only the owner can read the file.  |
-| `state/haumea.db`     | The durable state, and in it the Policy after the first start.                           |
-| `plugins/`            | Plugin files. Each one adds Source kinds (section 4).                                    |
-| `prompts/`            | Optional: your own `worker.md`, `orchestrator.md` or `assessor.md` in place of haumea's. |
+| In the home directory | Contents                                                                                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `haumea.json`         | The config: Sources, tool servers, models, services, destinations and the first Policy.                                                                          |
+| `.env`                | The secrets. The config names each one as `env:NAME`. Only the owner can read the file.                                                                          |
+| `state/haumea.db`     | The durable state, and in it the Policy after the first start. A haumea that serves holds `state/haumea.db.lock`: a second one on the same state does not start. |
+| `plugins/`            | Plugin files. Each one adds Source kinds (section 4).                                                                                                            |
+| `prompts/`            | Optional: your own `worker.md`, `orchestrator.md` or `assessor.md` in place of haumea's.                                                                         |
 
 The home directory is `~/.config/haumea` (`$XDG_CONFIG_HOME/haumea`). `HAUMEA_HOME` names another one.
 
@@ -83,7 +83,7 @@ haumea serve
 Before the first start, the Policy is the `policy` of the config file, and a command changes the file.
 The first start stores it in the state as revision 1. After that, a command saves a new revision in the state, as
 the dashboard does, with `operator (haumea command)` as the person who saved it. The revision holds at once,
-also for a haumea that runs. The command and the dashboard check a Policy in the same way.
+also for a haumea that runs; within a minute that haumea gives each open Ticket the note that the Policy changed. The command and the dashboard check a Policy in the same way.
 
 The other parts of the config are read at the start only. After `haumea mcp add` or `haumea source add`, start
 haumea again.

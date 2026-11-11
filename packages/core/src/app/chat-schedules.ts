@@ -2,7 +2,7 @@
 // next run's time, so it survives a restart with no table of its own, and cancelling it removes the timer.
 import { Clock, Effect, Layer } from "effect";
 import type { ChatSchedule } from "../core/models/schedule.ts";
-import type { Ticket } from "../core/models/ticket.ts";
+import { isOpen, type Ticket } from "../core/models/ticket.ts";
 import { Store } from "../core/ports.ts";
 import { ScheduleBook } from "../core/schedule-book.ts";
 import { MAX_PER_PERSON, nextFire, timingProblem } from "../core/schedules.ts";
@@ -40,8 +40,14 @@ export const ChatSchedules = Layer.effect(
             });
 
         return {
-            create: (ticket, spec) =>
+            create: (given, spec) =>
                 Effect.gen(function* () {
+                    // The stored Ticket decides, not the one a run holds: a stopped Ticket makes no schedule.
+                    const ticket = yield* store.ticket(given.id);
+
+                    if (ticket === undefined || !isOpen(ticket))
+                        return { refused: "this Ticket is not open any more" };
+
                     const owner = yield* asker(ticket);
                     const post = ticket.channels[0];
                     const now = yield* Clock.currentTimeMillis;

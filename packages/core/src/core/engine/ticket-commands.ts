@@ -4,6 +4,7 @@ import { Effect } from "effect";
 import {
     bind,
     followsDone,
+    ownedByOther,
     threadClosed as threadClosedStep,
     unfinished,
 } from "../lifecycle/follows.ts";
@@ -28,8 +29,13 @@ export const ticketCommandsPart = (
     const bindThread = (ticketId: string, key: string, own: boolean) =>
         command(() =>
             Effect.gen(function* () {
+                // A Thread that an open Ticket owns gets no second owner: this one follows it without owning it.
+                const sole =
+                    own &&
+                    !ownedByOther(yield* store.openTickets, ticketId, key);
+
                 const bound = yield* apply(
-                    bind(yield* store.ticket(ticketId), key, own)
+                    bind(yield* store.ticket(ticketId), key, sole)
                 );
 
                 if (bound === undefined) return false;
@@ -52,6 +58,13 @@ export const ticketCommandsPart = (
     ) =>
         command((after) =>
             Effect.gen(function* () {
+                // The Thread keeps the close: a Ticket whose Eval still runs binds the Thread after this command,
+                // and must learn that it closed already (`eval-accept.ts`).
+                yield* part.updateThread(key, (thread) => ({
+                    ...thread,
+                    closed: { at, outcome },
+                }));
+
                 const open = yield* store.openTickets;
 
                 for (const ticket of open) {
@@ -73,6 +86,14 @@ export const ticketCommandsPart = (
                     );
                 }
             })
+        );
+
+    /** A Source says a closed Thread is open again: its close is no fact any more for a Ticket that binds it later. */
+    const threadReopened = (key: string) =>
+        command(() =>
+            Effect.asVoid(
+                part.updateThread(key, ({ closed: _was, ...thread }) => thread)
+            )
         );
 
     // The agent's commands (EngineCalls).
@@ -138,5 +159,13 @@ export const ticketCommandsPart = (
             })
         );
 
-    return { bindThread, threadClosed, handback, unrelated, follow, stop };
+    return {
+        bindThread,
+        threadClosed,
+        threadReopened,
+        handback,
+        unrelated,
+        follow,
+        stop,
+    };
 };

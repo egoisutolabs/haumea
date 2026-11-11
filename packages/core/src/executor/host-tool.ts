@@ -7,6 +7,9 @@ import type { Ticket } from "../core/models/ticket.ts";
 
 export const REPORT_TOOL = "haumea_report";
 
+/** What a run reads when a stop or a new Assignment took its Ticket. */
+export const NOT_OWNER = "This run no longer owns the Ticket.";
+
 export const THREAD_TOOL = "haumea_thread";
 
 export const HANDBACK_TOOL = "haumea_handback";

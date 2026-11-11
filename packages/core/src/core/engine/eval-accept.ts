@@ -1,15 +1,36 @@
 // The `Open` judgement of an Eval: acceptance creates the Ticket with its first Assignment, its launch, its
 // membership, its Decision and its held acknowledgement, in the caller's transaction.
 import { Effect } from "effect";
-import { bind } from "../lifecycle/follows.ts";
+import { bind, ownedByOther, threadClosed } from "../lifecycle/follows.ts";
 import { Step } from "../lifecycle/step.ts";
 import * as Lifecycle from "../lifecycle/ticket.ts";
 import * as Membership from "../membership.ts";
 import type { Mandate } from "../models/mandate.ts";
+import type { Trigger } from "../models/trigger.ts";
 import type { Batch } from "./eval-gate.ts";
 import { batchIds, triggerInput, type EnginePart } from "./part.ts";
 import type { Replies } from "./replies.ts";
 import type { Tickets } from "./tickets.ts";
+
+/** The conversations of the batch's messages, the primary's first, each one time: the Ticket answers in all of them. */
+const distinctChannels = (
+    primary: Trigger,
+    batch: ReadonlyArray<Trigger>
+): Trigger["channels"] => {
+    const seen = new Set<string>();
+
+    return [primary, ...batch]
+        .flatMap((entry) => entry.channels)
+        .filter((channel) => {
+            const key = `${channel.source}\n${channel.address}`;
+
+            if (seen.has(key)) return false;
+
+            seen.add(key);
+
+            return true;
+        });
+};
 
 export const evalAcceptPart = (
     part: EnginePart,
@@ -51,7 +72,7 @@ export const evalAcceptPart = (
                     mandate: opening.mandate,
                     originTriggerId: trigger.id,
                     thread: thread.key,
-                    channels: trigger.channels,
+                    channels: distinctChannels(trigger, batch),
                     inputs: batch.map((entry) =>
                         triggerInput(entry, at, false)
                     ),
@@ -83,10 +104,42 @@ export const evalAcceptPart = (
             // The launch is queued last, after the Decision and the held acknowledgement.
             yield* apply(step);
 
+            // The Ticket takes part in every Thread of every message it was accepted for (dsh), not only in the
+            // Thread of its Eval: a follow-up on any of them is a follow-up of this work.
+            let opened = step.ticket;
+
+            for (const key of new Set(
+                batch.flatMap((entry) => entry.threads)
+            )) {
+                if (key === thread.key) continue;
+
+                const joined = Membership.join(opened, yield* threadOf(key));
+
+                yield* saveMembership(joined);
+                opened = joined.ticket;
+            }
+
             // The Ticket owns the Thread its Source says it opened on, such as a pull request (dsh `prepareTicket`).
             const own = bindings.ownThread(trigger);
 
-            if (own !== undefined) yield* apply(bind(step.ticket, own, true));
+            if (own === undefined) return "accepted" as const;
+
+            // Another open Ticket may own that Thread already: then this one follows it, and does not own it.
+            const sole = !ownedByOther(yield* store.openTickets, id, own);
+            const bound = yield* apply(bind(opened, own, sole));
+            const { closed } = yield* threadOf(own);
+
+            // The Thread closed while this Eval ran, after the message that opens the Ticket: the Ticket takes the
+            // close now, and ends with it once its work reports `ready`. An older close is of an earlier life of
+            // the Thread, such as a pull request that was opened again.
+            if (
+                bound !== undefined &&
+                closed !== undefined &&
+                closed.at >= trigger.at
+            )
+                yield* apply(
+                    threadClosed(bound, own, closed.outcome, closed.at)
+                );
 
             return "accepted" as const;
         });

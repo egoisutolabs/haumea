@@ -66,6 +66,12 @@ export const peoplePart = (part: EnginePart, tickets: Tickets) => {
 
                 if (trigger === undefined) return false;
 
+                // An Eval that holds the message now decides it (dsh): a second one beside it is not queued.
+                const thread = yield* store.thread(trigger.threads[0]);
+
+                if ((thread?.evaluating ?? []).includes(triggerId))
+                    return false;
+
                 yield* queueForEval(trigger, after);
 
                 return true;
@@ -111,18 +117,14 @@ export const peoplePart = (part: EnginePart, tickets: Tickets) => {
 
                     if (ticket === undefined) continue;
 
-                    const step = Membership.leave(ticket, yield* threadOf(key));
+                    const step = Membership.unsubscribed(
+                        ticket,
+                        yield* threadOf(key)
+                    );
 
                     if (step === undefined) continue;
 
-                    const follows = (step.ticket.follows ?? []).filter(
-                        (follow) => follow.thread !== key
-                    );
-
-                    yield* saveMembership({
-                        ...step,
-                        ticket: { ...step.ticket, follows },
-                    });
+                    yield* saveMembership(step);
                     left = true;
                 }
 

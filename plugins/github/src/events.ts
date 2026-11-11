@@ -25,6 +25,7 @@ export const IssueCommentEvent = Schema.Struct({
         body: Schema.String,
         html_url: Schema.String,
         created_at: Schema.String,
+        updated_at: Schema.optionalKey(Schema.String),
     }),
     repository: Repository,
     sender: Account,
@@ -89,6 +90,22 @@ export const ReviewCommentEvent = Schema.Struct({
         line: Schema.optionalKey(Schema.NullOr(Schema.Number)),
         html_url: Schema.String,
         created_at: Schema.String,
+        updated_at: Schema.optionalKey(Schema.String),
+    }),
+    repository: Repository,
+    sender: Account,
+});
+
+/** A review of a pull request that a person submitted: an approval, a request for changes, or a comment. */
+export const ReviewEvent = Schema.Struct({
+    action: Schema.String,
+    pull_request: Schema.Struct({ number: Schema.Number }),
+    review: Schema.Struct({
+        id: Schema.Number,
+        state: Schema.String,
+        body: Schema.optionalKey(Schema.NullOr(Schema.String)),
+        html_url: Schema.String,
+        submitted_at: Schema.optionalKey(Schema.NullOr(Schema.String)),
     }),
     repository: Repository,
     sender: Account,

@@ -36,6 +36,7 @@ export const SourceChannels = Layer.effect(
                     new ChannelError({
                         channel: message.channel,
                         message: `Source ${message.channel.source} is off, or has no channel.`,
+                        off: true,
                     })
                 );
             }

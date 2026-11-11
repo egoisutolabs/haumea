@@ -106,16 +106,19 @@ describe("schedules from chat", () => {
         "are created only for a person's request, at most once an hour, and at most 5 per person",
         () =>
             Effect.gen(function* () {
-                const { book, ticket } = yield* opened;
+                const { book, ticket, store, engine } = yield* opened;
 
                 const event: Ticket = {
                     ...ticket,
                     mandate: { ...ticket.mandate, strength: "inferred" },
                 };
 
-                expect(yield* book.create(event, weekly)).toEqual({
+                // The stored Ticket decides: what a run holds of it does not.
+                yield* store.saveTicket(event);
+                expect(yield* book.create(ticket, weekly)).toEqual({
                     refused: "only a person's request can create a schedule",
                 });
+                yield* store.saveTicket(ticket);
                 expect(
                     yield* book.create(ticket, {
                         ...weekly,
@@ -156,6 +159,12 @@ describe("schedules from chat", () => {
                     (yield* book.list({ source: "teams", address: "c1" }))
                         .length
                 ).toBe(5);
+
+                // A run that a stop replaced still holds the open Ticket: it makes no schedule.
+                yield* engine.stop(ticket.id, "stopped by a person");
+                expect(yield* book.create(ticket, weekly)).toEqual({
+                    refused: "this Ticket is not open any more",
+                });
             })
     );
 

@@ -23,6 +23,16 @@ export const Thread = Schema.Struct({
     evaluating: Schema.optionalKey(Schema.Array(Schema.String)),
     /** How many Evals of this batch expired in a row. */
     expired: Schema.optionalKey(Schema.Number),
+    /**
+     * The last close its Source told of, such as a merged pull request. A Ticket that binds the Thread after the
+     * close (its Eval ran while the close came) takes it from here.
+     */
+    closed: Schema.optionalKey(
+        Schema.Struct({
+            at: Schema.String,
+            outcome: Schema.Literals(["merged", "closed"]),
+        })
+    ),
 });
 
 export type Thread = typeof Thread.Type;

@@ -3,11 +3,36 @@
 import { Clock, Effect, type Context } from "effect";
 import type { CallIntent, Journal, Replay } from "../agent/journal.ts";
 import type { ToolCall } from "../agent/loop.ts";
-import type { AgentTool } from "../agent/tool.ts";
+import { errorOutput, type AgentTool } from "../agent/tool.ts";
 import type { EngineCalls } from "./engine-calls.ts";
 import { tierOf, type GuardServices } from "./guard.ts";
-import { isHostTool } from "./host-tool.ts";
+import {
+    FOLLOW_TOOL,
+    HANDBACK_TOOL,
+    isHostTool,
+    NOT_OWNER,
+    SCHEDULE_CANCEL_TOOL,
+    SCHEDULE_TOOL,
+    UNRELATED_TOOL,
+    WATCH_CANCEL_TOOL,
+    WATCH_TOOL,
+} from "./host-tool.ts";
 import type { Session } from "./session.ts";
+
+/**
+ * The host tools that write a record of the Ticket and end at once. A tool that runs long (a script, a helper) or
+ * that may wait for a person (an outreach, a Lesson) is not here: it fences its own write (`calls.owned`), or its
+ * inner calls pass the guard one by one.
+ */
+const WRITES: ReadonlySet<string> = new Set([
+    HANDBACK_TOOL,
+    UNRELATED_TOOL,
+    FOLLOW_TOOL,
+    WATCH_TOOL,
+    WATCH_CANCEL_TOOL,
+    SCHEDULE_TOOL,
+    SCHEDULE_CANCEL_TOOL,
+]);
 
 /** Run a call that the guard allowed. A host tool writes no intent. */
 export const toolRunner = (deps: {
@@ -42,7 +67,18 @@ export const toolRunner = (deps: {
                 );
 
             if (isHostTool(tool.name)) {
-                const output = yield* tool.run(call.args, { id: call.id });
+                const run = tool.run(call.args, { id: call.id });
+
+                // A host tool that writes the Ticket's own records does so in one transaction with the check
+                // that this run still owns the Ticket: a stop that committed first leaves nothing to write.
+                const output = WRITES.has(tool.name)
+                    ? yield* calls.owned(
+                          session.ticket.id,
+                          session.assignmentId,
+                          errorOutput(NOT_OWNER),
+                          run
+                      )
+                    : yield* run;
 
                 yield* ran(output, { tier: "host" });
 
@@ -72,14 +108,15 @@ export const toolRunner = (deps: {
 
             const output = yield* tool.run(call.args, { id: call.id });
 
-            yield* journal.finish(call.id, output);
-
             // A write whose answer was lost may have happened: it stays on the Ticket as unknown. A read
-            // changed nothing, so the agent can call it again.
+            // changed nothing, so the agent can call it again. The Ticket records it before the call gets its
+            // outcome: a crash between the two finds the intent again (invariant 5).
             if (output.unknownOutcome === true && replay === "unsafe")
                 yield* calls.recordUncertain(session.ticket.id, [
                     { callId: call.id, tool: tool.name },
                 ]);
+
+            yield* journal.finish(call.id, output);
 
             yield* ran(
                 output,

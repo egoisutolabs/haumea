@@ -11,7 +11,7 @@ import {
 import { EffectFailed, EffectQueue } from "../core/effects.ts";
 import { handlers, type Handlers } from "../core/handlers.ts";
 import { isOpen } from "../core/models/ticket.ts";
-import { PolicySource, Store } from "../core/ports.ts";
+import { Channels, PolicySource, Store } from "../core/ports.ts";
 import { Toolbox } from "../tools/mcp.ts";
 import { tierOf } from "./guard.ts";
 
@@ -31,6 +31,7 @@ export class PollEffects extends Context.Service<PollEffects, Handlers>()(
             const effects = yield* EffectQueue;
             const toolbox = yield* Toolbox;
             const policy = yield* PolicySource;
+            const channels = yield* Channels;
 
             const poll = (payload: string) =>
                 Effect.gen(function* () {
@@ -74,7 +75,10 @@ export class PollEffects extends Context.Service<PollEffects, Handlers>()(
                         ticket,
                         tool.name,
                         watch.args
-                    ).pipe(Effect.provideService(PolicySource, policy));
+                    ).pipe(
+                        Effect.provideService(PolicySource, policy),
+                        Effect.provideService(Channels, channels)
+                    );
 
                     if (tier !== "read")
                         return yield* engine.watchPolled(ticketId, watchId, {

@@ -7,12 +7,12 @@ Code: `packages/core/src/core/policy/` (`config.ts`, `gate.ts`, `admission.ts`, 
 
 ## 1 Contents of the Policy
 
-| Field     | Contents                                                                                        |
-| --------- | ----------------------------------------------------------------------------------------------- |
-| `mode`    | The accept mode: `off`, `observe` or `auto`.                                                    |
-| `rules`   | The kinds of proactive work. Each rule has an id, a name, an `enabled` flag and an instruction. |
-| `sources` | One part for each Source: the allowed list, the bot list and the admission table.               |
-| `tools`   | The tool rules. Each rule gives a tool glob, optional argument globs and a tier.                |
+| Field     | Contents                                                                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mode`    | The accept mode: `off`, `observe` or `auto`.                                                                                                            |
+| `rules`   | The kinds of proactive work. Each rule has an id of its own, a name (1 to 100 characters), an `enabled` flag and an instruction (1 to 2000 characters). |
+| `sources` | One part for each Source: the allowed list, the bot list and the admission table.                                                                       |
+| `tools`   | The tool rules. Each rule gives a tool glob, optional argument globs and a tier.                                                                        |
 
 The Policy version is a hash of all the fields.
 Each Mandate records the version that accepted it.
@@ -24,7 +24,7 @@ A new state gets the config file's `policy` as revision 1. After that the file's
 A person saves a new revision in the Settings of the operator's dashboard ([010 The operator's dashboard](010-dashboard.md), section 2). The save names the revision it changed; when another save came first, nothing is stored. It is checked as the file's Policy is (each part names a configured Source; a schedule's rule can still be accepted).
 A save holds at once: the gate, the judge and the tool guard read the Policy at each use.
 
-- No running work is stopped.
+- No running work is stopped. But a Ticket whose Mandate holds no more under the new Policy (its person is off the allowed list, its rule is off, or the mode is not `auto` for work that no person asked for) runs no tool call from then on, a read or a write: the tool guard checks the Mandate before each call, also before a call runs again after a restart and before a watch polls (`mandateHolds` in `packages/core/src/executor/guard.ts`, invariant 7). Its agent is told so, and can only report.
 - In the same transaction each open Ticket accepted under another version gets a note that the Policy changed.
 - A tool call that waits for an Approval runs only if the Policy does not deny it when the answer comes (section 5).
 - An ended Ticket resumes only if its Mandate still holds (section 6).
@@ -87,7 +87,7 @@ A bot never stops a Ticket.
 
 ### 2.3 Admission table
 
-Each Source part has an admission table. Each row is a receiving scope, such as one Teams channel.
+Each Source part has an admission table. Each row is a receiving scope, such as one Teams channel. The row `*` holds for every place of the Source that has no row of its own. A place with a row of its own takes nothing from `*`, also for a cell that its row leaves out.
 A row has up to three cells:
 
 | Cell                                                                                 | Values                           | Default    |
@@ -124,7 +124,7 @@ A rule can say which events it can match, with `when`. The gate reads it for an 
 | `signal` | The event's signal           | `failing`, `recovered`, or `none` (no signal)    |
 | `meta`   | A fact of the Source, by key | `{ "branch": "main" }`; a value may be a glob    |
 
-Every key given must hold. When every enabled rule has a `when`, the gate decides: an event that no rule can match is refused as `no_rule_matches`, with no model call, and one some rules can match carries only those rules to the assessor; an accept under another rule is refused. When one enabled rule has no `when`, the model matches the rules, as before. `when` is a necessary condition, not a sufficient one: the model still decides whether to accept.
+Every key given must hold. The gate decides which rules an event can match: each rule whose `when` holds, and each rule without a `when`. An event that no rule can match is refused as `no_rule_matches`, with no model call. One that some rules can match carries only those rules to the assessor, and an accept under another rule is refused: a rule whose `when` does not hold is never used, whatever the other rules are. `when` is a necessary condition, not a sufficient one: among the rules that can match, the model still decides whether to accept.
 
 ## 3 Accept mode
 
@@ -251,6 +251,8 @@ If the check fails, the Ticket stays ended.
 ## 7 Stop
 
 An agent never declares that a person stopped its work (dsh-superagent rejects an Executor that declares a stop). A person's stop in a conversation goes through an Eval, which reads the request and decides `stop`; a person outside a conversation, such as an operator, stops a Ticket directly (`Engine.stop`, dsh `stopTicket`).
+
+A stop needs an explicit request: a message of a person the Policy obeys, sent to haumea. The gate gives that strength, not the assessor, so a `stop` assessment of a message from a person the Policy does not obey is refused as `stop_not_explicit` (dsh `stopNotExplicit`).
 
 1. A message on a Thread without a Ticket goes through an Eval, and the assessment gives `stop`.
 2. A message on the Thread of a Ticket goes to the Ticket as a follow-up. If it asks to stop, the agent hands it back with `haumea_handback`, and the Eval decides.

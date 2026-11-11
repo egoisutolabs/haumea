@@ -107,6 +107,15 @@ export const MemoryStore = Layer.effect(
                         .filter((ticket) => !isOpen(ticket))
                         .slice(-limit)
                 ),
+            endedUnchecked: Effect.map(read, (s) =>
+                Array.from(s.tickets.values()).filter(
+                    (ticket) =>
+                        !isOpen(ticket) &&
+                        (ticket.uncertain ?? []).some(
+                            (call) => call.checkedAt === undefined
+                        )
+                )
+            ),
             endedCount: Effect.map(
                 read,
                 (s) =>

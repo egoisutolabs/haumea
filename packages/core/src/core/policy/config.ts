@@ -20,8 +20,9 @@ export type AdmissionRow = typeof AdmissionRow.Type;
 
 /** A person or bot on a Source's list, in that Source's own identity. */
 export const Listed = Schema.Struct({
-    id: Schema.String,
-    name: Schema.optionalKey(Schema.String),
+    // dsh's bounds. An empty id would match the empty actor id of a senderless event.
+    id: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(200)),
+    name: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(100))),
 });
 
 export type Listed = typeof Listed.Type;
@@ -56,11 +57,23 @@ export const When = Schema.Struct({
 
 export type When = typeof When.Type;
 
+/** The most characters of a rule's name and of its instruction (dsh's limits). */
+export const RULE_NAME_CHARS = 100;
+
+export const RULE_INSTRUCTION_CHARS = 2_000;
+
 export const Rule = Schema.Struct({
     id: Schema.String.check(Schema.isPattern(/^[a-z0-9_-]{1,80}$/)),
-    name: Schema.String,
+    // dsh's bounds: a rule that says nothing gives the assessor nothing to match, and its agent nothing to do.
+    name: Schema.String.check(
+        Schema.isMinLength(1),
+        Schema.isMaxLength(RULE_NAME_CHARS)
+    ),
     enabled: Schema.Boolean,
-    instruction: Schema.String,
+    instruction: Schema.String.check(
+        Schema.isMinLength(1),
+        Schema.isMaxLength(RULE_INSTRUCTION_CHARS)
+    ),
     when: Schema.optionalKey(When),
     /**
      * The tools (globs of tool names) that work under this rule runs without a question. It has an effect only on
@@ -99,7 +112,14 @@ export type AcceptMode = typeof AcceptMode.Type;
 /** The complete Policy configuration. Its version covers every field. */
 export const PolicyConfig = Schema.Struct({
     mode: AcceptMode,
-    rules: Schema.Array(Rule),
+    // A Mandate names its rules by id: two rules of one id would make that name mean two things.
+    rules: Schema.Array(Rule).check(
+        Schema.makeFilter(
+            (rules) =>
+                new Set(rules.map((rule) => rule.id)).size === rules.length ||
+                "each rule needs an id of its own"
+        )
+    ),
     sources: Schema.Record(Schema.String, SourcePolicy),
     tools: Schema.Array(ToolRule),
 });

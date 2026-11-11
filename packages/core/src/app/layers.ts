@@ -1,5 +1,6 @@
 // The layers that the config selects: Policy, models, tools, state, and the settings of each part.
 import { outreachToolName } from "../core/models/destination.ts";
+import { stateLock } from "../store/state-lock.ts";
 import { DEFAULT_STATE } from "./home.ts";
 import { Destinations } from "./destinations.ts";
 import { StoredScripts } from "../executor/stored-scripts.ts";
@@ -116,12 +117,19 @@ export const ConfiguredRetention = Layer.unwrap(
     })
 );
 
-/** The durable state, in the SQLite file of `state.path`. */
+/**
+ * The durable state of a haumea that serves, in the SQLite file of `state.path`. It holds the state's lock for as
+ * long as it runs: a second haumea on the same state does not start. A command that only reads or saves a record,
+ * such as `haumea policy`, opens the file without the lock.
+ */
 export const ConfiguredState = Layer.unwrap(
     Effect.gen(function* () {
         const config = yield* HaumeaConfig;
+        const path = config.state?.path ?? DEFAULT_STATE;
 
-        return sqliteAt(config.state?.path ?? DEFAULT_STATE);
+        yield* stateLock(path);
+
+        return sqliteAt(path);
     })
 );
 

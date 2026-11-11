@@ -34,12 +34,12 @@ export const threadTools = (
     {
         name: THREAD_TOOL,
         description:
-            "Read the recent messages of this Ticket's conversations, and the host's decisions on them, with the reasons. Use it when a person refers to an earlier message.",
+            "Read the recent messages of this Ticket's conversations, and the host's decisions on them, with the reasons (not those about other Tickets). Use it when a person refers to an earlier message.",
         parameters: { type: "object", properties: {} },
         readOnlyHint: true,
         run: () =>
             Effect.forEach(session.ticket.threads, (key) =>
-                describeThread(store, key)
+                describeThread(store, key, session.ticket.id)
             ).pipe(Effect.map((parts) => textOutput(parts.join("\n\n")))),
     },
     hostTool({

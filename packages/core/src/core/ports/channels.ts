@@ -13,6 +13,11 @@ export interface OutboundMessage {
     readonly ticketId?: string;
     /** For `approval`: the approval the message asks a person to answer. */
     readonly approvalId?: string;
+    /**
+     * When the outbox stored the message (an ISO time). No send of it is older, so a Source that looks for an
+     * earlier send of the same message, after a crash, looks from here.
+     */
+    readonly storedAt?: string;
 }
 
 /** A Channel write that did not go out. */
@@ -21,6 +26,11 @@ export class ChannelError extends Data.TaggedError("ChannelError")<{
     readonly message: string;
     /** The Source refused the message itself, such as with HTTP 400: sending it again as it is cannot work. */
     readonly rejected?: boolean;
+    /**
+     * The Source is turned off, or has no sender now: nothing was tried. The message waits, and the wait does not
+     * count as a failed attempt (dsh holds a reply for a Source that is off).
+     */
+    readonly off?: boolean;
 }> {}
 
 /**

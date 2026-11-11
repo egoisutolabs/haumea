@@ -46,8 +46,13 @@ return await tools.jira_create_issue({ project: "OPS" });`
                 policyVersion: "p1",
                 strength: inferred ? "inferred" : "explicit",
                 actor: { source: "teams", id: "operator", human: true },
-                basis: { via: "addressed", source: "teams", row: "ops" },
-                rules: [],
+                // Both Mandates hold under the Policy below: a listed person asked, or a rule matched an event.
+                basis: {
+                    via: inferred ? "followup" : "addressed",
+                    source: "teams",
+                    row: "ops",
+                },
+                rules: inferred ? ["r1"] : [],
                 scope: "Publish an issue",
             },
         };
@@ -66,8 +71,21 @@ return await tools.jira_create_issue({ project: "OPS" });`
             {
                 policy: {
                     mode: "auto",
-                    rules: [],
-                    sources: {},
+                    rules: [
+                        {
+                            id: "r1",
+                            name: "Events",
+                            enabled: true,
+                            instruction: "Look into it.",
+                        },
+                    ],
+                    sources: {
+                        teams: {
+                            allowed: [{ id: "operator" }],
+                            bots: [],
+                            admission: {},
+                        },
+                    },
                     tools: [
                         { tool: "script:publish", tier: outer },
                         { tool: "jira_create_issue", tier: inner },

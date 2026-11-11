@@ -77,6 +77,12 @@ export const Ticket = Schema.Struct({
     /** The Inputs not yet handed to a running Assignment, in delivery order. The delivery effect owns them. */
     undelivered: Schema.optionalKey(Schema.Array(Schema.String)),
     /**
+     * The Inputs of machines (events, bots, context) that came while the Ticket waits for a person after a
+     * `blocked` or `failed` Report. They do not wake its agent: they go with the next message of a person, or
+     * with a retry (dsh's hold).
+     */
+    held: Schema.optionalKey(Schema.Array(Schema.String)),
+    /**
      * What the self-repair pass did to keep the work owned: a kind, the Assignment it found, and when.
      */
     repairs: Schema.optionalKey(

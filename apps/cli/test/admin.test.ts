@@ -150,6 +150,7 @@ const setup = Effect.gen(function* () {
                 admit: (trigger) =>
                     Effect.asVoid(harness.engine.receive(trigger)),
                 threadClosed: () => Effect.void,
+                threadReopened: () => Effect.void,
             })
         )
     );

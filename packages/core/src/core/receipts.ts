@@ -16,6 +16,7 @@ export const StoredMessage = Schema.Struct({
     ]),
     ticketId: Schema.optionalKey(Schema.String),
     approvalId: Schema.optionalKey(Schema.String),
+    storedAt: Schema.optionalKey(Schema.String),
 });
 
 /** What became of a message: it waits, it went out, the outbox gave it up, or it was withdrawn. */

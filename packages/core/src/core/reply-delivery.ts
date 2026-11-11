@@ -70,6 +70,13 @@ export class ReplyDelivery extends Context.Service<
                         Effect.andThen(receipts.settle(id, "delivered")),
                         Effect.catchTag("ChannelError", (error) =>
                             Effect.gen(function* () {
+                                // Nothing was tried: the message waits for its Source, and is not given up
+                                // for the time the Source is off.
+                                if (error.off === true)
+                                    return yield* new Later({
+                                        reason: error.message,
+                                    });
+
                                 const attempts = yield* receipts.failed(
                                     id,
                                     error.message

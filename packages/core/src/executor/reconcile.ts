@@ -5,6 +5,7 @@ import type { Journal } from "../agent/journal.ts";
 import { toolResults, unansweredCalls } from "../agent/loop.ts";
 import { capped, errorOutput, type AgentTool } from "../agent/tool.ts";
 import type { Ticket } from "../core/models/ticket.ts";
+import type { EngineCalls } from "./engine-calls.ts";
 import { tierOf, type GuardServices } from "./guard.ts";
 import { isHostTool } from "./host-tool.ts";
 import type { ExecutorSettings, Uncertain } from "./runtime.ts";
@@ -31,8 +32,14 @@ export const reconciler = (deps: {
     readonly toolsByName: () => ReadonlyMap<string, AgentTool>;
     readonly config: ExecutorSettings["Service"];
     readonly services: Context.Context<GuardServices>;
+    readonly calls: Pick<EngineCalls["Service"], "recordUncertain">;
 }) => {
     const { journal, toolsByName, services } = deps;
+
+    // The Ticket records an unknown call before the call gets its result: a crash between the two finds the
+    // intent without an outcome again. The answer names it too, for the caller.
+    const unknown = (ticketId: string, call: Uncertain) =>
+        Effect.as(deps.calls.recordUncertain(ticketId, [call]), call);
 
     return (ticket: Ticket) =>
         Effect.gen(function* () {
@@ -47,12 +54,24 @@ export const reconciler = (deps: {
             const outputs = yield* Effect.forEach(missing, (call) =>
                 Effect.gen(function* () {
                     const saved = yield* journal.outcome(call.id);
-
-                    // The history keeps a saved outcome as it keeps a new result: cut when it is too long.
-                    if (saved !== undefined)
-                        return capped(saved, deps.config.maxResultChars);
-
                     const intent = yield* journal.intent(call.id);
+
+                    // The history keeps a saved outcome as it keeps a new result: cut when it is too long. A
+                    // saved outcome that says "unknown" is recorded again: the first record may be lost.
+                    if (saved !== undefined) {
+                        if (
+                            saved.unknownOutcome === true &&
+                            intent?.replay === "unsafe"
+                        )
+                            uncertain.push(
+                                yield* unknown(ticketId, {
+                                    callId: intent.id,
+                                    tool: intent.tool,
+                                })
+                            );
+
+                        return capped(saved, deps.config.maxResultChars);
+                    }
 
                     if (intent === undefined)
                         return errorOutput(
@@ -70,17 +89,22 @@ export const reconciler = (deps: {
                         )) === "read";
 
                     if (!stillRead || tool === undefined)
-                        uncertain.push({
-                            callId: intent.id,
-                            tool: intent.tool,
-                        });
+                        uncertain.push(
+                            yield* unknown(ticketId, {
+                                callId: intent.id,
+                                tool: intent.tool,
+                            })
+                        );
 
                     const output =
                         stillRead && tool !== undefined
                             ? yield* tool.run(intent.args, {
                                   id: intent.id,
                               })
-                            : errorOutput(INTERRUPTED);
+                            : {
+                                  ...errorOutput(INTERRUPTED),
+                                  unknownOutcome: true,
+                              };
 
                     yield* journal.finish(intent.id, output);
 
@@ -90,8 +114,17 @@ export const reconciler = (deps: {
 
             // Intents that no transcript call names end as interrupted, so they are not repaired again.
             for (const intent of yield* journal.unfinished(ticketId)) {
-                uncertain.push({ callId: intent.id, tool: intent.tool });
-                yield* journal.finish(intent.id, errorOutput(INTERRUPTED));
+                uncertain.push(
+                    yield* unknown(ticketId, {
+                        callId: intent.id,
+                        tool: intent.tool,
+                    })
+                );
+                yield* journal.finish(
+                    intent.id,
+                    // The outcome says "unknown" too, so a later repair can tell it from a plain error.
+                    { ...errorOutput(INTERRUPTED), unknownOutcome: true }
+                );
             }
 
             if (missing.length > 0)

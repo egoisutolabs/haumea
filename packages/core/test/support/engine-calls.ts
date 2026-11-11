@@ -52,6 +52,8 @@ export const recordingCalls = (
                 follow: thread("follow"),
                 watch: () => Effect.succeed({ id: "w1" }),
                 cancelWatch: () => Effect.succeed(true),
+                // The recording Engine has no Ticket to read: the work runs.
+                owned: (_ticket, _assignment, _stale, work) => work,
                 recordUncertain: (ticketId, uncertain) =>
                     Queue.offer(others, {
                         method: "recordUncertain",

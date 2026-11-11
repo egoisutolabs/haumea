@@ -544,10 +544,25 @@ describe("agent Executor", () => {
                     at: "2026-11-05T00:00:01Z",
                 });
 
+                // What the host decided for another Ticket is not this agent's to read.
+                yield* store.saveDecision({
+                    id: "d-m9",
+                    threadKey: "teams:c1",
+                    triggerId: "m9",
+                    kind: "stop",
+                    reason: "Bob asked to stop the rollout.",
+                    ticketId: "k-other",
+                    policyVersion: "p1",
+                    at: "2026-11-05T00:00:02Z",
+                });
+
                 yield* executor.start(ticket, [input]);
                 yield* Queue.take(reports);
 
                 const second = JSON.stringify((yield* Ref.get(prompts))[1]);
+
+                expect(second).not.toContain("Bob asked to stop the rollout");
+                expect(second).toContain("1 decision about other work");
 
                 expect(second).toContain("Alice: hi");
                 expect(second).toContain(
@@ -730,10 +745,75 @@ describe("agent Executor", () => {
             })
     );
 
+    it.effect(
+        "after a restart, records again a write whose saved outcome says that its effect is unknown",
+        () =>
+            Effect.gen(function* () {
+                const { executor, journal, reports, requests } = yield* harness(
+                    [
+                        [
+                            call("c10", "haumea_report", {
+                                state: "blocked",
+                                text: "Does HAUMEA-1 exist?",
+                            }),
+                        ],
+                    ]
+                );
+
+                // The state a crash left between two writes: the call has its "unknown" outcome, the
+                // transcript has no result of it, and the Ticket's own record of it may be lost.
+                yield* journal.append(
+                    ticket.id,
+                    userMessage("file a Jira issue")
+                );
+                yield* journal.append(
+                    ticket.id,
+                    PromptModule.makeMessage("assistant", {
+                        content: [
+                            PromptModule.makePart("tool-call", {
+                                id: "c1",
+                                name: "jira_create_issue",
+                                params: {},
+                                providerExecuted: false,
+                            }),
+                        ],
+                    })
+                );
+                yield* journal.begin({
+                    id: "c1",
+                    ticketId: ticket.id,
+                    tool: "jira_create_issue",
+                    args: {},
+                    replay: "unsafe",
+                });
+                yield* journal.finish("c1", {
+                    text: INTERRUPTED,
+                    isError: true,
+                    terminate: false,
+                    unknownOutcome: true,
+                });
+
+                yield* executor.recover([ticket]);
+                yield* Queue.take(reports);
+
+                expect(yield* Queue.take(requests)).toEqual({
+                    method: "recordUncertain",
+                    args: [ticket.id, "c1"],
+                });
+            })
+    );
+
     it.effect("blocks every new call of a run whose Ticket ended", () =>
         Effect.gen(function* () {
             const { executor, store, reports, runs, prompts } = yield* harness([
                 [call("c1", "datadog_search_logs", {})],
+                // A host tool changes the Ticket's own records: the run that lost the Ticket gets none either.
+                [
+                    call("c1b", "haumea_schedule", {
+                        cron: "0 9 * * 1",
+                        text: "every week",
+                    }),
+                ],
                 [ready("c2", "Stopped.")],
             ]);
 
@@ -752,6 +832,11 @@ describe("agent Executor", () => {
             expect(JSON.stringify((yield* Ref.get(prompts))[1])).toContain(
                 "This run no longer owns the Ticket."
             );
+            expect(
+                JSON.stringify((yield* Ref.get(prompts))[2]).split(
+                    "This run no longer owns the Ticket."
+                )
+            ).toHaveLength(3);
         })
     );
 

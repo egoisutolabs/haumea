@@ -44,13 +44,17 @@ export const attachRefusal = (
 };
 
 /**
- * Whether a stop may not apply: only a person's own message stops a Ticket, and only an open one. The reason is
- * the Decision's.
+ * Whether a stop may not apply: only an explicit request of a person stops a Ticket, and only an open one (dsh's
+ * `stopNotExplicit`). The gate gives the strength; the assessor's word does not make a message explicit, so a
+ * person the Policy does not obey cannot end another person's work. The reason is the Decision's.
  */
 export const stopRefusal = (
     trigger: Trigger,
+    strength: Admitted["strength"],
     target: Ticket | undefined
-): "stop_refused" | undefined =>
-    !trigger.actor.human || target === undefined || !isOpen(target)
-        ? "stop_refused"
-        : undefined;
+): "stop_refused" | "stop_not_explicit" | undefined => {
+    if (!trigger.actor.human || target === undefined || !isOpen(target))
+        return "stop_refused";
+
+    return strength === "explicit" ? undefined : "stop_not_explicit";
+};

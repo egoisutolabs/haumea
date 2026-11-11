@@ -37,7 +37,8 @@
     },
     "scripts": {
         "build": "node ../../tools/build.mjs",
-        "typecheck": "tsc --noEmit"
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run"
     },
     "dependencies": {
         "@haumea/core": "workspace:*",

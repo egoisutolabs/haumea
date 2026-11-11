@@ -1,4 +1,6 @@
-// Comments of the GitHub kind as Triggers: a comment on an issue or pull request, and a comment on a line of a diff.
+// Comments of the GitHub kind as Triggers: a comment on an issue or pull request, and a comment on a line of a diff
+// (a submitted review: `reviews.ts`). A comment that a person edits is a new message with the new words (dsh): the first one may
+// have been ignored for what it did not say yet.
 import { Option, Schema } from "effect";
 import type { Trigger } from "@haumea/core/plugin";
 import type { SourceInstance } from "@haumea/core/plugin";
@@ -8,7 +10,37 @@ import {
     IssueCommentEvent,
     ReviewCommentEvent,
 } from "./events.ts";
+import { review } from "./reviews.ts";
 import { accepted, type GithubSettings, isOwn } from "./settings.ts";
+
+/** What a comment's delivery tells: written, or edited. Any other action (deleted) is no message. */
+const written = (action: string): boolean =>
+    action === "created" || action === "edited";
+
+/**
+ * The id and the time of a comment's event. An edit has an id of its own, with the time of the edit, so each edit
+ * is one event and a second delivery of it is the same one.
+ */
+const version = (
+    kind: string,
+    action: string,
+    comment: {
+        readonly id: number;
+        readonly created_at: string;
+        readonly updated_at?: string;
+    }
+) =>
+    action === "edited"
+        ? {
+              eventId: `${kind}:${comment.id}:edited:${comment.updated_at ?? ""}`,
+              at: comment.updated_at ?? comment.created_at,
+              prefix: "(edited) ",
+          }
+        : {
+              eventId: `${kind}:${comment.id}`,
+              at: comment.created_at,
+              prefix: "",
+          };
 
 /** A line comment as a message: where in the diff it was written, then its words. */
 const onLine = (
@@ -31,22 +63,28 @@ const issueComment = (
     return Schema.decodeUnknownOption(IssueCommentEvent)(delivery.body).pipe(
         Option.filter(
             (event) =>
-                event.action === "created" &&
+                written(event.action) &&
                 accepted(settings, event.repository.full_name) &&
                 !isOwn(settings, event.sender.login)
         ),
-        Option.map((event) =>
-            conversationTrigger(instance, {
-                eventId: `comment:${event.comment.id}`,
+        Option.map((event) => {
+            const { eventId, at, prefix } = version(
+                "comment",
+                event.action,
+                event.comment
+            );
+
+            return conversationTrigger(instance, {
+                eventId,
                 repo: event.repository.full_name,
                 number: event.issue.number,
                 sender: event.sender,
-                text: event.comment.body,
+                text: `${prefix}${event.comment.body}`,
                 url: event.comment.html_url,
                 pr: event.issue.pull_request !== undefined,
-                at: event.comment.created_at,
-            })
-        )
+                at,
+            });
+        })
     );
 };
 
@@ -59,30 +97,40 @@ const reviewComment = (
     return Schema.decodeUnknownOption(ReviewCommentEvent)(delivery.body).pipe(
         Option.filter(
             (event) =>
-                event.action === "created" &&
+                written(event.action) &&
                 accepted(settings, event.repository.full_name) &&
                 !isOwn(settings, event.sender.login)
         ),
-        Option.map((event) =>
-            conversationTrigger(instance, {
-                eventId: `review-comment:${event.comment.id}`,
+        Option.map((event) => {
+            const { eventId, at, prefix } = version(
+                "review-comment",
+                event.action,
+                event.comment
+            );
+
+            return conversationTrigger(instance, {
+                eventId,
                 repo: event.repository.full_name,
                 number: event.pull_request.number,
                 sender: event.sender,
-                text: onLine(event.comment),
+                text: `${prefix}${onLine(event.comment)}`,
                 url: event.comment.html_url,
                 pr: true,
-                at: event.comment.created_at,
-            })
-        )
+                at,
+            });
+        })
     );
 };
+
+const COMMENTS = new Map([
+    ["issue_comment", issueComment],
+    ["pull_request_review_comment", reviewComment],
+    ["pull_request_review", review],
+]);
 
 /** The Trigger of a comment that a person wrote. haumea's own comments and other repositories give none. */
 export const commentTrigger = (
     delivery: Delivery,
     instance: SourceInstance<GithubSettings>
 ): Option.Option<Trigger> =>
-    delivery.event === "issue_comment"
-        ? issueComment(delivery, instance)
-        : reviewComment(delivery, instance);
+    COMMENTS.get(delivery.event)?.(delivery, instance) ?? Option.none();

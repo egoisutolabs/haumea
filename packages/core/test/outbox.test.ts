@@ -62,12 +62,22 @@ for (const [name, state] of Object.entries(states)) {
             Effect.gen(function* () {
                 const failing = yield* Ref.make<ReadonlySet<string>>(new Set());
                 const refused = yield* Ref.make<ReadonlySet<string>>(new Set());
+                const off = yield* Ref.make(false);
                 const out = yield* Ref.make<ReadonlyArray<string>>([]);
                 const stored = yield* Layer.build(state);
 
                 const transport = Layer.succeed(Channels, {
                     send: (sent) =>
                         Effect.gen(function* () {
+                            // The Source is turned off: nothing is tried.
+                            if (yield* Ref.get(off)) {
+                                return yield* new ChannelError({
+                                    channel: sent.channel,
+                                    message: "Source ops is off.",
+                                    off: true,
+                                });
+                            }
+
                             if ((yield* Ref.get(refused)).has(sent.id)) {
                                 return yield* new ChannelError({
                                     channel: sent.channel,
@@ -113,7 +123,7 @@ for (const [name, state] of Object.entries(states)) {
                     store: Store,
                 }).pipe(Effect.provideContext(context));
 
-                return { ...services, failing, refused, out, start };
+                return { ...services, failing, refused, off, out, start };
             });
 
         it.effect(
@@ -276,6 +286,30 @@ for (const [name, state] of Object.entries(states)) {
 
         // The test clock walks through every poll of some six hours, which is seconds of work for the processor.
         // On a busy machine that passes the default limit of five seconds, so this test has its own.
+        it.effect(
+            "holds a message while its Source is off, however long, and sends it when the Source is back",
+            () =>
+                Effect.gen(function* () {
+                    const { channels, off, out, receipts } =
+                        yield* harness(true);
+
+                    yield* Ref.set(off, true);
+                    yield* channels.send(message("m1"));
+
+                    // More waits than a failing message gets attempts.
+                    for (let index = 0; index <= MAX_ATTEMPTS + 3; index++)
+                        yield* settle("11 minutes");
+
+                    expect((yield* receipts.get("m1"))?.state).toBe("pending");
+                    expect((yield* receipts.get("m1"))?.attempts ?? 0).toBe(0);
+
+                    yield* Ref.set(off, false);
+                    yield* settle("11 minutes");
+                    expect(yield* Ref.get(out)).toEqual(["m1"]);
+                }),
+            30_000
+        );
+
         it.effect(
             "gives a message up after the last attempt",
             () =>

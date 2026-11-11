@@ -11,6 +11,8 @@ import {
 } from "../core/engine.ts";
 import { combine } from "../core/handlers.ts";
 import { HealthBoard, supervised } from "../core/health.ts";
+import { policyVersion } from "../core/policy/config.ts";
+import { PolicySource } from "../core/ports.ts";
 import { outboxHandlers } from "../core/outbox.ts";
 import { runTimers, type FailingTimer } from "../core/timers.ts";
 import { watchPass } from "../core/watch.ts";
@@ -81,8 +83,23 @@ export const runtime = Effect.gen(function* () {
                   `${failing.length} failing and kept; ${failing[0]?.kind} failed ${failing[0]?.failures} times: ${failing[0]?.error.slice(0, 300)}`
               );
 
+    // A Policy that was saved from the command line reaches the state, not this process: the pass sees the new
+    // version, and the open Tickets get their note, as after a save in the dashboard.
+    const policies = yield* PolicySource;
+    let seen = policyVersion(yield* policies.current);
+
+    const policyWatch = Effect.gen(function* () {
+        const now = policyVersion(yield* policies.current);
+
+        if (now === seen) return;
+
+        yield* engine.policyChanged(seen, now);
+        seen = now;
+    });
+
     // One pass that fails does not end the loop: the board shows it until a pass works again.
     const pass = engine.repair.pipe(
+        Effect.andThen(policyWatch),
         Effect.andThen(watchPass),
         Effect.andThen(effectsHealth),
         Effect.andThen(board.report(PASSES, "ok", "running")),

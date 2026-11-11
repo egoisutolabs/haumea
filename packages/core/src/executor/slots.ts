@@ -27,6 +27,17 @@ export interface WorkerSlots {
 
 export const workerSlots = (count: number): Effect.Effect<WorkerSlots> =>
     Effect.map(Semaphore.make(count), (permits): WorkerSlots => {
+        // One lock for each run: two of its calls that come back at one time take one slot between them.
+        const locks = new WeakMap<SlotHolder, Semaphore.Semaphore>();
+
+        const lockOf = (holder: SlotHolder) => {
+            const lock = locks.get(holder) ?? Semaphore.makeUnsafe(1);
+
+            locks.set(holder, lock);
+
+            return lock;
+        };
+
         const take = (holder: SlotHolder) =>
             Semaphore.take(permits, 1).pipe(
                 Effect.andThen(
@@ -54,7 +65,9 @@ export const workerSlots = (count: number): Effect.Effect<WorkerSlots> =>
                         Effect.ensuring(free(holder))
                     )
                 ),
-            // The first call that waits frees the slot; the last one that comes back takes one again.
+            // The first call that waits frees the slot. Each call that comes back works again, so it goes on only
+            // with a slot: the first one back takes it, also while another call of the run still waits. A run
+            // never works without a slot, so `maxWorkers` holds at every moment.
             outside: (holder, wait) =>
                 Effect.uninterruptibleMask((restore) =>
                     Effect.suspend(() => {
@@ -69,9 +82,14 @@ export const workerSlots = (count: number): Effect.Effect<WorkerSlots> =>
                             })
                         ),
                         Effect.tap(() =>
-                            holder.waits === 0 && !holder.slot
-                                ? restore(take(holder))
-                                : Effect.void
+                            Semaphore.withPermit(
+                                lockOf(holder),
+                                Effect.suspend(() =>
+                                    holder.slot
+                                        ? Effect.void
+                                        : restore(take(holder))
+                                )
+                            )
                         )
                     )
                 ),

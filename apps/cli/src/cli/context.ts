@@ -1,11 +1,11 @@
 // What every command gets: where it runs, where it prints, and the setup files it works on.
 import { dirname } from "node:path";
 import { configPath } from "@haumea/core/app/home.ts";
+import { Problem } from "./problem.ts";
 import type { System } from "./service.ts";
 import { readSetup, type Fields } from "./setup-file.ts";
 
-/** A problem a person can fix. The command prints the message and exits with 1. */
-export class Problem extends Error {}
+export { Problem } from "./problem.ts";
 
 export interface Context {
     readonly env: Readonly<Record<string, string | undefined>>;

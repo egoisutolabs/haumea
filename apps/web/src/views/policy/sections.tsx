@@ -540,7 +540,7 @@ const Admission = ({
                 value={row}
                 onChange={(event) => setRow(event.target.value)}
                 onKeyDown={(event) => event.key === "Enter" && add()}
-                placeholder="A place (the Source's row, or * for every place), then Enter"
+                placeholder="A place (the Source's row, or * for every other place), then Enter"
                 className="h-8 max-w-96 text-xs"
             />
         </div>
@@ -660,6 +660,54 @@ const TIER_TONES = new Map([
     ["deny", "border-l-red-500"],
 ]);
 
+/**
+ * The argument patterns of one tool rule. A text that is not `name=pattern` parts changes nothing: the rule keeps
+ * the patterns it had, and the field says what is wrong. An empty text means any arguments.
+ */
+const ArgsInput = ({
+    rule,
+    onChange,
+}: {
+    rule: ToolRule;
+    onChange: (rule: ToolRule) => void;
+}) => {
+    const [invalid, setInvalid] = useState(false);
+
+    return (
+        <div className="min-w-48 flex-1">
+            <Input
+                key={argsText(rule.args)}
+                defaultValue={argsText(rule.args)}
+                onBlur={(event) => {
+                    const args = argsOf(event.target.value);
+
+                    setInvalid(args === "invalid");
+
+                    if (args === "invalid") return;
+
+                    const { args: _old, ...rest } = rule;
+
+                    onChange(args === undefined ? rest : { ...rest, args });
+                }}
+                aria-label="Argument patterns"
+                aria-invalid={invalid}
+                placeholder="any arguments (or job=*-staging, branch=main)"
+                className="h-8 w-full font-mono text-xs"
+            />
+            {invalid && (
+                <p className="mt-1 text-xs text-red-500">
+                    Not applied: write each part as name=pattern, with commas
+                    between. The rule keeps{" "}
+                    {rule.args === undefined
+                        ? "any arguments"
+                        : argsText(rule.args)}
+                    .
+                </p>
+            )}
+        </div>
+    );
+};
+
 export const ToolsPart = ({ policy, change }: PartProps) => {
     const set = (tools: ToolRule[]) => change({ ...policy, tools });
 
@@ -723,23 +771,9 @@ export const ToolsPart = ({ policy, change }: PartProps) => {
                             placeholder="tool name, or a pattern such as builds_*"
                             className="h-8 w-56 font-mono text-xs"
                         />
-                        <Input
-                            key={argsText(rule.args)}
-                            defaultValue={argsText(rule.args)}
-                            onBlur={(event) => {
-                                const args = argsOf(event.target.value);
-                                const { args: _old, ...rest } = rule;
-
-                                update(
-                                    index,
-                                    args === undefined
-                                        ? rest
-                                        : { ...rest, args }
-                                );
-                            }}
-                            aria-label="Argument patterns"
-                            placeholder="any arguments (or job=*-staging, branch=main)"
-                            className="h-8 min-w-48 flex-1 font-mono text-xs"
+                        <ArgsInput
+                            rule={rule}
+                            onChange={(next) => update(index, next)}
                         />
                         <Select
                             label="Tier"

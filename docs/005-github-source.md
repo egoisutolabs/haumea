@@ -67,7 +67,7 @@ haumea comments as `<app slug>[bot]`. People address it as `@<app slug>`. You ca
     - Webhook URL: `https://<host>/sources/<id>` (section 5).
     - Webhook secret: `openssl rand -hex 32`.
     - Repository permissions: Issues read and write, Pull requests read and write, Actions read and write, Contents read, Metadata read.
-    - Subscribe to events: Issue comment, Issues, Pull request, Pull request review comment, Workflow run, Check run.
+    - Subscribe to events: Issue comment, Issues, Pull request, Pull request review, Pull request review comment, Workflow run, Check run.
     - Where can this App be installed: only on this account.
 3. Make the App. Write down the **App ID**.
 4. **Generate a private key**. GitHub downloads a `.pem` file.
@@ -98,12 +98,12 @@ A rerun or a comment from a tool shows that user, not the App. haumea's own repl
 
 haumea listens on `http.port` (3978). GitHub must reach `/sources/<id>`. On a server, use its public URL. On a laptop, use one of these:
 
-| Setup     | How                                                                                                                                                                                                                                                                                                         |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A (token) | `gh webhook forward --repo=your-org/your-repo --events=issue_comment,issues,pull_request,pull_request_review_comment,workflow_run,check_run --url=http://localhost:3978/sources/github --secret=$GITHUB_WEBHOOK_SECRET` (the `gh-webhook` extension). It makes the repository webhook for you while it runs |
-| A or B    | A tunnel, such as `cloudflared tunnel --url http://localhost:3978`. Use its URL as the webhook URL                                                                                                                                                                                                          |
+| Setup     | How                                                                                                                                                                                                                                                                                                                             |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A (token) | `gh webhook forward --repo=your-org/your-repo --events=issue_comment,issues,pull_request,pull_request_review,pull_request_review_comment,workflow_run,check_run --url=http://localhost:3978/sources/github --secret=$GITHUB_WEBHOOK_SECRET` (the `gh-webhook` extension). It makes the repository webhook for you while it runs |
+| A or B    | A tunnel, such as `cloudflared tunnel --url http://localhost:3978`. Use its URL as the webhook URL                                                                                                                                                                                                                              |
 
-For setup A with a tunnel, make the repository webhook yourself: **Settings → Webhooks → Add webhook**, content type `application/json`, the secret, and the six events of the `gh webhook forward` line above.
+For setup A with a tunnel, make the repository webhook yourself: **Settings → Webhooks → Add webhook**, content type `application/json`, the secret, and the seven events of the `gh webhook forward` line above.
 
 Do not use a relay that changes the body. The signature is over the exact bytes; a changed body gets `401`.
 
@@ -184,6 +184,9 @@ Write down each finding with the number of its row.
 
 - A comment on a line of a pull request's diff (`pull_request_review_comment`) is a message on the pull request's Thread; its text starts with the file and the line. A reply to it is an ordinary comment on the pull request, not a reply in the review thread.
 - A finished check of an app other than GitHub Actions (`check_run`, such as a Jenkins or SonarQube check) is an event like a workflow run, on the Thread `<repo>:check:<name>@<branch>` and on the Thread of each pull request it checked, with `meta.check`. The jobs of GitHub Actions also arrive as check runs and are not read: their workflow run reports them. Both events need the webhook to send them.
-- Before it posts a comment, the sender reads the comments of the last 6 hours on the issue. If one carries the message's marker (`<!-- haumea:<message id> -->`), the message went out already and is not posted again: this covers a crash between the post and the outbox's record.
+- A comment that a person edits is a new message with the new words, marked `(edited)`. A submitted review (`pull_request_review`) is a message with its verdict (approved, or changes requested) and its words; a plain review without words is none, as its line comments arrive by themselves.
+- GitHub's answers 401, 403 and 404 to a comment are tried again: a token, an installation or a permission can be put right while the message waits. Only an answer that the request itself is wrong, or that the target is gone (400, 410, 422), parks the message.
+- A pull request that a person opens again (`pull_request` `reopened`) tells the Engine that its Thread is open again, so its earlier close is no fact for a Ticket that binds the Thread later.
+- Before it posts a comment, the sender reads the comments on the issue since the outbox stored the message (less 5 minutes, for a difference of the clocks), up to 1000 of them. If one of haumea's own comments carries the message's marker (`<!-- haumea:<message id> -->`), the message went out already and is not posted again: this covers a crash between the post and the outbox's record, however long haumea was down. The marker in another account's comment proves nothing. With more than 1000 comments since then the sender cannot tell, posts nothing, and the outbox tries again later.
 - An edited comment is not read again.
 - In setup B, the MCP tools use a personal token, not the App.

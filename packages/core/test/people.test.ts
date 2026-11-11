@@ -149,8 +149,12 @@ describe("a person's actions", () => {
 
                 expect(ticket?.threads).toEqual(["teams:c1", "teams:c2"]);
                 expect(ticket?.follows).toEqual([]);
-                // The Thread a Ticket opened on stays.
-                expect(yield* raw.unsubscribe("teams:c1")).toBe(false);
+                // A person takes it off the Thread it opened on too (dsh): its messages there reach it no more.
+                expect(yield* raw.unsubscribe("teams:c1")).toBe(true);
+                expect((yield* store.ticket("k-m1"))?.threads).toEqual([
+                    "teams:c2",
+                ]);
+                expect((yield* store.thread("teams:c1"))?.members).toEqual({});
             })
     );
 

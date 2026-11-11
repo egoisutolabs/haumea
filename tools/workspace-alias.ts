@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 export const alias = [
+    // The dashboard's own imports (`@/lib/...`), for its tests.
+    { find: /^@\/(.+)$/, replacement: `${root}apps/web/src/$1` },
     {
         find: /^@haumea\/core\/plugin$/,
         replacement: `${root}packages/core/src/plugin.ts`,

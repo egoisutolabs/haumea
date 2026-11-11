@@ -6,7 +6,7 @@ import { Inbox } from "@haumea/core/plugin";
 import { routePath, type SourceInstance } from "@haumea/core/plugin";
 import type { GithubSettings } from "./settings.ts";
 import { validSignature } from "./signature.ts";
-import { pullClosed } from "./pull-closed.ts";
+import { pullClosed, pullReopened } from "./pull-closed.ts";
 import { toTrigger } from "./trigger.ts";
 
 /**
@@ -51,6 +51,14 @@ export const routes = (instance: SourceInstance<GithubSettings>) =>
                         closed.value.outcome,
                         closed.value.at
                     );
+
+                    return HttpServerResponse.empty({ status: 202 });
+                }
+
+                const reopened = pullReopened(delivery, instance);
+
+                if (Option.isSome(reopened)) {
+                    yield* inbox.threadReopened(reopened.value);
 
                     return HttpServerResponse.empty({ status: 202 });
                 }

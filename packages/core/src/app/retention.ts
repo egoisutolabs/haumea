@@ -2,6 +2,7 @@
 // Ticket haumea ever had. The Journal (transcripts and tool results) is nearly all of the state's size.
 import { Clock, Context, Duration, Effect } from "effect";
 import { Journal } from "../agent/journal.ts";
+import { isOpen } from "../core/models/ticket.ts";
 import { Store } from "../core/ports.ts";
 
 /**
@@ -44,15 +45,20 @@ export const retentionPass = Effect.gen(function* () {
     const clear = (id: string) =>
         store.transact(
             Effect.gen(function* () {
-                if (!(yield* journal.clear(id))) return false;
-
+                // The list was read before this transaction: an attach may have opened the Ticket again since.
+                // Only a Ticket that is still ended, and still that old, loses its Journal.
                 const ticket = yield* store.ticket(id);
 
-                if (ticket !== undefined)
-                    yield* store.saveTicket({
-                        ...ticket,
-                        journalClearedAt: at,
-                    });
+                if (
+                    ticket === undefined ||
+                    isOpen(ticket) ||
+                    (ticket.ended?.at ?? at) >= before
+                )
+                    return false;
+
+                if (!(yield* journal.clear(id))) return false;
+
+                yield* store.saveTicket({ ...ticket, journalClearedAt: at });
 
                 return true;
             })

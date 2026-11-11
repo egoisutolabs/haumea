@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api, type PolicyConfig, type PolicyState } from "@/lib/api";
 import { ago } from "@/lib/format";
 import { changes } from "@/lib/policy";
+import { keepDraft, loadDraft } from "@/lib/policy-draft";
 import {
     Block,
     ModePart,
@@ -131,11 +132,21 @@ export const PolicyEditor = ({ configured }: { configured: string[] }) => {
                 ? old
                 : {
                       base: data.revision,
-                      policy: data.policy,
+                      // Edits of this revision that a reload interrupted come back.
+                      policy: loadDraft(data.revision) ?? data.policy,
                       generation: (old?.generation ?? 0) + 1,
                   }
         );
     }, [data, dirty]);
+
+    // The session keeps the unsaved edits, and forgets them once they are saved or discarded.
+    useEffect(() => {
+        keepDraft(
+            dirty && draft !== undefined
+                ? { base: draft.base, policy: draft.policy }
+                : undefined
+        );
+    }, [dirty, draft]);
 
     const save = useMutation({
         mutationFn: (now: Draft) => api.savePolicy(now.policy, now.base),
@@ -161,7 +172,10 @@ export const PolicyEditor = ({ configured }: { configured: string[] }) => {
     if (data === undefined || draft === undefined)
         return <Skeleton className="h-64 w-full rounded-xl" />;
 
-    const change = (policy: PolicyConfig) => setDraft({ ...draft, policy });
+    // While a save runs, the draft is the one that was sent: an edit made now would be lost with it.
+    const change = (policy: PolicyConfig) => {
+        if (!save.isPending) setDraft({ ...draft, policy });
+    };
 
     const replace = (policy: PolicyConfig) =>
         setDraft({
@@ -190,7 +204,11 @@ export const PolicyEditor = ({ configured }: { configured: string[] }) => {
                 )}
             </div>
 
-            <div key={draft.generation} className="space-y-8">
+            <fieldset
+                key={draft.generation}
+                disabled={save.isPending}
+                className="min-w-0 space-y-8 disabled:opacity-60"
+            >
                 <ModePart policy={draft.policy} change={change} />
                 <RulesPart policy={draft.policy} change={change} />
                 <SourcesPart
@@ -199,7 +217,7 @@ export const PolicyEditor = ({ configured }: { configured: string[] }) => {
                     configured={configured}
                 />
                 <ToolsPart policy={draft.policy} change={change} />
-            </div>
+            </fieldset>
 
             <Revisions state={data} onLoad={replace} />
 
@@ -231,6 +249,7 @@ export const PolicyEditor = ({ configured }: { configured: string[] }) => {
                         <Button
                             size="sm"
                             variant="ghost"
+                            disabled={save.isPending}
                             onClick={() => replace(data.policy)}
                         >
                             Discard

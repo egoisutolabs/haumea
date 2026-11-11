@@ -51,6 +51,8 @@ export interface FakeTool {
 
 export interface AgentHarnessOptions {
     readonly policy: PolicyConfig;
+    /** In place of `policy`, for a test that saves a new revision while the agent works. */
+    readonly currentPolicy?: Effect.Effect<PolicyConfig>;
     readonly tools: ReadonlyArray<FakeTool>;
     readonly code?: CodeSettings;
     readonly delegate?: DelegateSettings;
@@ -140,7 +142,8 @@ export const agentHarness = (
             }),
             Layer.succeed(Toolbox, { tools }),
             Layer.succeed(PolicySource, {
-                current: Effect.succeed(options.policy),
+                current:
+                    options.currentPolicy ?? Effect.succeed(options.policy),
             }),
             Layer.mergeAll(recordingOutbox(sent), sourceFacts()),
             Approvals.layer.pipe(

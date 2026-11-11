@@ -6,6 +6,25 @@ import { issueAddress } from "./address.ts";
 import { type Delivery, PullRequestEvent } from "./events.ts";
 import { accepted, type GithubSettings } from "./settings.ts";
 
+/** The Thread of a pull request that a person opened again, so its earlier close no longer holds. */
+export const pullReopened = (
+    delivery: Delivery,
+    instance: SourceInstance<GithubSettings>
+): Option.Option<string> =>
+    delivery.event !== "pull_request"
+        ? Option.none()
+        : Schema.decodeUnknownOption(PullRequestEvent)(delivery.body).pipe(
+              Option.filter(
+                  (event) =>
+                      event.action === "reopened" &&
+                      accepted(instance.settings, event.repository.full_name)
+              ),
+              Option.map(
+                  (event) =>
+                      `${instance.id}:${issueAddress(event.repository.full_name, event.pull_request.number)}`
+              )
+          );
+
 /** A pull request that closed: its Thread, how it ended, and when (dsh `threadClosed`). */
 export const pullClosed = (
     delivery: Delivery,

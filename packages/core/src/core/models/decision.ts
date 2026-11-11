@@ -28,6 +28,24 @@ export const Decision = Schema.Struct({
     /** Set when an inferred candidate would have been accepted in `auto` mode. */
     wouldAccept: Schema.optionalKey(Schema.Boolean),
     at: Schema.String,
+    /**
+     * The judgments that this one replaced, oldest first: a message that is assessed again keeps what was decided
+     * before (dsh records each evaluation). At most `EARLIER_KEPT`.
+     */
+    earlier: Schema.optionalKey(
+        Schema.Array(
+            Schema.Struct({
+                kind: DecisionKind,
+                reason: Schema.String,
+                policyVersion: Schema.String,
+                ticketId: Schema.optionalKey(Schema.String),
+                at: Schema.String,
+            })
+        )
+    ),
 });
+
+/** How many earlier judgments a Decision keeps. */
+export const EARLIER_KEPT = 20;
 
 export type Decision = typeof Decision.Type;

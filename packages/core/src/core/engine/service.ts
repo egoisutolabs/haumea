@@ -67,6 +67,17 @@ export interface EngineService {
         assignmentId: string,
         inputIds: ReadonlyArray<string>
     ) => Effect.Effect<void>;
+    /**
+     * Run `work` only while `assignmentId` is the Ticket's live Assignment, with the check and the work in one
+     * transaction; else answer `stale` and change nothing. A host tool of the agent writes through this, so a run
+     * that a stop or a new Assignment replaced cannot write after the stop committed (invariant 4).
+     */
+    readonly asAssignment: <A>(
+        ticketId: string,
+        assignmentId: string,
+        stale: A,
+        work: Effect.Effect<A>
+    ) => Effect.Effect<A>;
     /** External calls a crash or a stop cut before their outcome: they stay on the Ticket for a person. */
     readonly recordUncertain: (
         ticketId: string,
@@ -119,6 +130,8 @@ export interface EngineService {
         threadKey: string,
         own: boolean
     ) => Effect.Effect<boolean>;
+    /** A Source says a closed Thread is open again: the Thread forgets its close, so no later Ticket takes it. */
+    readonly threadReopened: (threadKey: string) => Effect.Effect<void>;
     /** A Source says a Thread closed (merged or closed) at `at`; a Ticket done with its Threads ends (dsh `threadClosed`). */
     readonly threadClosed: (
         threadKey: string,

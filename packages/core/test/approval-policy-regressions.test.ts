@@ -190,8 +190,19 @@ describe("safety regressions of Approvals and the Policy", () => {
                     Effect.provide(
                         Layer.merge(
                             channels,
+                            // Alice is on the list here: the Ticket she asked for holds, so the guard asks.
                             Layer.succeed(PolicySource, {
-                                current: Effect.succeed(policy),
+                                current: Effect.succeed({
+                                    ...policy,
+                                    sources: {
+                                        ...policy.sources,
+                                        teams: {
+                                            allowed: [{ id: "alice" }],
+                                            bots: [],
+                                            admission: {},
+                                        },
+                                    },
+                                }),
                             })
                         )
                     ),

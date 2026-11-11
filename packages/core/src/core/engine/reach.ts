@@ -3,7 +3,8 @@
 import { Effect } from "effect";
 import { confirmationOf, waitConfirmed } from "../lifecycle/waiting.ts";
 import * as Membership from "../membership.ts";
-import { isOpen, type Ticket } from "../models/ticket.ts";
+import { waitsForPerson } from "../lifecycle/restart.ts";
+import { currentAssignment, isOpen, type Ticket } from "../models/ticket.ts";
 import type { Trigger } from "../models/trigger.ts";
 import type { PolicyConfig } from "../policy/config.ts";
 import { reachOf } from "../policy/gate.ts";
@@ -94,10 +95,20 @@ export const reachPart = (part: EnginePart, tickets: Tickets) => {
                 }
 
                 const context = contextOnly || reach === "context";
+                const assignment = currentAssignment(ticket);
+
+                // A Ticket that asked a person, or failed, waits for a person: an event, a bot or a context
+                // message does not start its agent again (dsh). It is kept, and goes with the person's answer.
+                const hold =
+                    (context || !trigger.actor.human) &&
+                    assignment !== undefined &&
+                    waitsForPerson(ticket, assignment);
 
                 yield* tickets.addInput(
                     ticket,
-                    triggerInput(trigger, at, context)
+                    triggerInput(trigger, at, context),
+                    true,
+                    hold
                 );
 
                 if (!context) owners.push(ticket.id);

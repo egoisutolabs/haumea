@@ -9,9 +9,10 @@
         "noUncheckedIndexedAccess": true,
         "verbatimModuleSyntax": true,
         "noEmit": true,
+        "allowImportingTsExtensions": true,
         "skipLibCheck": true,
         "types": ["vite/client", "node"],
         "paths": { "@/*": ["./src/*"] }
     },
-    "include": ["src", "vite.config.ts"]
+    "include": ["src", "test", "vite.config.ts", "vitest.config.ts"]
 }

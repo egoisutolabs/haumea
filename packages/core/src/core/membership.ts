@@ -106,17 +106,46 @@ export const follow = (
           };
 
 /**
- * The Ticket drops a Thread that it joined or followed. It cannot drop the Thread it opened on (its first).
- * Answers `undefined` when the Ticket is not on the Thread, or the Thread is its first.
+ * The Ticket's agent drops a Thread that it joined or followed. It cannot drop the Thread it opened on (its
+ * first), or one that its Source bound to it, such as its pull request (dsh): the Source's follow would stay
+ * without the membership. Answers `undefined` when the Ticket is not on the Thread, or may not drop it.
  */
 export const leave = (ticket: Ticket, thread: Thread): Membership | undefined =>
-    !ticket.threads.includes(thread.key) || ticket.threads[0] === thread.key
+    ticket.threads[0] === thread.key ||
+    (ticket.follows ?? []).some((follow) => follow.thread === thread.key)
+        ? undefined
+        : unsubscribed(ticket, thread);
+
+/** The Ticket without its follow of a Thread, when it has one. */
+const withoutFollow = (ticket: Ticket, key: string): Ticket =>
+    ticket.follows === undefined
+        ? ticket
+        : {
+              ...ticket,
+              follows: ticket.follows.filter((follow) => follow.thread !== key),
+          };
+
+/**
+ * A person takes the Ticket off a Thread, whichever it is, also the one it opened on (dsh `unsubscribe`): its
+ * messages reach the Ticket no more, and a follow of the Thread ends with it. Answers `undefined` when the Ticket
+ * is not on the Thread.
+ */
+export const unsubscribed = (
+    ticket: Ticket,
+    thread: Thread
+): Membership | undefined =>
+    !ticket.threads.includes(thread.key)
         ? undefined
         : {
-              ticket: {
-                  ...ticket,
-                  threads: ticket.threads.filter((key) => key !== thread.key),
-              },
+              ticket: withoutFollow(
+                  {
+                      ...ticket,
+                      threads: ticket.threads.filter(
+                          (key) => key !== thread.key
+                      ),
+                  },
+                  thread.key
+              ),
               thread: withMember(thread, ticket.id, undefined),
           };
 

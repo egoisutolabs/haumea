@@ -19,6 +19,7 @@ export const IntakeLive = Layer.effect(
                         yield* Queue.offer(admitted, trigger);
                 }),
             threadClosed: engine.threadClosed,
+            threadReopened: engine.threadReopened,
         };
     })
 );
