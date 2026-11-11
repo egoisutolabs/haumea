@@ -4,13 +4,18 @@ import type { EngineService } from "./service.ts";
 /** What a Source, or a schedule, may ask of the Engine. */
 export type EngineForSources = Pick<
     EngineService,
-    "admit" | "receive" | "skip" | "bindThread" | "threadClosed"
+    | "admit"
+    | "receive"
+    | "skip"
+    | "bindThread"
+    | "threadClosed"
+    | "threadReopened"
 >;
 
 /** What the runtime drives: recovery, the passes and the Eval pump. */
 export type EngineForRuntime = Pick<
     EngineService,
-    "restartTickets" | "resumeEvals" | "repair" | "drain"
+    "restartTickets" | "resumeEvals" | "repair" | "drain" | "policyChanged"
 >;
 
 /** What the Executor's effects, polls and the agent's host tools may ask (dsh `EngineForExecutor`). */
@@ -20,6 +25,7 @@ export type EngineForExecutor = Pick<
     | "assignmentStarted"
     | "inputsDelivered"
     | "recordUncertain"
+    | "asAssignment"
     | "handback"
     | "follow"
     | "unrelated"

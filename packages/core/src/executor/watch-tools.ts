@@ -3,7 +3,7 @@
 import { Effect, Schema } from "effect";
 import { errorOutput, textOutput, type AgentTool } from "../agent/tool.ts";
 import { Condition } from "../core/models/watch.ts";
-import type { PolicySource } from "../core/ports.ts";
+import type { Channels, PolicySource } from "../core/ports.ts";
 import {
     MAX_MINUTES,
     MAX_WATCHES,
@@ -46,7 +46,7 @@ export const watchTools = (
     tools: ReadonlyMap<string, AgentTool>,
     /** Gives the Policy to the tier check. */
     withPolicy: <A>(
-        effect: Effect.Effect<A, never, PolicySource>
+        effect: Effect.Effect<A, never, PolicySource | Channels>
     ) => Effect.Effect<A>
 ): ReadonlyArray<AgentTool> => [
     hostTool({

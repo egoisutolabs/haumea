@@ -85,7 +85,26 @@ export const decodeVerdict = (params: Schema.Json | undefined) =>
         Effect.mapError(
             (error) => new AssessorError({ message: String(error) })
         ),
-        Effect.map(toAssessment)
+        Effect.map(toAssessment),
+        Effect.filterOrFail(
+            complete,
+            () =>
+                new AssessorError({
+                    message:
+                        "An accept needs a title, a scope and a reason, each with text. Send the assessment again with all three.",
+                })
+        )
+    );
+
+/**
+ * Whether an assessment says what it must (dsh validates the same): an accept opens work, so it names the work
+ * (`title`), what the work includes (`scope`) and why (`reason`). A model that leaves one out is asked again; the
+ * host does not open a Ticket with an empty title or an empty scope.
+ */
+const complete = (assessment: Assessment): boolean =>
+    !Assessment.$is("Accept")(assessment) ||
+    [assessment.title, assessment.scope, assessment.reason].every(
+        (text) => text.trim() !== ""
     );
 
 /** The Assessment of a decoded verdict. */

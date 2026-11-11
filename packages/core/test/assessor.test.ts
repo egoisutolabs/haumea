@@ -8,6 +8,7 @@ import type { Trigger } from "../src/core/models/trigger.ts";
 import { Assessor, type Candidate } from "../src/core/ports.ts";
 import { Llm } from "../src/llm.ts";
 import { Toolbox } from "../src/tools/mcp.ts";
+import { decodeVerdict } from "../src/assessor/verdict.ts";
 
 const trigger: Trigger = {
     id: "teams:1",
@@ -154,6 +155,7 @@ describe("model assessor", () => {
                     title: "Errors",
                     scope: "Triage",
                     rules: '["alert-triage"]',
+                    reason: "The alert matches the rule.",
                 },
                 providerExecuted: false,
             };
@@ -164,6 +166,37 @@ describe("model assessor", () => {
                 '"rules":["alert-triage"]'
             );
         })
+    );
+
+    it.effect(
+        "does not take an accept that names no work: no title, no scope or no reason",
+        () =>
+            Effect.gen(function* () {
+                const whole = {
+                    decision: "accept",
+                    title: "Errors",
+                    scope: "Triage",
+                    reason: "asked",
+                };
+
+                expect((yield* Effect.result(decodeVerdict(whole)))._tag).toBe(
+                    "Success"
+                );
+
+                for (const blank of ["title", "scope", "reason"])
+                    expect(
+                        (yield* Effect.result(
+                            decodeVerdict({ ...whole, [blank]: " " })
+                        ))._tag
+                    ).toBe("Failure");
+
+                // Any other decision needs none of the three.
+                expect(
+                    (yield* Effect.result(
+                        decodeVerdict({ decision: "ignore" })
+                    ))._tag
+                ).toBe("Success");
+            })
     );
 
     it.effect("tells the model which systems are connected", () =>

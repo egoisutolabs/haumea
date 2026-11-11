@@ -23,6 +23,21 @@ export const broken = (error: McpClientError.McpClientError): boolean =>
     Predicate.isTagged(error.reason, "TransportError") ||
     Predicate.isTagged(error.reason, "ClosedError");
 
+/**
+ * Whether the server may have done the work of a failed call: the request left haumea, and no answer of the tool
+ * came. A broken connection is one case; a call that ran out of time is another, as the server can still end it;
+ * and so is an HTTP status of 500 or more, which a gateway gives when the server behind it did not answer in time.
+ */
+export const maybeDone = (error: McpClientError.McpClientError): boolean => {
+    const { reason } = error;
+
+    return (
+        broken(error) ||
+        Predicate.isTagged(reason, "TimeoutError") ||
+        (Predicate.isTagged(reason, "HttpError") && reason.status >= 500)
+    );
+};
+
 const JsonObject = Schema.Record(Schema.String, Schema.Json);
 
 /** The model-facing text of an MCP result: text blocks as they are, other blocks as JSON. */
@@ -68,14 +83,14 @@ export const toAgentTool = (
                 Effect.catchTag("NotConnected", (error) =>
                     Effect.succeed(errorOutput(error.message))
                 ),
-                // The connection broke during the call: the server may have done the work before its answer was
-                // lost. The model reads that, and the host records a write for a person to check.
+                // The answer was lost, or did not come in time: the server may have done the work. The model reads
+                // that, and the host records a write for a person to check.
                 Effect.catch((error) =>
                     Effect.succeed(
-                        broken(error)
+                        maybeDone(error)
                             ? {
                                   ...errorOutput(
-                                      `The connection to the tool server ${server} broke during this call (${error.message}). Its effect is unknown: check before you call it again.`
+                                      `The tool server ${server} gave no answer to this call (${error.message}). Its effect is unknown: check before you call it again.`
                                   ),
                                   unknownOutcome: true,
                               }

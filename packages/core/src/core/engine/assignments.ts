@@ -2,6 +2,7 @@
 // facts lead to, each in its own module: Reports (`reports.ts`), the restart rule (`restart.ts`) and the self-repair
 // pass (`repair.ts`).
 import { Effect } from "effect";
+import { current, isLive } from "../lifecycle/assignment.ts";
 import * as Execution from "../lifecycle/execution.ts";
 import { next } from "../lifecycle/step.ts";
 import type { EnginePart } from "./part.ts";
@@ -49,6 +50,25 @@ export const assignmentsPart = (
                         yield* now
                     )
                 );
+            })
+        );
+
+    /** `work` for the Ticket's live Assignment only, the check and the work in one transaction (invariant 4). */
+    const asAssignment = <A>(
+        ticketId: string,
+        assignmentId: string,
+        stale: A,
+        work: Effect.Effect<A>
+    ) =>
+        command(() =>
+            Effect.gen(function* () {
+                const found = current(
+                    yield* store.ticket(ticketId),
+                    assignmentId,
+                    "live"
+                );
+
+                return isLive(found) ? yield* work : stale;
             })
         );
 
@@ -128,6 +148,7 @@ export const assignmentsPart = (
         assignmentStarted,
         inputsDelivered,
         recordUncertain,
+        asAssignment,
         restartAll: restartPart(part).restartAll,
         repair: repairPart(part, reports).repair,
     };

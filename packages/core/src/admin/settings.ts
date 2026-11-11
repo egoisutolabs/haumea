@@ -39,7 +39,7 @@ export const settingsRoutes = (port: number) =>
             const config = yield* HaumeaConfig;
             const policies = yield* PolicySource;
             const sources = (yield* Sources).instances;
-            const tools = (yield* Toolbox).tools;
+            const toolbox = yield* Toolbox;
             const scripts = (yield* StoredScripts).all;
             const route = routesOn(port);
             const agents = agentsOf(config);
@@ -47,6 +47,8 @@ export const settingsRoutes = (port: number) =>
 
             const settings = Effect.gen(function* () {
                 const policy = yield* policies.current;
+                // Read at each request: a tool server that connects late adds its tools then.
+                const { tools } = toolbox;
 
                 return {
                     file: configPath(process.env, process.cwd()),

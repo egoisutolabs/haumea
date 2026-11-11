@@ -169,7 +169,7 @@ Every Channel message goes through the outbox (`packages/core/src/core/outbox.ts
 
 5. A message that its Source refuses (Teams: HTTP 4xx other than 408 and 429) parks at once. It no longer holds back later messages of its Ticket, and it is tried again at the next start.
 
-Every other effect has a limit too: after 30 failed attempts (`MAX_EFFECT_ATTEMPTS`) an effect parks, as a refused one does. A parked effect is on the dashboard, runs again when a person asks or at the next start, and no longer holds back the later effects of an ordered kind. A part of a cut message waits for the part before it, also when the message is of no Ticket.
+A message for a Source that is turned off waits without counting a failed attempt, and goes out when the Source is back. Every other effect has a limit too: after 30 failed attempts (`MAX_EFFECT_ATTEMPTS`) an effect parks, as a refused one does. A parked effect is on the dashboard, runs again when a person asks or at the next start, and no longer holds back the later effects of an ordered kind. A part of a cut message waits for the part before it, also when the message is of no Ticket.
 
 Delivery is at least once, and this is the declared policy for messages: a crash after a Source accepted a message, and before the receipt recorded it, sends the message again.
 The message ids of the Engine and the guard are stable, such as `<ticket id>:report3:0`, so a second send of the same message has no effect.

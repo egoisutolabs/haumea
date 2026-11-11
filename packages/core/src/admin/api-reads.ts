@@ -53,7 +53,11 @@ export const adminReads = Effect.gen(function* () {
             // Does anything need a person now?
             needsPerson: open.filter((row) => row.waiting.on === "person"),
             approvals: yield* approvals.pending,
-            uncertain: open.filter((row) => row.uncertain > 0),
+            // An ended Ticket keeps its unchecked calls: a stop that cut a write is such a case.
+            uncertain: [
+                ...open,
+                ...(yield* rowsOf(store.endedUnchecked)),
+            ].filter((row) => row.uncertain > 0),
             stuckMessages: yield* receipts.stuck,
             effects: effectSummary(yield* effects.listed, now),
             counts: {

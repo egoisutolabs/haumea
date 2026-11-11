@@ -15,6 +15,12 @@ export const SourceEntry = Schema.Struct({
 
 export type SourceEntry = typeof SourceEntry.Type;
 
+/** The bounds of one assessment's time, in seconds (dsh's): shorter gives no model the time, longer holds a batch. */
+export const EVAL_TIMEOUT_SECONDS = { min: 30, max: 600 };
+
+/** The most agent runs at one time (dsh's bound). */
+export const MAX_WORKERS = 16;
+
 /** How candidates are assessed. The Engine checks every assessment against the Policy, whatever the choice. */
 export const AssessmentSettings = Schema.Struct({
     /** `orchestrator` remembers across conversations; `model` is one stateless call per candidate. */
@@ -26,7 +32,13 @@ export const AssessmentSettings = Schema.Struct({
     /** The prompt file of the assessment. */
     prompt: Schema.optionalKey(Schema.String),
     /** How long one assessment can take before its batch goes back to the queue. */
-    timeoutSeconds: Schema.optionalKey(Schema.Number),
+    timeoutSeconds: Schema.optionalKey(
+        Schema.Number.check(
+            Schema.isInt(),
+            Schema.isGreaterThanOrEqualTo(EVAL_TIMEOUT_SECONDS.min),
+            Schema.isLessThanOrEqualTo(EVAL_TIMEOUT_SECONDS.max)
+        )
+    ),
     /** For `model`: how many times to ask again when the answer has no valid assessment. */
     retries: Schema.optionalKey(Schema.Number),
     /** For `orchestrator`: the turn limit and the compaction limits. */
@@ -36,6 +48,15 @@ export const AssessmentSettings = Schema.Struct({
 });
 
 export type AssessmentSettings = typeof AssessmentSettings.Type;
+
+/**
+ * A limit of the agents: a whole number, 1 or more. A limit of 0 (no worker, no turn, no time) would let haumea
+ * accept work that can never run, so the config does not decode with one.
+ */
+const Count = Schema.Number.check(
+    Schema.isInt(),
+    Schema.isGreaterThanOrEqualTo(1)
+);
 
 /** The whole configuration. A key that the schema does not know is an error. */
 export const HaumeaConfigSchema = Schema.Struct({
@@ -83,30 +104,32 @@ export const HaumeaConfigSchema = Schema.Struct({
     assessment: Schema.optionalKey(AssessmentSettings),
     agents: Schema.optionalKey(
         Schema.Struct({
-            maxWorkers: Schema.optionalKey(Schema.Number),
-            maxTurns: Schema.optionalKey(Schema.Number),
+            maxWorkers: Schema.optionalKey(
+                Count.check(Schema.isLessThanOrEqualTo(MAX_WORKERS))
+            ),
+            maxTurns: Schema.optionalKey(Count),
             /** The most characters of one tool result that an agent's history keeps. */
-            maxResultChars: Schema.optionalKey(Schema.Number),
+            maxResultChars: Schema.optionalKey(Count),
             /** Compact an agent's history when a request would carry more tokens than this. */
-            compactAtTokens: Schema.optionalKey(Schema.Number),
+            compactAtTokens: Schema.optionalKey(Count),
             /** How many tokens of the newest messages a compaction keeps as they are. */
-            keepTokens: Schema.optionalKey(Schema.Number),
+            keepTokens: Schema.optionalKey(Count),
             prompt: Schema.optionalKey(Schema.String),
             /** The limits of `haumea_code` scripts (pi's code mode). */
             code: Schema.optionalKey(
                 Schema.Struct({
-                    timeoutSeconds: Schema.optionalKey(Schema.Number),
-                    maxTimeoutSeconds: Schema.optionalKey(Schema.Number),
-                    maxCalls: Schema.optionalKey(Schema.Number),
-                    maxOutputChars: Schema.optionalKey(Schema.Number),
+                    timeoutSeconds: Schema.optionalKey(Count),
+                    maxTimeoutSeconds: Schema.optionalKey(Count),
+                    maxCalls: Schema.optionalKey(Count),
+                    maxOutputChars: Schema.optionalKey(Count),
                 })
             ),
             /** The limits of a `haumea_delegate` helper. */
             delegate: Schema.optionalKey(
                 Schema.Struct({
-                    maxTurns: Schema.optionalKey(Schema.Number),
-                    timeoutSeconds: Schema.optionalKey(Schema.Number),
-                    maxOutputChars: Schema.optionalKey(Schema.Number),
+                    maxTurns: Schema.optionalKey(Count),
+                    timeoutSeconds: Schema.optionalKey(Count),
+                    maxOutputChars: Schema.optionalKey(Count),
                 })
             ),
         })

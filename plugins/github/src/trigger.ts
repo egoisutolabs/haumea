@@ -19,7 +19,8 @@ import { runTrigger } from "./workflow.ts";
  * Translate a webhook delivery into a Trigger of the instance. Answers `none` for haumea's own comments, for
  * repositories that are not in `repos`, and for events and actions that haumea does not read.
  *
- * - `issue_comment` created: a message on the issue or pull request's Thread.
+ * - `issue_comment` created or edited: a message on the issue or pull request's Thread.
+ * - `pull_request_review` submitted: the review's verdict and words, on the pull request's Thread.
  * - `issues` opened, or assigned to haumea (direct): the issue's first message.
  * - `pull_request` opened: the pull request's first message.
  * - `pull_request_review_comment` created: a message on the pull request's Thread, with the file and line.
@@ -36,6 +37,7 @@ export const toTrigger = (
     switch (delivery.event) {
         case "issue_comment":
         case "pull_request_review_comment":
+        case "pull_request_review":
             return commentTrigger(delivery, instance);
 
         case "issues":

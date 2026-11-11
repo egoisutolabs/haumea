@@ -16,6 +16,8 @@ export class Inbox extends Context.Service<
             outcome: "merged" | "closed",
             at: string
         ) => Effect.Effect<void>;
+        /** A Thread that closed is open again, such as a pull request that a person opened again. */
+        readonly threadReopened: (threadKey: string) => Effect.Effect<void>;
     }
 >()("haumea/Inbox") {}
 
@@ -36,10 +38,13 @@ export class Admitted extends Context.Service<Admitted, Queue.Queue<Trigger>>()(
 /** An Inbox that only collects what it is given, for tests of Sources. */
 export const collectingInbox = (
     into: Array<Trigger>,
-    closes: Array<ThreadClose> = []
+    closes: Array<ThreadClose> = [],
+    reopened: Array<string> = []
 ) =>
     Layer.succeed(Inbox, {
         admit: (trigger) => Effect.sync(() => void into.push(trigger)),
         threadClosed: (threadKey, outcome, at) =>
             Effect.sync(() => void closes.push({ threadKey, outcome, at })),
+        threadReopened: (threadKey) =>
+            Effect.sync(() => void reopened.push(threadKey)),
     });

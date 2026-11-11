@@ -42,7 +42,11 @@ export const evalVerdictsPart = (
                 ? yield* store.ticket(ticketId)
                 : undefined;
 
-            const refused = stopRefusal(trigger, target);
+            const refused = stopRefusal(
+                trigger,
+                eval_.primary.strength,
+                target
+            );
 
             if (refused !== undefined || target === undefined) {
                 yield* decide(trigger, thread, policy, {

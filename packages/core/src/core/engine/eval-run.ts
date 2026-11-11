@@ -39,9 +39,21 @@ export const evalRunPart = (part: EnginePart, verdicts: EvalVerdicts) => {
                 ticket === undefined ? [] : [ticket]
             );
 
-            const triggers = (yield* Effect.forEach(ids, (id) =>
+            const stored = (yield* Effect.forEach(ids, (id) =>
                 store.trigger(id)
             )).flatMap((trigger) => (trigger === undefined ? [] : [trigger]));
+
+            // A message that a Ticket owns was accepted already (dsh: the replay of an accepted member uses its
+            // acceptance). It is not assessed again, so a batch that is queued a second time opens no second
+            // Ticket; the fresh messages beside it keep their Eval.
+            const owned = yield* Effect.forEach(stored, (trigger) =>
+                Effect.map(
+                    store.disposition(trigger.id),
+                    (disposition) => (disposition?.owners.length ?? 0) > 0
+                )
+            );
+
+            const triggers = stored.filter((_, index) => owned[index] !== true);
 
             const admitted = yield* admit(policy, thread, onThread, triggers);
             const primary = primaryOf(admitted);
@@ -110,27 +122,34 @@ export const evalRunPart = (part: EnginePart, verdicts: EvalVerdicts) => {
                                 ? expire(full)
                                 : unavailable(full, String(error)),
                         onSuccess: (assessment) =>
-                            Effect.gen(function* () {
-                                // A Decision made under an old Policy does not count: the batch goes back.
-                                if (
-                                    policyVersion(yield* policies.current) !==
-                                    version
-                                ) {
-                                    yield* updateThread(key, (latest) =>
-                                        requeued(latest, false)
-                                    );
+                            // The Policy is read in the transaction that commits the judgement: a revision saved
+                            // after the model answered, and before this write, sends the batch back as well.
+                            command((after) =>
+                                Effect.gen(function* () {
+                                    // A Decision made under an old Policy does not count: the batch goes back.
+                                    if (
+                                        policyVersion(
+                                            yield* policies.current
+                                        ) !== version
+                                    ) {
+                                        yield* updateThread(key, (latest) =>
+                                            requeued(latest, false)
+                                        );
 
-                                    return "requeued" as const;
-                                }
+                                        return "requeued" as const;
+                                    }
 
-                                return yield* command((after) =>
-                                    carryOut(full, assessment, after).pipe(
+                                    return yield* carryOut(
+                                        full,
+                                        assessment,
+                                        after
+                                    ).pipe(
                                         Effect.tap(() =>
                                             updateThread(key, settled)
                                         )
-                                    )
-                                );
-                            }),
+                                    );
+                                })
+                            ),
                     })
                 );
         });

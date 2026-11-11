@@ -44,6 +44,26 @@ export const unfinished = (ticket: Ticket): boolean => {
     );
 };
 
+/**
+ * Whether another open Ticket owns the Thread already: a Thread that a Source binds, such as a pull request,
+ * belongs to at most one open Ticket (dsh), so two agents do not both take its close as the end of their work.
+ */
+export const ownedByOther = (
+    open: ReadonlyArray<Ticket>,
+    ticketId: string,
+    thread: string
+): boolean =>
+    open.some(
+        (other) =>
+            other.id !== ticketId &&
+            (other.follows ?? []).some(
+                (follow) =>
+                    follow.thread === thread &&
+                    follow.own &&
+                    follow.closed === undefined
+            )
+    );
+
 /** The Ticket follows `thread`, `own` when it opened it. A closed follow that is bound again is open again. */
 export const bind = (
     ticket: Ticket | undefined,

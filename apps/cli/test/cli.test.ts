@@ -15,6 +15,7 @@ import { readConfig } from "@haumea/core/app/config.ts";
 import { configPath, withSecrets } from "@haumea/core/app/home.ts";
 import type { Context } from "../src/cli/context.ts";
 import { command } from "../src/cli/main.ts";
+import { thisComputer } from "../src/cli/system.ts";
 import { PolicyConfig } from "@haumea/core/core/policy/config.ts";
 import { PolicyStore } from "@haumea/core/core/policy/store.ts";
 import { sqliteAt } from "@haumea/core/store/sqlite/live.ts";
@@ -84,6 +85,24 @@ describe("haumea init and secret", () => {
         expect(mode(join(at.directory, ".env"))).toBe(0o600);
         // A secret is stored, never said.
         expect(at.said()).not.toContain("k-1");
+    });
+
+    it("stores a secret with quotes, a backslash, a hash or a space so that haumea reads the same value", async () => {
+        const values = ['abc"def', "a\\b", "it's", "a#b", "x y", "$HOME"];
+
+        for (const value of values) {
+            const at = home(["http://127.0.0.1:9/v1", value]);
+
+            await at.run("init");
+            await at.run("secret", "set", "LITELLM_URL");
+            expect(await at.run("secret", "set", "LITELLM_API_KEY")).toBe(0);
+
+            const config = await Effect.runPromise(
+                readConfig(at.context.env, at.directory)
+            );
+
+            expect(config.models.apiKey).toBe(value);
+        }
     });
 
     it("does not write over a config that is there, and says which secrets are missing", async () => {
@@ -226,6 +245,82 @@ describe("haumea policy", () => {
 
         expect(await at.run("policy")).toBe(0);
         expect(at.said()).toContain("Policy revision 2");
+    });
+});
+
+describe("what the command shows, and what it refuses", () => {
+    it("lists the tool servers and the Sources with their routes", async () => {
+        const at = home();
+
+        await at.run("init");
+        expect(await at.run("mcp", "list")).toBe(0);
+        expect(at.said()).toContain("No tool server");
+
+        await at.run("mcp", "add", "demo", "--", "node", SERVER);
+        await at.run("mcp", "add", "jira", "https://jira.example/mcp");
+        await at.run("source", "add", "webhook", "builds");
+        expect(await at.run("mcp", "list")).toBe(0);
+        expect(at.said()).toMatch(/demo\s+node .*mcp-server\.mjs/);
+        expect(at.said()).toMatch(/jira\s+https:\/\/jira\.example\/mcp/);
+        expect(await at.run("source", "list")).toBe(0);
+        expect(at.said()).toMatch(/builds\s+webhook\s+.*\/sources\/builds/);
+    });
+
+    it("answers 1 with the usage for a part of a command it does not know", async () => {
+        const at = home();
+
+        await at.run("init");
+
+        for (const words of [
+            ["secret", "show"],
+            ["mcp", "rename"],
+            ["source", "rename"],
+            ["policy", "forget"],
+        ])
+            expect(await at.run(...words)).toBe(1);
+
+        expect(at.said()).toContain("Usage: haumea secret set NAME");
+    });
+
+    it("says its version, its paths and its help", async () => {
+        const at = home();
+
+        expect(await at.run("version")).toBe(0);
+        expect(await at.run("--version")).toBe(0);
+        expect(await at.run("paths")).toBe(0);
+        expect(at.said()).toContain(`config   ${at.file}`);
+        expect(at.said()).toContain(`secrets  ${join(at.directory, ".env")}`);
+        expect(await at.run("help")).toBe(0);
+        expect(at.said()).toContain("haumea service install");
+    });
+
+    it("refuses a secret that the secrets file cannot hold as it is, and stores nothing of it", async () => {
+        const at = home(["http://127.0.0.1:9/v1", "a'b\"c`d\ne"]);
+
+        await at.run("init");
+        await at.run("secret", "set", "LITELLM_URL");
+        expect(await at.run("secret", "set", "LITELLM_API_KEY")).toBe(1);
+        expect(at.said()).toContain("cannot be written to the secrets file");
+        expect(readFileSync(join(at.directory, ".env"), "utf8")).not.toContain(
+            "LITELLM_API_KEY"
+        );
+    });
+});
+
+describe("the computer a service is installed on", () => {
+    it("runs a program of the system, and answers its code and what it printed", async () => {
+        const computer = thisComputer();
+
+        expect(
+            await computer.run(process.execPath, ["-e", "console.log('up')"])
+        ).toEqual({ code: 0, text: "up\n" });
+        expect(
+            (await computer.run(process.execPath, ["-e", "process.exit(3)"]))
+                .code
+        ).toBe(3);
+        // A program that is not there is a failure, not a crash of the command.
+        expect((await computer.run("/no/such/program", [])).code).toBe(1);
+        expect(computer.command[1]).toMatch(/bin\/haumea\.mjs$/);
     });
 });
 

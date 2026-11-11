@@ -110,16 +110,26 @@ export const argsText = (args: Record<string, string> | undefined): string =>
         .map(([key, value]) => `${key}=${value}`)
         .join(", ");
 
-/** The argument patterns of a text, or none when the text has none. */
-export const argsOf = (text: string): Record<string, string> | undefined => {
-    const pairs = text
-        .split(",")
-        .map((part) => part.split("="))
-        .flatMap(([key = "", ...rest]) =>
-            key.trim() === "" || rest.length === 0
-                ? []
-                : [[key.trim(), rest.join("=").trim()] as const]
-        );
+/**
+ * The argument patterns of a text: none for an empty text, and `invalid` when a part of it is not `name=pattern`.
+ * A text with a mistake must not read as "any arguments": that would let a rule match more calls than the person
+ * meant.
+ */
+export const argsOf = (
+    text: string
+): Record<string, string> | undefined | "invalid" => {
+    if (text.trim() === "") return undefined;
 
-    return pairs.length === 0 ? undefined : Object.fromEntries(pairs);
+    const pairs = text.split(",").map((part) => {
+        const [key = "", ...rest] = part.split("=");
+        const value = rest.join("=").trim();
+
+        return key.trim() === "" || value === ""
+            ? undefined
+            : ([key.trim(), value] as const);
+    });
+
+    const good = pairs.filter((pair) => pair !== undefined);
+
+    return good.length === pairs.length ? Object.fromEntries(good) : "invalid";
 };

@@ -1,5 +1,5 @@
 // The orchestrator's mailbox: the texts that start a run or join one, and the notices that wait for a run's end.
-import { Effect, FiberMap, Queue, Ref } from "effect";
+import { Clock, Effect, FiberMap, Queue, Ref } from "effect";
 import type { Journal } from "../agent/journal.ts";
 import type { AgentState } from "../agent/loop.ts";
 import { ORCHESTRATOR, remember } from "./memory.ts";
@@ -17,15 +17,21 @@ export const mailbox = <E>(
         const inbox = yield* Queue.unbounded<string>();
         const runs = yield* FiberMap.make<string>();
         const status = yield* Ref.make({ running: false });
-        const held: Array<string> = [];
+        let noticed = 0;
 
-        const flushHeld = Effect.suspend(() =>
+        // The notices that came during a run wait in the Journal's inbox, not in memory: the effect that brought
+        // one is done once it is stored, and a crash before the run's end does not lose it. Each joins the history
+        // and leaves the inbox in one write.
+        const flushHeld = Effect.flatMap(journal.inbox(ORCHESTRATOR), (held) =>
             Effect.forEach(
-                held.splice(0),
-                (text) => remember(journal, state, text),
+                held,
+                (input) => remember(journal, state, input.text, [input.id]),
                 { discard: true }
             )
         );
+
+        // Notices that a crash left in the inbox join the history now.
+        yield* flushHeld;
 
         const drive = Effect.gen(function* () {
             yield* Ref.set(status, { running: true });
@@ -75,7 +81,14 @@ export const mailbox = <E>(
         const notice = (text: string) =>
             Effect.gen(function* () {
                 if ((yield* Ref.get(status)).running) {
-                    held.push(text);
+                    noticed += 1;
+
+                    yield* journal.enqueue(ORCHESTRATOR, {
+                        id: `notice:${yield* Clock.currentTimeMillis}:${noticed}`,
+                        text,
+                        from: "haumea",
+                        human: false,
+                    });
 
                     return;
                 }

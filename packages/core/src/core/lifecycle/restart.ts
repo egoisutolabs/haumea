@@ -55,11 +55,15 @@ export const waitsForPerson = (
 
     if (report.state !== "blocked" && report.state !== "failed") return false;
 
-    // A message that came since the Report releases the wait (dsh: a person's message after the report).
+    // A message that came since the Report releases the wait (dsh: a person's message after the report). A held
+    // Input is a machine's: it releases nothing.
+    const held = new Set(ticket.held ?? []);
+
     const since = (ticket.inputs ?? []).some(
         (input) =>
             input.kind === "trigger" &&
             input.context !== true &&
+            !held.has(input.id) &&
             input.at > report.at
     );
 

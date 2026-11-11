@@ -69,7 +69,9 @@ export interface Admitted {
 
 /**
  * The primary Trigger of a batch: the one that gives the Eval its strength. An explicit request
- * wins over an inferred candidate, and the latest Trigger wins between equals.
+ * wins over an inferred candidate. Between equals the newest wins, by the time of the event (dsh), not by the
+ * order they came in: a Source can deliver an older message after a newer one. Of two with one time, the later
+ * in the batch wins.
  */
 export const primaryOf = (
     admitted: ReadonlyArray<Admitted>
@@ -77,5 +79,12 @@ export const primaryOf = (
     const explicit = admitted.filter((entry) => entry.strength === "explicit");
     const pool = explicit.length > 0 ? explicit : admitted;
 
-    return pool[pool.length - 1];
+    return pool.reduce<Admitted | undefined>(
+        (newest, entry) =>
+            newest === undefined ||
+            Date.parse(entry.trigger.at) >= Date.parse(newest.trigger.at)
+                ? entry
+                : newest,
+        undefined
+    );
 };

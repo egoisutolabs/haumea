@@ -1,6 +1,6 @@
 // The outbox: each Channel message is a receipt plus a `reply` effect, stored in the caller's transaction.
 // A port of dsh-superagent's `app/outbox.ts`. Haumea gives up a message after `MAX_ATTEMPTS`; dsh never does.
-import { Effect, Layer } from "effect";
+import { Clock, Effect, Layer } from "effect";
 import { EffectQueue } from "./effects.ts";
 import { handlers } from "./handlers.ts";
 import { messageParts, partId } from "./message-parts.ts";
@@ -49,9 +49,17 @@ export const OutboxLive = Layer.effect(
         };
 
         return {
-            send: (message: OutboundMessage) =>
+            send: (given: OutboundMessage) =>
                 store.transact(
                     Effect.gen(function* () {
+                        // The time of the first store stays with the message, however late it goes out.
+                        const message: OutboundMessage = {
+                            ...given,
+                            storedAt: new Date(
+                                yield* Clock.currentTimeMillis
+                            ).toISOString(),
+                        };
+
                         const [first = message.text, ...more] =
                             partsOf(message);
 

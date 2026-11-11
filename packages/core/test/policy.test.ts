@@ -468,7 +468,7 @@ describe("rule filters (when)", () => {
         );
     });
 
-    it("leaves the matching to the model while an enabled rule has no when, or there is none; never filters a person", () => {
+    it("keeps a rule whose when does not hold out, also beside a rule without a when; never filters a person", () => {
         const open: PolicyConfig = {
             ...filtering,
             rules: [
@@ -480,7 +480,10 @@ describe("rule filters (when)", () => {
         expect(gate(open, event("recovered"), false)).toMatchObject({
             strength: "inferred",
         });
-        expect("rules" in gate(open, event("recovered"), false)).toBe(false);
+        // The event matches no `when` of the filtered rules: only the rule without one is left for the model.
+        expect(gate(open, event("recovered"), false)).toMatchObject({
+            rules: ["any"],
+        });
         // No enabled rule at all: the model still sees the event (it may attach it).
         expect(
             gate({ ...filtering, rules: [] }, event("recovered"), false)

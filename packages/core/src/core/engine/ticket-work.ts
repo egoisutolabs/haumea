@@ -22,9 +22,14 @@ export const ticketWorkPart = (
      * Add an Input to a Ticket one time, and queue its delivery to the current Assignment (dsh `addInput`). A
      * pending Assignment gets it at its launch. `notify: false` is for a caller that queues the launch itself.
      */
-    const addInput = (ticket: Ticket, input: TicketInput, notify = true) =>
+    const addInput = (
+        ticket: Ticket,
+        input: TicketInput,
+        notify = true,
+        hold = false
+    ) =>
         Effect.map(
-            apply(Execution.addInput(ticket, input, notify)),
+            apply(Execution.addInput(ticket, input, notify, hold)),
             (saved) => saved ?? ticket
         );
 

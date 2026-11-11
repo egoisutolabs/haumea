@@ -116,6 +116,7 @@ export const specOf = (deps: {
                               session,
                               hooks: hooksFor(session),
                               lessons: deps.lessons,
+                              owned: calls.owned,
                           })
                         : []),
                 ],

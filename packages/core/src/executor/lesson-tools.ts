@@ -20,7 +20,13 @@ import {
 import type { Ticket } from "../core/models/ticket.ts";
 import type { PolicyConfig } from "../core/policy/config.ts";
 import { toolRule } from "../core/policy/tools.ts";
-import { FORGET_TOOL, REMEMBER_TOOL, type HostSession } from "./host-tool.ts";
+import type { EngineCalls } from "./engine-calls.ts";
+import {
+    FORGET_TOOL,
+    NOT_OWNER,
+    REMEMBER_TOOL,
+    type HostSession,
+} from "./host-tool.ts";
 
 const RememberArgs = Schema.Struct({ text: Schema.String });
 
@@ -55,6 +61,7 @@ export const lessonTools = (deps: {
     readonly session: HostSession;
     readonly hooks: LoopHooks;
     readonly lessons: Lessons["Service"];
+    readonly owned: EngineCalls["Service"]["owned"];
 }): ReadonlyArray<AgentTool> => {
     const { session, hooks, lessons } = deps;
     const { ticket } = session;
@@ -80,8 +87,14 @@ export const lessonTools = (deps: {
 
             const verdict = yield* hooks.beforeToolCall(asCall, asTool);
 
+            // The change is made only while this run still owns the Ticket, in one transaction with that check.
             return verdict.allowed
-                ? yield* change
+                ? yield* deps.owned(
+                      ticket.id,
+                      deps.session.assignmentId,
+                      errorOutput(`Not done: ${NOT_OWNER}`),
+                      change
+                  )
                 : errorOutput(`Not done: ${verdict.reason}`);
         });
 

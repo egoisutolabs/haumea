@@ -1,5 +1,5 @@
 // The sender of a GitHub instance: a reply goes out as an issue or pull request comment.
-import { Clock, Duration, Effect, Schema } from "effect";
+import { Clock, Data, Duration, Effect, Schema } from "effect";
 import {
     HttpClient,
     HttpClientError,
@@ -11,7 +11,7 @@ import type { Sender, SourceInstance } from "@haumea/core/plugin";
 import { parseAddress, type IssueTarget } from "./address.ts";
 import { accessTokenOf, API_HEADERS } from "./auth.ts";
 import { refused } from "./refusal.ts";
-import type { GithubSettings } from "./settings.ts";
+import { isOwn, type GithubSettings } from "./settings.ts";
 
 export { refused } from "./refusal.ts";
 
@@ -25,8 +25,14 @@ export const COMMENT_CHARS = 60_000;
 export const marker = (messageId: string): string =>
     `<!-- haumea:${messageId} -->`;
 
-/** How far back the sender looks for a comment it posted already. */
+/**
+ * How far back the sender looks for a comment it posted already, for a message that does not say when it was
+ * stored. A stored message is looked for from its own time (less `MARKER_SLACK`), however long ago that is.
+ */
 export const MARKER_WINDOW = Duration.hours(6);
+
+/** The room for a difference between haumea's clock and GitHub's. */
+export const MARKER_SLACK = Duration.minutes(5);
 
 /** How many comments GitHub gives in one page, and the most pages the sender reads of one conversation. */
 const PAGE = 100;
@@ -34,8 +40,18 @@ const PAGE = 100;
 export const MARKER_PAGES = 10;
 
 const Comments = Schema.Array(
-    Schema.Struct({ body: Schema.optionalKey(Schema.NullOr(Schema.String)) })
+    Schema.Struct({
+        body: Schema.optionalKey(Schema.NullOr(Schema.String)),
+        user: Schema.optionalKey(
+            Schema.NullOr(Schema.Struct({ login: Schema.String }))
+        ),
+    })
 );
+
+/** The look-back read every page it may, and each was full: whether the comment is there is not known. */
+class ScanIncomplete extends Data.TaggedError("ScanIncomplete")<{
+    readonly message: string;
+}> {}
 
 /** The sender of one instance: issue and pull request comments, with a token of the configured auth. */
 export const channel = (instance: SourceInstance<GithubSettings>) =>
@@ -53,13 +69,23 @@ export const channel = (instance: SourceInstance<GithubSettings>) =>
 
         const accessToken = yield* accessTokenOf(settings.auth, api, http);
 
-        // The comments of the last hours are enough: the outbox gives a message up long before that.
-        const posted = (target: IssueTarget, token: string, id: string) =>
+        // Whether haumea's own comment with this message's marker is on the conversation. The marker in another
+        // account's comment proves nothing: anyone can write it.
+        const posted = (
+            target: IssueTarget,
+            token: string,
+            message: OutboundMessage
+        ) =>
             Effect.gen(function* () {
-                const since = new Date(
-                    (yield* Clock.currentTimeMillis) -
-                        Duration.toMillis(MARKER_WINDOW)
-                ).toISOString();
+                const { id } = message;
+                const stored = Date.parse(message.storedAt ?? "");
+
+                const from = Number.isNaN(stored)
+                    ? (yield* Clock.currentTimeMillis) -
+                      Duration.toMillis(MARKER_WINDOW)
+                    : stored - Duration.toMillis(MARKER_SLACK);
+
+                const since = new Date(from).toISOString();
 
                 // A busy conversation has more than one page of comments in the window: read on until a page is
                 // not full. GitHub gives the oldest first, so the comment of this message is on a late page.
@@ -84,8 +110,10 @@ export const channel = (instance: SourceInstance<GithubSettings>) =>
                         );
 
                     if (
-                        comments.some((comment) =>
-                            (comment.body ?? "").includes(marker(id))
+                        comments.some(
+                            (comment) =>
+                                isOwn(settings, comment.user?.login ?? "") &&
+                                (comment.body ?? "").includes(marker(id))
                         )
                     )
                         return true;
@@ -93,7 +121,10 @@ export const channel = (instance: SourceInstance<GithubSettings>) =>
                     if (comments.length < PAGE) return false;
                 }
 
-                return false;
+                // Not "it is not there": a second comment is worse than a late one, so the outbox tries later.
+                return yield* new ScanIncomplete({
+                    message: `more than ${MARKER_PAGES * PAGE} comments since ${since}: cannot tell whether this message went out`,
+                });
             });
 
         const send = (message: OutboundMessage) =>
@@ -112,7 +143,7 @@ export const channel = (instance: SourceInstance<GithubSettings>) =>
 
                 // A crash after the post and before the outbox's mark sends the message again: the comment that
                 // carries this message's marker is the proof that it went out.
-                if (yield* posted(target, token, message.id)) return;
+                if (yield* posted(target, token, message)) return;
 
                 yield* http.execute(
                     HttpClientRequest.post(
@@ -135,10 +166,7 @@ export const channel = (instance: SourceInstance<GithubSettings>) =>
                               rejected:
                                   error instanceof
                                   HttpClientError.HttpClientError
-                                      ? refused(
-                                            error.response?.status,
-                                            error.response?.headers
-                                        )
+                                      ? refused(error.response?.status)
                                       : false,
                           })
                 )

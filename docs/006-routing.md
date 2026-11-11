@@ -20,9 +20,14 @@ The Engine runs at most one Eval on a Thread at a time. `packages/core/src/core/
 In each batch:
 
 - The gate checks each Trigger. A refused Trigger gets its own `ignore` Decision.
-- The primary Trigger gives the Eval its strength. The latest explicit Trigger wins. If no Trigger is explicit, the latest inferred one wins.
+- A Trigger that a Ticket owns was accepted already: it is not assessed again, so a batch that is queued a second time opens no second Ticket. The fresh Triggers beside it keep their Eval.
+- The primary Trigger gives the Eval its strength. The newest explicit Trigger wins, by the time of the event, not by the order of arrival. If no Trigger is explicit, the newest inferred one wins.
 - The assessor gets the primary Trigger and the full batch. The Decision records all Trigger ids of the batch.
-- An accepted Ticket starts with all messages of the batch.
+- An accepted Ticket starts with all messages of the batch. It takes part in every Thread of those messages, and answers in each of their conversations.
+- An accept needs a title, a scope and a reason with text; an assessment without one is not valid, and the model is asked again.
+- A message that is assessed again keeps its earlier judgments in the Decision (`earlier`, the last 20). A message that an Eval holds now is not queued for a second one.
+- While a Ticket waits for a person after a `blocked` or `failed` Report, an event, a bot's message or a context message does not wake its agent: it is kept (`held`) and goes with the person's next message, or with a retry.
+- A person can take every Ticket off any Thread, also the one a Ticket opened on. A Ticket's agent cannot drop that Thread, or one that a Source bound to the Ticket. A Thread that a Source binds has at most one open Ticket that owns it; a second one follows it without owning it.
 
 Limits:
 

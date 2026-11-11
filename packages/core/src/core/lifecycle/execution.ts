@@ -72,15 +72,29 @@ export const delivered = (
 export const addInput = (
     ticket: Ticket,
     input: TicketInput,
-    deliver: boolean
+    deliver: boolean,
+    /** Keep the Input back: the Ticket waits for a person, and this is not a person's message. */
+    hold = false
 ): Step => {
     if ((ticket.inputs ?? []).some((entry) => entry.id === input.id))
         return next(ticket);
 
+    const inputs = [...(ticket.inputs ?? []), input];
+
+    if (hold)
+        return next({
+            ...ticket,
+            inputs,
+            held: [...(ticket.held ?? []), input.id],
+        });
+
+    // What was held goes with this Input, in the order it came.
+    const { held = [], ...rest } = ticket;
+
     const updated: Ticket = {
-        ...ticket,
-        inputs: [...(ticket.inputs ?? []), input],
-        undelivered: [...(ticket.undelivered ?? []), input.id],
+        ...rest,
+        inputs,
+        undelivered: [...(ticket.undelivered ?? []), ...held, input.id],
     };
 
     const assignment = currentAssignment(updated);

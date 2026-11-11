@@ -51,7 +51,17 @@ export const hooksOf = (deps: {
     return (session: Session): LoopHooks => ({
         beforeToolCall: (call, tool) =>
             isHostTool(tool.name)
-                ? Effect.succeed({ allowed: true, reason: "host tool" })
+                ? // A host tool changes the Ticket's own records (a schedule, a watch, a Thread, a Lesson): a run
+                  // that a stop or a new Assignment replaced makes no such change. The Engine's commands check
+                  // the stored Ticket again in their own transaction.
+                  Effect.map(owns(session), (own) =>
+                      own
+                          ? { allowed: true, reason: "host tool" }
+                          : {
+                                allowed: false,
+                                reason: "This run no longer owns the Ticket.",
+                            }
+                  )
                 : Effect.gen(function* () {
                       // The host authorizes against the stored Ticket: a committed stop or a replacement
                       // Assignment blocks every new action of this run.

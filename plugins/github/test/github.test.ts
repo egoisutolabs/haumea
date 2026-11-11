@@ -23,6 +23,7 @@ import {
     toTrigger,
     validSignature,
     pullClosed,
+    pullReopened,
 } from "../src/index.ts";
 import { MAX_BODY_BYTES } from "@haumea/core/plugin";
 import { collectingInbox } from "@haumea/core/plugin";
@@ -168,10 +169,70 @@ describe("GitHub comments", () => {
         });
     });
 
-    it("ignores edits and events it does not read", () => {
+    it("reads an edited comment as a new message with the new words, and a submitted review with its verdict", () => {
+        const first = trigger(comment("please look"));
+
+        const edit = (at: string) =>
+            trigger({
+                event: "issue_comment",
+                body: {
+                    ...Object(comment("please fix the build").body),
+                    action: "edited",
+                    comment: {
+                        ...Object(
+                            Object(comment("please fix the build").body).comment
+                        ),
+                        updated_at: at,
+                    },
+                },
+            });
+
+        const edited = edit("2026-11-06T10:00:00Z");
+
+        expect(edited.id).not.toBe(first.id);
+        expect(edited.text).toContain("(edited) ");
+        expect(edited.text).toContain("please fix the build");
+        expect(edited.at).toBe("2026-11-06T10:00:00Z");
+        // A second delivery of one edit is the same event; a second edit is another.
+        expect(edit("2026-11-06T10:00:00Z").id).toBe(edited.id);
+        expect(edit("2026-11-06T11:00:00Z").id).not.toBe(edited.id);
+
+        const reviewed = (state: string, body: string | null): Delivery => ({
+            event: "pull_request_review",
+            body: {
+                action: "submitted",
+                pull_request: { number: 31 },
+                review: {
+                    id: 9001,
+                    state,
+                    body,
+                    html_url: "u",
+                    submitted_at: "2026-11-06T12:00:00Z",
+                },
+                repository,
+                sender: { login: "alice" },
+            },
+        });
+
+        // An approval with no words is still a message.
+        expect(trigger(reviewed("approved", null))).toMatchObject({
+            id: "gh:review:9001",
+            threads: ["gh:acme/api#31"],
+            text: "Approved this pull request.",
+        });
+        expect(trigger(reviewed("changes_requested", "Rename it.")).text).toBe(
+            "Requested changes on this pull request.\n\nRename it."
+        );
+        // A plain review without words: its line comments carry the text.
+        expect(Option.isNone(toTrigger(reviewed("commented", ""), gh))).toBe(
+            true
+        );
+    });
+
+    it("ignores a deleted comment and events it does not read", () => {
         expect(
             Option.isNone(
-                toTrigger(comment("x", "alice", { action: "edited" }), gh)
+                toTrigger(comment("x", "alice", { action: "deleted" }), gh)
             )
         ).toBe(true);
         expect(Option.isNone(toTrigger({ event: "ping", body: {} }, gh))).toBe(
@@ -320,6 +381,18 @@ describe("GitHub pull request closes", () => {
             "closed"
         );
         expect(Option.isNone(toTrigger(closed(true), gh))).toBe(true);
+
+        // A pull request that a person opened again: its Thread is open again, and that is no close.
+        const again: Delivery = {
+            event: "pull_request",
+            body: { ...Object(closed(false).body), action: "reopened" },
+        };
+
+        expect(Option.getOrThrow(pullReopened(again, gh))).toBe(
+            "gh:acme/api#31"
+        );
+        expect(Option.isNone(pullClosed(again, gh))).toBe(true);
+        expect(Option.isNone(pullReopened(closed(true), gh))).toBe(true);
     });
 });
 
@@ -487,11 +560,12 @@ describe("GitHub webhook signature", () => {
 
 describe("GitHub refusals", () => {
     it("parks a refused comment, and retries timeouts and rate limits", () => {
-        expect(refused(404)).toBe(true);
+        expect(refused(410)).toBe(true);
         expect(refused(422)).toBe(true);
-        expect(refused(403)).toBe(true);
-        expect(refused(403, { "x-ratelimit-remaining": "0" })).toBe(false);
-        expect(refused(403, { "retry-after": "60" })).toBe(false);
+        // A permission or a token can be put right while the message waits (dsh): these are tried again.
+        expect(refused(404)).toBe(false);
+        expect(refused(403)).toBe(false);
+        expect(refused(401)).toBe(false);
         expect(refused(429)).toBe(false);
         expect(refused(502)).toBe(false);
     });
@@ -528,6 +602,14 @@ interface Sent {
     readonly body: string;
 }
 
+const OWN = "haumea-bot";
+
+/** The `since` of the fake API's last read of comments. */
+const read = { since: "" };
+
+/** In a fake comment: what stands between its text and the login of an author other than haumea. */
+const BY = "\u0000by:";
+
 /** A fake GitHub API: it records each request, and answers token requests and comments. */
 const fakeApi = (
     log: Ref.Ref<ReadonlyArray<Sent>>,
@@ -547,9 +629,10 @@ const fakeApi = (
                 // The sender first reads the issue's comments, to see whether its message is there already.
                 // As GitHub does, it gives them a page of 100 at a time.
                 if (request.method === "GET") {
-                    const page = Number(
-                        new Map(request.urlParams.params).get("page") ?? "1"
-                    );
+                    const asked = new Map(request.urlParams.params);
+                    const page = Number(asked.get("page") ?? "1");
+
+                    read.since = String(asked.get("since") ?? "");
 
                     return HttpClientResponse.fromWeb(
                         request,
@@ -557,7 +640,13 @@ const fakeApi = (
                             JSON.stringify(
                                 existing
                                     .slice((page - 1) * 100, page * 100)
-                                    .map((text) => ({ body: text }))
+                                    // A comment is haumea's own, unless the test names another author.
+                                    .map((text) => {
+                                        const [body = "", login = OWN] =
+                                            text.split(BY);
+
+                                        return { body, user: { login } };
+                                    })
                             ),
                             { headers: { "content-type": "application/json" } }
                         )
@@ -653,6 +742,32 @@ describe("GitHub comments out", () => {
                 ]);
 
                 expect(busy.sent).toEqual([]);
+
+                // Another account wrote the marker: that proves nothing, and the message goes out.
+                const forged = yield* sendAll(settings, [message], 201, [
+                    `${marker("m-1")}${BY}mallory`,
+                ]);
+
+                expect(forged.sent).toHaveLength(1);
+
+                // More comments than the look-back reads: nobody knows, so nothing is posted, and it is tried again.
+                const crowded = yield* sendAll(
+                    settings,
+                    [message],
+                    201,
+                    Array.from({ length: 1000 }, (_, n) => `comment ${n}`)
+                );
+
+                // A message stored days ago, sent again after a long stop: the look-back starts at its own time.
+                yield* sendAll(
+                    settings,
+                    [{ ...message, storedAt: "2026-11-01T10:00:00.000Z" }],
+                    201
+                );
+                expect(read.since).toBe("2026-11-01T09:55:00.000Z");
+
+                expect(crowded.sent).toEqual([]);
+                expect(crowded.results.map(Result.isFailure)).toEqual([true]);
             })
     );
 
@@ -719,11 +834,18 @@ describe("GitHub comments out", () => {
                             channel: { source: "gh", address: "acme/api" },
                         },
                     ],
-                    404
+                    422
                 );
 
                 expect(JSON.stringify(results)).toMatch(
                     /"rejected":true.*"rejected":true/s
+                );
+
+                // "Not found" can be an app that is not installed yet: the comment waits and is tried again.
+                const waiting = yield* sendAll(settings, [message], 404);
+
+                expect(JSON.stringify(waiting.results)).toContain(
+                    '"rejected":false'
                 );
             })
     );

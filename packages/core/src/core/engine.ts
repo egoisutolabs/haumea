@@ -91,6 +91,7 @@ function make() {
             skip: intake.skip,
             bindThread: tickets.bindThread,
             threadClosed: tickets.threadClosed,
+            threadReopened: tickets.threadReopened,
             drain: evals.drain,
             recover: assignments.restartAll.pipe(
                 Effect.andThen(evals.resumeAll)
@@ -110,6 +111,7 @@ function make() {
             assignmentStarted: assignments.assignmentStarted,
             inputsDelivered: assignments.inputsDelivered,
             recordUncertain: assignments.recordUncertain,
+            asAssignment: assignments.asAssignment,
             checkUncertain: assignments.checkUncertain,
             handback: tickets.handback,
             follow: tickets.follow,

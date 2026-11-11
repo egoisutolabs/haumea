@@ -39,8 +39,10 @@ export const whenHolds = (
 };
 
 /**
- * The enabled rules an inferred Trigger may be accepted under, when the gate can tell: `undefined` while a rule has
- * no `when`, or there are none (the model matches the rules, as before). An empty list means no rule can match it.
+ * The enabled rules an inferred Trigger may be accepted under: each rule without a `when` (the model decides whether
+ * it matches), and each rule whose `when` holds. A rule whose `when` does not hold is never among them, whatever
+ * the other rules are: `when` is a boundary of its own rule. `undefined` when no rule is enabled; an empty list
+ * means no rule can match the Trigger.
  */
 export const matchingRules = (
     policy: PolicyConfig,
@@ -51,9 +53,9 @@ export const matchingRules = (
     // No rule at all is not "no rule matches": the model may still attach the event to a Ticket.
     if (enabled.length === 0) return undefined;
 
-    if (enabled.some((rule) => rule.when === undefined)) return undefined;
-
     return enabled
-        .filter((rule) => whenHolds(rule.when, trigger))
+        .filter(
+            (rule) => rule.when === undefined || whenHolds(rule.when, trigger)
+        )
         .map((rule) => rule.id);
 };

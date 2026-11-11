@@ -8,8 +8,10 @@ import {
     writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { parseEnv } from "node:util";
 import { Predicate, Schema } from "effect";
 import { SECRETS_FILE, secretsAt } from "@haumea/core/app/home.ts";
+import { Problem } from "./problem.ts";
 
 /** A JSON object. */
 export const Fields = Schema.Record(Schema.String, Schema.Json);
@@ -46,8 +48,31 @@ export const writeSetup = (path: string, value: Fields): void => {
     writeFileSync(path, `${JSON.stringify(value, null, 4)}\n`, { mode: 0o600 });
 };
 
-const line = (name: string, value: string) =>
-    `${name}=${/^[\w./:@+-]*$/.test(value) ? value : JSON.stringify(value)}`;
+/**
+ * One line of the secrets file. haumea reads the file with Node's `parseEnv`, whose quoting is not JSON's: inside
+ * single quotes and backticks every character is itself, and inside double quotes only `\n` is a mark. So the
+ * value is written in the first form that `parseEnv` reads back as the same value, and a value that no form
+ * keeps is refused: a secret that changes on the way would fail only later, at the service it is for.
+ */
+const line = (name: string, value: string): string => {
+    const forms = [
+        value,
+        `'${value}'`,
+        `\`${value}\``,
+        `"${value.replaceAll("\n", "\\n")}"`,
+    ];
+
+    const kept = forms.find(
+        (form) => parseEnv(`${name}=${form}\n`)[name] === value
+    );
+
+    if (kept === undefined)
+        throw new Problem(
+            `The value of ${name} cannot be written to the secrets file as it is (it has line breaks or every kind of quote). Set ${name} in the environment of haumea instead.`
+        );
+
+    return `${name}=${kept}`;
+};
 
 /** Set secrets in the secrets file. The other lines stay as they are; only the owner may read the file. */
 export const setSecrets = (

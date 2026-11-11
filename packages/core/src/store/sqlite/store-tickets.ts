@@ -15,6 +15,7 @@ export const ticketsOf = (
     | "tickets"
     | "openTickets"
     | "recentEnded"
+    | "endedUnchecked"
     | "endedCount"
     | "endedBefore"
 > => ({
@@ -45,6 +46,11 @@ export const ticketsOf = (
         sql`SELECT body FROM tickets WHERE open = 0 ORDER BY rowid DESC LIMIT ${limit}`.pipe(
             Effect.flatMap((rows) => many(TicketJson, rows)),
             Effect.map((found) => found.toReversed()),
+            Effect.orDie
+        ),
+    endedUnchecked:
+        sql`SELECT body FROM tickets WHERE open = 0 AND EXISTS (SELECT 1 FROM json_each(body, '$.uncertain') WHERE json_extract(value, '$.checkedAt') IS NULL) ORDER BY rowid`.pipe(
+            Effect.flatMap((rows) => many(TicketJson, rows)),
             Effect.orDie
         ),
     endedCount: sql`SELECT COUNT(*) AS n FROM tickets WHERE open = 0`.pipe(

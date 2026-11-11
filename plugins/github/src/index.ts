@@ -33,7 +33,7 @@ export { CI_ROW, GithubAuth, GithubSettings } from "./settings.ts";
 
 export { validSignature } from "./signature.ts";
 
-export { pullClosed } from "./pull-closed.ts";
+export { pullClosed, pullReopened } from "./pull-closed.ts";
 
 export { toTrigger } from "./trigger.ts";
 

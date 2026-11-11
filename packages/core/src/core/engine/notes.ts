@@ -1,7 +1,7 @@
 // The notes a Ticket gets from outside a conversation: a Policy change, a person's status request, a person's fact.
 // A note is information for the worker; it grants nothing.
 import { Effect } from "effect";
-import { currentAssignment, isOpen } from "../models/ticket.ts";
+import { currentAssignment, isOpen, type Ticket } from "../models/ticket.ts";
 import type { EnginePart } from "./part.ts";
 import type { Tickets } from "./tickets.ts";
 
@@ -12,6 +12,10 @@ export const STATUS_REQUEST =
 export const notesPart = (part: EnginePart, tickets: Tickets) => {
     const { store, now, command } = part;
 
+    /** When a Ticket was accepted: the time of its first Assignment. */
+    const accepted = (ticket: Ticket): string =>
+        ticket.assignments?.[0]?.createdAt ?? "";
+
     /** The Policy changed: each open Ticket accepted under another version gets a note, oldest first (dsh `policyChanged`). */
     const policyChanged = (from: string, to: string) =>
         command(() =>
@@ -20,11 +24,16 @@ export const notesPart = (part: EnginePart, tickets: Tickets) => {
 
                 const open = (yield* store.openTickets)
                     .filter((ticket) => ticket.mandate.policyVersion !== to)
-                    .sort((left, right) => left.id.localeCompare(right.id));
+                    // In the order they were accepted (dsh), not by id.
+                    .sort((left, right) =>
+                        accepted(left).localeCompare(accepted(right))
+                    );
 
+                // One note for each Ticket and version: the dashboard's save and the runtime's watch of a save
+                // from the command line can both tell of one change.
                 for (const ticket of open)
                     yield* tickets.addInput(ticket, {
-                        id: `note:policy:${ticket.id}:${at}`,
+                        id: `note:policy:${ticket.id}:${to}`,
                         kind: "note",
                         at,
                         text: `The Policy changed (${from} → ${to}). Check that the rules this Ticket was accepted under still hold before you act on a system.`,

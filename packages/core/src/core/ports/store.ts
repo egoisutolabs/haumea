@@ -39,6 +39,11 @@ export class Store extends Context.Service<
         readonly recentEnded: (
             limit: number
         ) => Effect.Effect<ReadonlyArray<Ticket>>;
+        /**
+         * The ended Tickets with a call whose effect nobody checked yet, oldest first. A stop that cut a write
+         * leaves such a Ticket: a person must still see it.
+         */
+        readonly endedUnchecked: Effect.Effect<ReadonlyArray<Ticket>>;
         /** How many Tickets ended. */
         readonly endedCount: Effect.Effect<number>;
         /** The newest `limit` Decisions of every Thread, oldest of them first. */

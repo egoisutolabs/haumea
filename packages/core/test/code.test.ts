@@ -7,6 +7,7 @@ import type { ToolArgs } from "../src/agent/tool.ts";
 import type { Ticket } from "../src/core/models/ticket.ts";
 import type { PolicyConfig } from "../src/core/policy/config.ts";
 import { INTERRUPTED } from "../src/executor/agent.ts";
+import { MANDATE_GONE } from "../src/executor/guard.ts";
 import { bounded } from "../src/agent/tool.ts";
 import { formatScriptResult } from "../src/executor/code-output.ts";
 import { scriptDeclarations } from "../src/executor/code-sandbox.ts";
@@ -346,6 +347,74 @@ return "never";`
                 ]);
                 expect((yield* journal.outcome("k-1/c1:1"))?.text).toBe(
                     INTERRUPTED
+                );
+            })
+    );
+});
+
+describe("a Policy change while the agent works", () => {
+    it.live(
+        "runs no further tool call once the person who asked is off the allowed list, and tells the agent why",
+        () =>
+            Effect.gen(function* () {
+                const current = yield* Ref.make(policy);
+
+                const revoked: PolicyConfig = {
+                    ...policy,
+                    sources: {
+                        teams: { allowed: [], bots: [], admission: {} },
+                    },
+                };
+
+                const { executor, reports, runs, prompts } =
+                    yield* agentHarness(
+                        [
+                            [call("c1", "datadog_search_logs", { query: "a" })],
+                            [call("c2", "datadog_search_logs", { query: "b" })],
+                            [
+                                code(
+                                    "c3",
+                                    `return await tools.datadog_search_logs({ query: "c" });`
+                                ),
+                            ],
+                            [
+                                call("c4", "haumea_report", {
+                                    state: "blocked",
+                                    text: "I may not go on.",
+                                }),
+                            ],
+                        ],
+                        {
+                            policy,
+                            currentPolicy: Ref.get(current),
+                            tools: [
+                                {
+                                    name: "datadog_search_logs",
+                                    readOnly: true,
+                                    // The first read ends, then a person saves a Policy without Alice.
+                                    run: () =>
+                                        Effect.as(Ref.set(current, revoked), {
+                                            text: "[]",
+                                            isError: false,
+                                            terminate: false,
+                                        }),
+                                },
+                            ],
+                        }
+                    );
+
+                yield* executor.start(ticket, [input]);
+                expect((yield* Queue.take(reports)).report.state).toBe(
+                    "blocked"
+                );
+
+                const seen = yield* Ref.get(prompts);
+
+                // One call ran. The next one, and the one inside a script, did not: a read is refused too.
+                expect((yield* Ref.get(runs)).length).toBe(1);
+                expect(JSON.stringify(seen[2])).toContain(MANDATE_GONE);
+                expect(JSON.stringify(seen[3])).toContain(
+                    "The Policy no longer lets this Ticket act"
                 );
             })
     );

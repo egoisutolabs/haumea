@@ -12,7 +12,7 @@ import {
 } from "../core/models/destination.ts";
 import type { Outbox } from "../core/ports.ts";
 import type { EngineCalls } from "./engine-calls.ts";
-import { REACH_OUT_TOOL, type HostSession } from "./host-tool.ts";
+import { NOT_OWNER, REACH_OUT_TOOL, type HostSession } from "./host-tool.ts";
 import {
     limitProblem,
     OUTREACH_CHARS,
@@ -37,7 +37,17 @@ export const reachOutTools = (deps: {
 
     if (destinations.length === 0) return [];
 
+    // The message is stored only while this run still owns the Ticket, the check and the store in one
+    // transaction: the wait for an approval may be long, and a stop may come in it.
     const send = (destination: Destination, text: string, callId: string) =>
+        calls.owned(
+            session.ticket.id,
+            session.assignmentId,
+            errorOutput(`Not sent: ${NOT_OWNER}`),
+            sending(destination, text, callId)
+        );
+
+    const sending = (destination: Destination, text: string, callId: string) =>
         Effect.gen(function* () {
             // The call id makes the message id: a call that runs again sends nothing a second time.
             yield* outbox.send({

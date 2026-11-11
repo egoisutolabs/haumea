@@ -67,11 +67,13 @@ export const compactIfLong = (
 export const remember = (
     journal: Journal["Service"],
     state: AgentState,
-    text: string
+    text: string,
+    /** The notices of the Journal's inbox that this entry carries: taken in the same write. */
+    takes: ReadonlyArray<string> = []
 ) =>
     Effect.gen(function* () {
         const entry = userMessage(`[notice] ${text}`);
 
         yield* Ref.update(state.history, (history) => [...history, entry]);
-        yield* journal.append(ORCHESTRATOR, entry);
+        yield* journal.append(ORCHESTRATOR, entry, takes);
     });

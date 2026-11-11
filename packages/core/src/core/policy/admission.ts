@@ -47,11 +47,22 @@ export const admissionCell = (
     return addressed ? "unlistedAddressed" : "unlistedUnaddressed";
 };
 
-/** What a receiving scope grants a cell, or the cell's default. */
+/** The admission row that holds for every place of a Source that has no row of its own. */
+export const ANY_ROW = "*";
+
+/**
+ * What a receiving scope grants a cell: the row of the place itself, else the row `*` of its Source, else the
+ * cell's default. A place with a row of its own takes nothing from `*`, also for a cell that its row leaves out:
+ * its row is the whole answer, so a wide `*` cannot open a place that a person set up as narrow.
+ */
 export const admissionOf = (
     policy: PolicyConfig,
     source: string,
     row: string,
     cell: AdmissionCell
-): Admission =>
-    policy.sources[source]?.admission[row]?.[cell] ?? ADMISSION_DEFAULTS[cell];
+): Admission => {
+    const rows = policy.sources[source]?.admission;
+    const own = rows?.[row] ?? rows?.[ANY_ROW];
+
+    return own?.[cell] ?? ADMISSION_DEFAULTS[cell];
+};

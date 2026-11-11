@@ -320,13 +320,17 @@ describe("attach and stop checks", () => {
         ).toBe("the Ticket's Mandate no longer holds");
     });
 
-    it("stops only an open Ticket, and only on a person's message", () => {
-        expect(stopRefusal(person, ticket("explicit"))).toBeUndefined();
-        expect(stopRefusal(event, ticket("explicit"))).toBe("stop_refused");
-        expect(stopRefusal(person, ticket("explicit", "executor"))).toBe(
-            "stop_refused"
-        );
-        expect(stopRefusal(person, undefined)).toBe("stop_refused");
+    it("stops only an open Ticket, and only on a person's explicit request", () => {
+        const open = ticket("explicit");
+
+        expect(stopRefusal(person, "explicit", open)).toBeUndefined();
+        expect(stopRefusal(event, "explicit", open)).toBe("stop_refused");
+        expect(
+            stopRefusal(person, "explicit", ticket("explicit", "executor"))
+        ).toBe("stop_refused");
+        expect(stopRefusal(person, "explicit", undefined)).toBe("stop_refused");
+        // A person the Policy does not obey: the assessor's Stop gives the message no authority.
+        expect(stopRefusal(person, "inferred", open)).toBe("stop_not_explicit");
     });
 });
 

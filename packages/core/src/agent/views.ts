@@ -10,8 +10,17 @@ export const THREAD_WINDOW = 20;
 /** How many recent Tickets the Tickets page shows. */
 export const TICKETS_WINDOW = 30;
 
-/** A page of one Thread: its recent messages, and the host's Decisions on them with their reasons. */
-export const describeThread = (store: Store["Service"], key: string) =>
+/**
+ * A page of one Thread: its recent messages, and the host's Decisions on them with their reasons. For the agent of
+ * a Ticket (`forTicket`), not the Decisions about another Ticket: what the host decided for other work is not
+ * this agent's to read (dsh redacts it from a worker). A Decision that names no Ticket, such as why a message of
+ * this conversation was ignored, stays: the agent uses it to answer a person who asks about that message.
+ */
+export const describeThread = (
+    store: Store["Service"],
+    key: string,
+    forTicket?: string
+) =>
     Effect.gen(function* () {
         const thread = yield* store.thread(key);
 
@@ -28,7 +37,18 @@ export const describeThread = (store: Store["Service"], key: string) =>
                   ]
         );
 
-        const decisions = (yield* store.decisions(key)).slice(-THREAD_WINDOW);
+        const recent = (yield* store.decisions(key)).slice(-THREAD_WINDOW);
+
+        const decisions =
+            forTicket === undefined
+                ? recent
+                : recent.filter(
+                      (decision) =>
+                          decision.ticketId === undefined ||
+                          decision.ticketId === forTicket
+                  );
+
+        const hidden = recent.length - decisions.length;
 
         const decided = decisions.map(
             (decision) =>
@@ -39,6 +59,11 @@ export const describeThread = (store: Store["Service"], key: string) =>
             `Thread ${key}`,
             `Messages, oldest first:\n${lines.join("\n") || "none"}`,
             `Decisions of the host on this Thread:\n${decided.join("\n") || "none"}`,
+            ...(hidden > 0
+                ? [
+                      `(${hidden} decision${hidden === 1 ? "" : "s"} about other work ${hidden === 1 ? "is" : "are"} not shown.)`,
+                  ]
+                : []),
         ].join("\n");
     });
 

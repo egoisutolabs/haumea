@@ -13,7 +13,7 @@ import {
 } from "../core/schedules.ts";
 import { Timers } from "../core/timers.ts";
 import { Admitted } from "../sources/inbox.ts";
-import { arm, CHAT_SCHEDULE, decode } from "./chat-schedule-timers.ts";
+import { arm, CHAT_SCHEDULE, decode, stored } from "./chat-schedule-timers.ts";
 
 /**
  * The handler of `chat-schedule` timers: as for a config schedule, but the run is its owner's request, so it stops,
@@ -27,6 +27,26 @@ export const chatScheduleHandlers = Effect.gen(function* () {
     const outbox = yield* Outbox;
     const policies = yield* PolicySource;
 
+    // A schedule is there as long as its timer is stored. A cancel removes the timer; a run that had the timer in
+    // hand before the cancel must not set it again, or the schedule would be back.
+    const there = (id: string) =>
+        Effect.map(stored(timers), (all) =>
+            all.some((entry) => entry.schedule.id === id)
+        );
+
+    // The look and the new timer are one transaction: a cancel comes before both or after both, never between.
+    const armIfThere = (
+        schedule: Parameters<typeof arm>[1],
+        at: number,
+        checked?: number
+    ) =>
+        store.transact(
+            Effect.gen(function* () {
+                if (yield* there(schedule.id))
+                    yield* arm(timers, schedule, at, checked);
+            })
+        );
+
     const fire = (payload: string) =>
         Effect.gen(function* () {
             const due = decode(payload);
@@ -34,6 +54,8 @@ export const chatScheduleHandlers = Effect.gen(function* () {
             if (Option.isNone(due)) return;
 
             const { schedule, at } = due.value;
+
+            if (!(yield* there(schedule.id))) return;
             const now = yield* Clock.currentTimeMillis;
             const trigger = chatTrigger(schedule, at);
             const time = new Date(at).toISOString();
@@ -64,7 +86,7 @@ export const chatScheduleHandlers = Effect.gen(function* () {
             const what = firing(at, now, open);
 
             if (what.kind === "early")
-                return yield* arm(timers, schedule, at, now);
+                return yield* armIfThere(schedule, at, now);
 
             if (what.kind === "run") {
                 if ((yield* engine.admit(trigger)) === "queued")
@@ -81,7 +103,8 @@ export const chatScheduleHandlers = Effect.gen(function* () {
                 );
             }
 
-            yield* arm(timers, schedule, nextFire(schedule, now));
+            // Read again: a cancel may have come while this run was admitted.
+            yield* armIfThere(schedule, nextFire(schedule, now));
         });
 
     return handlers({

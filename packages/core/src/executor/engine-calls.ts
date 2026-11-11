@@ -51,6 +51,16 @@ export class EngineCalls extends Context.Service<
                 readonly tool: string;
             }>
         ) => Effect.Effect<void>;
+        /**
+         * Run a host tool's write only while the run's Assignment is the Ticket's live one, the check and the
+         * write in one transaction; else answer `stale`.
+         */
+        readonly owned: <A>(
+            ticketId: string,
+            assignmentId: string,
+            stale: A,
+            work: Effect.Effect<A>
+        ) => Effect.Effect<A>;
         /** Cancel a watch of the Ticket. */
         readonly cancelWatch: (
             ticketId: string,
@@ -85,6 +95,10 @@ export class EngineCalls extends Context.Service<
                 Effect.uninterruptible(engine.cancelWatch(ticketId, watchId)),
             recordUncertain: (ticketId, calls) =>
                 Effect.uninterruptible(engine.recordUncertain(ticketId, calls)),
+            owned: (ticketId, assignmentId, stale, work) =>
+                Effect.uninterruptible(
+                    engine.asAssignment(ticketId, assignmentId, stale, work)
+                ),
         }))
     );
 }

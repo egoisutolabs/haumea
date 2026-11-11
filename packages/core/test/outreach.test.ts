@@ -29,8 +29,15 @@ const owners: Destination = {
 };
 
 const policy = (tier: "auto" | "confirm" | undefined): PolicyConfig => ({
-    mode: "observe",
-    rules: [],
+    mode: "auto",
+    rules: [
+        {
+            id: "r1",
+            name: "Events",
+            enabled: true,
+            instruction: "Look into it.",
+        },
+    ],
     sources: { teams: { allowed: [{ id: "alice" }], bots: [], admission: {} } },
     tools:
         tier === undefined
@@ -51,8 +58,13 @@ const ticket = (strength: "explicit" | "inferred"): Ticket => ({
             strength === "explicit"
                 ? { source: "teams", id: "alice", human: true, name: "Alice" }
                 : { source: "alerts", id: "", human: false },
-        basis: { via: "addressed", source: "teams", row: "ops" },
-        rules: [],
+        // Both Mandates hold under the Policy: Alice is listed, and the event matched the rule `r1`.
+        basis: {
+            via: strength === "explicit" ? "addressed" : "followup",
+            source: "teams",
+            row: "ops",
+        },
+        rules: strength === "explicit" ? [] : ["r1"],
         scope: "Find why the checkout pods restart",
     },
     originTriggerId: "t1",
