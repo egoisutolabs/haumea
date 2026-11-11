@@ -5,6 +5,7 @@ import type { Assignment } from "../core/models/assignment.ts";
 import type { Ticket } from "../core/models/ticket.ts";
 import type { Input } from "../core/ports.ts";
 import type { CodeSettings } from "./code-sandbox.ts";
+import type { DelegateSettings } from "./delegate-tool.ts";
 
 /** An external call that a crash cut after its intent: its effect may or may not have happened. */
 export interface Uncertain {
@@ -65,5 +66,7 @@ export class ExecutorSettings extends Context.Service<
         readonly prompt: string;
         /** The limits of `haumea_code` scripts. */
         readonly code: CodeSettings;
+        /** The limits of a `haumea_delegate` helper. */
+        readonly delegate: DelegateSettings;
     }
 >()("haumea/ExecutorSettings") {}

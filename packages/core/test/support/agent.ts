@@ -1,6 +1,7 @@
 // The agent Executor with a scripted model and counting tools, for tests of the agent's host tools (the same shape
 // as `packages/core/test/executor.test.ts` builds; that file predates this helper).
 import { prompt } from "./prompts.ts";
+import { Lessons, MemoryLessons } from "../../src/core/lessons.ts";
 import { Destinations } from "../../src/app/destinations.ts";
 import type { Destination } from "../../src/core/models/destination.ts";
 import { Services } from "../../src/app/catalog.ts";
@@ -28,6 +29,10 @@ import {
     DEFAULT_CODE_SETTINGS,
     type CodeSettings,
 } from "../../src/executor/code-sandbox.ts";
+import {
+    DEFAULT_DELEGATE_SETTINGS,
+    type DelegateSettings,
+} from "../../src/executor/delegate-tool.ts";
 import { Llm } from "../../src/llm.ts";
 import { MemoryStore } from "../../src/store/memory.ts";
 import { Toolbox } from "../../src/tools/mcp.ts";
@@ -48,6 +53,7 @@ export interface AgentHarnessOptions {
     readonly policy: PolicyConfig;
     readonly tools: ReadonlyArray<FakeTool>;
     readonly code?: CodeSettings;
+    readonly delegate?: DelegateSettings;
     /** The service catalog of the prompt; none by default. */
     readonly services?: Layer.Layer<Services>;
     /** Where the agent may ask for help outside its conversation (`haumea_reach_out`); nowhere by default. */
@@ -130,6 +136,7 @@ export const agentHarness = (
                 keepTokens: 20_000,
                 prompt: prompt("worker.md"),
                 code: options.code ?? DEFAULT_CODE_SETTINGS,
+                delegate: options.delegate ?? DEFAULT_DELEGATE_SETTINGS,
             }),
             Layer.succeed(Toolbox, { tools }),
             Layer.succeed(PolicySource, {
@@ -141,6 +148,7 @@ export const agentHarness = (
                 Layer.provide(MemoryTimers)
             ),
             MemoryJournal,
+            MemoryLessons,
             MemoryStore,
             Activities.layer,
             options.services ?? Services.none,
@@ -167,6 +175,7 @@ export const agentHarness = (
                 requests: driven.others,
                 approvals: yield* Approvals,
                 store: yield* Store,
+                lessons: yield* Lessons,
             };
         }).pipe(Effect.provideContext(context));
 

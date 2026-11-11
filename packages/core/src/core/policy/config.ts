@@ -62,6 +62,12 @@ export const Rule = Schema.Struct({
     enabled: Schema.Boolean,
     instruction: Schema.String,
     when: Schema.optionalKey(When),
+    /**
+     * The tools (globs of tool names) that work under this rule runs without a question. It has an effect only on
+     * a tool whose tier is `auto`: the tool rules still decide what can run at all. Without it, work that no
+     * person asked for asks before each write.
+     */
+    tools: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 
 export type Rule = typeof Rule.Type;

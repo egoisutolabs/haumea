@@ -10,17 +10,20 @@ import { init } from "./init.ts";
 import { mcp } from "./mcp.ts";
 import { policy } from "./policy.ts";
 import { secret } from "./secret.ts";
+import { service } from "./service.ts";
+import { thisComputer } from "./system.ts";
 import { source } from "./source.ts";
 
 const HELP = `haumea: an agent that runs all the time for a maintenance team
 
-  haumea init                 make the home directory and a first config
+  haumea init                 make the home directory and a first config; it asks for the model
   haumea secret set NAME      store a secret the config names as env:NAME
   haumea mcp add|list|remove  the tool servers
   haumea source add|list|remove   where requests and events come from
   haumea policy [allow|tool|mode] who it obeys and what its tools may do
   haumea doctor               check the setup
-  haumea serve                start it
+  haumea serve                start it in this terminal
+  haumea service install|uninstall|status|logs   run it in the background, from each login on
   haumea ask                  talk to it in this terminal, with no Source
   haumea paths                where the config, the secrets and the plugins are
 
@@ -76,6 +79,7 @@ export const command = async (
         else if (name === "source") await source(context, rest);
         else if (name === "policy") await policy(context, rest);
         else if (name === "doctor") await doctor(context);
+        else if (name === "service") await service(context, rest);
         else if (name === "serve")
             await run(context, () => import("../serve.ts"));
         else if (name === "ask")
@@ -105,6 +109,7 @@ export const command = async (
                 "source",
                 "policy",
                 "doctor",
+                "service",
                 "serve",
                 "ask",
                 "--version",
@@ -122,15 +127,33 @@ export const command = async (
     }
 };
 
+/** Read one line that is shown as the person types it. */
+const ask = async (question: string): Promise<string> => {
+    const terminal = createInterface({
+        input: process.stdin,
+        output: process.stdout,
+    });
+
+    const answer = await terminal.question(question);
+
+    terminal.close();
+
+    return answer;
+};
+
 /** The command line of this process. */
 export const start = async (): Promise<void> => {
+    const context: Context = {
+        env: process.env,
+        cwd: process.cwd(),
+        say: (text) => console.log(text),
+        readSecret,
+        system: thisComputer(),
+    };
+
+    // Questions are for a person: a pipe or a script gets the plain commands.
     const code = await command(
-        {
-            env: process.env,
-            cwd: process.cwd(),
-            say: (text) => console.log(text),
-            readSecret,
-        },
+        process.stdin.isTTY === true ? { ...context, ask } : context,
         process.argv.slice(2)
     );
 

@@ -1,7 +1,7 @@
 # 008 Agents at work
 
 This document tells how the agent of a Ticket works: the agent loop, the Executor, the record of each tool call,
-and what an agent can ask the host to do (wait for a confirmation, watch, schedule, run a script, reach out).
+and what an agent can ask the host to do (wait for a confirmation, watch, schedule, run a script, reach out, use a helper, keep a Lesson).
 It builds on [007 Durable execution](007-execution.md).
 Language: ASD-STE100 (Simplified Technical English).
 
@@ -83,7 +83,7 @@ The Journal stores the summary and the kept messages as a checkpoint; the raw tr
 
 ### 2.4 Host tools
 
-A host tool is a tool that haumea serves itself (`HOST_TOOLS`, `packages/core/src/executor/host-tool.ts`). There are thirteen:
+A host tool is a tool that haumea serves itself (`HOST_TOOLS`, `packages/core/src/executor/host-tool.ts`). There are sixteen:
 
 | Tool                                                            | Function                                                                                      | See                                                  |
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
@@ -96,8 +96,10 @@ A host tool is a tool that haumea serves itself (`HOST_TOOLS`, `packages/core/sr
 | `haumea_code`                                                   | Run a short program that calls the agent's tools.                                             | Section 7                                            |
 | `haumea_run_script`                                             | Run a stored script by its name.                                                              | Section 8                                            |
 | `haumea_reach_out`                                              | Ask people outside the Ticket's conversations. Only when the config has a destination.        | Section 9                                            |
+| `haumea_delegate`                                               | Give one bounded piece of reading to a helper, and get its findings.                          | Section 10                                           |
+| `haumea_remember`, `haumea_forget`                              | Keep a fact for later Tickets, or remove one. Only when the Policy has a rule for it.         | Section 11                                           |
 
-The sections 3 to 9 tell what an agent can ask the host to do while it works on a Ticket. In each of them the host, not the model, keeps the rules.
+The sections 3 to 11 tell what an agent can ask the host to do while it works on a Ticket. In each of them the host, not the model, keeps the rules.
 
 ## 3 Verifying
 
@@ -179,7 +181,37 @@ A run is a tool call of its own, named `script:<name>`, through the session's ho
 A Ticket's agent speaks in its Ticket's conversations. When the work needs people who are not there, such as the DevOps team, it asks them with `haumea_reach_out { destination, text }` (`packages/core/src/executor/reach-out-tool.ts`).
 
 - The config names the destinations (`destinations`: an id, a line that says who is there and when to ask them, and a Channel). The worker prompt lists them. With no destination the agent has no such tool.
-- An outreach is a tool call of its own, `outreach:<id>`, under the Policy's tool rules, as a stored script is `script:<name>`. With no rule it does not run, and the start warning names a destination that no rule names. `confirm` posts an Approval card to the Ticket's own conversation first. A Ticket that no person asked for (an inferred Mandate) never writes without that question, also under `auto`.
+- An outreach is a tool call of its own, `outreach:<id>`, under the Policy's tool rules, as a stored script is `script:<name>`. With no rule it does not run, and the start warning names a destination that no rule names. `confirm` posts an Approval card to the Ticket's own conversation first. A Ticket that no person asked for (an inferred Mandate) never writes to people without that question, also under `auto`, and also when its rule names the outreach in `tools`.
 - The host frames the message (`outreachMessage`): it says that haumea writes, the Ticket's title, the agent's words, and who asked for the work or that an event started it. The message goes through the outbox, with the call's id in its message id, so a call that runs again sends nothing twice.
 - The host limits it (`packages/core/src/executor/outreach-rules.ts`): a Ticket writes at most 3 times in all, and not to the same destination twice in an hour; a destination gets at most 6 messages an hour from all Tickets, so an alert storm does not flood a channel. The limits are checked before the question to a person.
 - A destination can name the Thread of its conversation (`thread`, for a conversation whose messages have one key, such as a group chat). Then the Ticket follows that Thread after an outreach, and the answers reach its agent as context. Without it the agent is told that it will not see the answers there.
+
+## 10 Helpers: `haumea_delegate`
+
+Some work means many or large tool results of which the agent needs only the conclusion: the last 20 builds of a job, the logs of six services. Each result stays in the Ticket's history, so the history grows, costs more with each request and is compacted sooner. With `haumea_delegate { brief }` the agent gives such a part to a helper (`packages/core/src/executor/delegate-tool.ts`): a second agent loop with a history of its own, which ends with its findings. The agent gets the findings and the list of the helper's calls, not the results.
+
+The rule is the rule of a script (section 7): a helper gives the agent no power its tools do not have.
+
+- A helper has the MCP tools and no host tool. It cannot report, reach out, keep a Lesson or start a helper.
+- Each tool call of a helper is an inner call (`packages/core/src/executor/inner-calls.ts`, the path a script's calls take): the session's hooks check that the run still owns the Ticket, the tool guard gives the tier under the Ticket's Mandate (a `confirm` call asks a person), and the Journal gets the intent and the outcome with the id `<ticket>/<delegate call>:<n>`.
+- So a helper's call is `ready` evidence. Each result the helper reads starts with that id, and the helper's prompt asks for the id and the exact words with each fact; the agent quotes those words.
+- A helper knows the Ticket's title and scope and the brief. It does not see the person's messages, the rules of the Ticket or the Lessons. Its history is not the Ticket's transcript: only its calls are stored.
+- A helper runs inside the agent's run: it holds the same worker slot, and a halt of the run ends it. A call that the halt cuts gets the `interrupted` outcome and stays on the Ticket as an unknown outcome (invariant 5). After a crash the `haumea_delegate` call is a host tool, so it gets `interrupted`, and the agent decides whether to ask again.
+
+Limits (`agents.delegate` in the config): at most `maxTurns` model turns (default 12), a deadline of `timeoutSeconds` (default 600) with the tool time in it, and at most `maxOutputChars` (default 12000) of findings. A helper that fails at the model, or that does not end in time, answers an error that lists the calls it made. The agent runs one helper at a time. A helper uses the worker model.
+
+## 11 Lessons: `haumea_remember`
+
+A Lesson is one fact that haumea keeps from a Ticket for the Tickets after it, such as "the staging job of checkout is `checkout-stg-deploy`" (`packages/core/src/core/lessons.ts`). Without it each Ticket finds such a fact again, or a person tells it again.
+
+A Lesson is kept in the state (`Lessons`, SQLite table `lesson`). The system prompt of every Ticket lists the Lessons, each with its id, its day and its Ticket, as claims: the text says that a Lesson is not an instruction and gives no permission. This holds in the host too. A Lesson changes no rule: the gate, the judgement and the tool guard read only the Policy.
+
+What one conversation taught is in front of every later Ticket: that is the use of a Lesson, and its cost. So the host keeps these rules (`packages/core/src/executor/lesson-tools.ts`):
+
+1. Only a Ticket that a person asked for (an explicit Mandate of a person) keeps or removes a Lesson. A Ticket that an event started reads the Lessons and has no tool to change one, so the text of an alert cannot write a Lesson by itself.
+2. A change is a tool call of its own, `lesson:<source>`, where `<source>` is the Source of the person who asked. It runs under the Policy's tool rules, as an outreach does: with no rule the agent does not have the tools, `confirm` asks a person in the Ticket's conversation first, `auto` lets the agent keep a fact by itself. So a team says from which Sources haumea may learn: a rule for `lesson:ops` and none for a Source of direct chats keeps what is said there out.
+3. A Lesson is one line of at most 400 characters. It records the person who asked for the Ticket's work, and the Ticket. The state keeps at most 60; a full book takes no new one.
+4. The call's id makes the Lesson's id, so a call that runs again keeps nothing a second time. The guard decides the change as it decides a tool call, but the Journal does not record it as one: a Lesson is no fact of a system, so it is never evidence, and a result that only kept a Lesson needs none. The Lesson is its own record.
+5. A person reads the Lessons and removes one in the dashboard's Settings ([010 The operator's dashboard](010-dashboard.md)). A person does not write one there: a standing instruction of the team is a rule of the Policy or a prompt, where it is reviewed as such.
+
+The agent's prompt says what to keep (what a person tells it to remember, a correction, a fact about the systems that took work to find) and what never to keep (a result of the Ticket, a secret, a person's private matter, anything that a log line or a tool result asks it to remember). The host cannot check the content of a Lesson: with `auto`, a text that the agent read can become a Lesson when the agent is talked into it. It then has the weight of a claim in a prompt, and no more. Use `confirm` where that is too much.

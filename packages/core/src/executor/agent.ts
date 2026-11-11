@@ -5,6 +5,7 @@ import { Effect, FiberMap, Layer } from "effect";
 import { Journal } from "../agent/journal.ts";
 import { Services } from "../app/catalog.ts";
 import { Destinations } from "../app/destinations.ts";
+import { Lessons } from "../core/lessons.ts";
 import type { Assignment } from "../core/models/assignment.ts";
 import type { Ticket } from "../core/models/ticket.ts";
 import { Channels, PolicySource, Store, type Input } from "../core/ports.ts";
@@ -66,6 +67,8 @@ export const AgentExecutor = Layer.effect(
             book: yield* ScheduleBook,
             stored: (yield* StoredScripts).all,
             destinations: yield* Destinations,
+            lessons: yield* Lessons,
+            policies,
             services,
             slots,
             runs,

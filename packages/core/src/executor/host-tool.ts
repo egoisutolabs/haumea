@@ -31,6 +31,12 @@ export const RUN_SCRIPT_TOOL = "haumea_run_script";
 
 export const REACH_OUT_TOOL = "haumea_reach_out";
 
+export const DELEGATE_TOOL = "haumea_delegate";
+
+export const REMEMBER_TOOL = "haumea_remember";
+
+export const FORGET_TOOL = "haumea_forget";
+
 /** The names of the host tools. Their results are not evidence, and a cut one gets `interrupted`. */
 export const HOST_TOOLS: ReadonlySet<string> = new Set([
     REPORT_TOOL,
@@ -46,6 +52,9 @@ export const HOST_TOOLS: ReadonlySet<string> = new Set([
     CODE_TOOL,
     RUN_SCRIPT_TOOL,
     REACH_OUT_TOOL,
+    DELEGATE_TOOL,
+    REMEMBER_TOOL,
+    FORGET_TOOL,
 ]);
 
 export const isHostTool = (name: string): boolean => HOST_TOOLS.has(name);

@@ -11,6 +11,7 @@ import { HaumeaConfig } from "../app/config.ts";
 import { activityRoutes } from "./activity.ts";
 import { adminRoutes } from "./api.ts";
 import { askRoutes } from "./ask.ts";
+import { lessonRoutes } from "./lessons.ts";
 import { policyRoutes } from "./policy.ts";
 import { settingsRoutes } from "./settings.ts";
 
@@ -74,6 +75,7 @@ export const dashboard = (port: number, dist?: string) => {
         askRoutes(port),
         settingsRoutes(port),
         policyRoutes(port),
+        lessonRoutes(port),
         HttpRouter.add(
             "GET",
             "/",

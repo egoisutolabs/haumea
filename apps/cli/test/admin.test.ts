@@ -16,6 +16,7 @@ import { ModelUsage, recorded } from "@haumea/core/llm-usage.ts";
 import type { Trigger } from "@haumea/core/core/models/trigger.ts";
 import { HaumeaConfig } from "@haumea/core/app/config.ts";
 import { MemoryApprovalLog } from "@haumea/core/core/approvals.ts";
+import { Lessons, MemoryLessons } from "@haumea/core/core/lessons.ts";
 import { StoredScripts } from "@haumea/core/executor/stored-scripts.ts";
 import { MemoryReceipts, Receipts } from "@haumea/core/core/outbox.ts";
 import {
@@ -135,6 +136,7 @@ const setup = Effect.gen(function* () {
             HealthBoard.layer,
             ModelUsage.layer,
             MemoryPolicyStore,
+            MemoryLessons,
             Activities.layer,
             Layer.effect(
                 Sources,
@@ -208,6 +210,7 @@ const setup = Effect.gen(function* () {
         ...harness,
         call,
         receipts: yield* Effect.provideContext(Receipts, extra),
+        lessons: yield* Effect.provideContext(Lessons, extra),
     };
 });
 
@@ -339,6 +342,47 @@ describe("the dashboard", () => {
                 },
             ]);
         })
+    );
+
+    it.effect(
+        "shows the Lessons with where each came from, and a person removes one, with the header only",
+        () =>
+            Effect.gen(function* () {
+                const { call, lessons } = yield* setup;
+
+                yield* lessons.save({
+                    id: "l-1",
+                    text: "The staging job of checkout is checkout-stg-deploy.",
+                    source: "teams",
+                    ticketId: "k-m1",
+                    by: "Alice",
+                    at: 1,
+                });
+
+                expect(
+                    JSON.parse((yield* call("/api/lessons")).text)
+                ).toMatchObject({
+                    lessons: [{ id: "l-1", by: "Alice", ticketId: "k-m1" }],
+                    limit: 60,
+                });
+
+                const remove = "/api/lesson/remove?id=l-1";
+
+                expect((yield* call(remove, { method: "POST" })).status).toBe(
+                    403
+                );
+
+                const post = { method: "POST", marker: true };
+
+                expect(JSON.parse((yield* call(remove, post)).text)).toEqual({
+                    done: true,
+                });
+                expect(JSON.parse((yield* call(remove, post)).text)).toEqual({
+                    done: false,
+                    why: "No such Lesson.",
+                });
+                expect(yield* lessons.all).toEqual([]);
+            })
     );
 
     it.effect("shows the model usage since the start", () =>

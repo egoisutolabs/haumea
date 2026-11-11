@@ -64,6 +64,12 @@ Terms of haumea's code and design. The domain words (Trigger, Thread, Ticket, Ma
 
 **Host tool**: a tool of a Ticket's agent that the host serves itself, such as `haumea_report`, `haumea_thread`, `haumea_handback` and `haumea_watch` (`HOST_TOOLS` in `packages/core/src/executor/host-tool.ts`; the list is in [docs/008-agents.md](docs/008-agents.md), section 2.4). It passes no tool guard, writes no intent, and is never evidence; what a host tool makes run, such as a call inside a script, is checked where it runs. _Avoid_: internal tool.
 
+**Helper**: a second agent loop that a Ticket's agent starts with `haumea_delegate` for one bounded piece of reading (`packages/core/src/executor/delegate-tool.ts`). It has the MCP tools, a history of its own and no host tool; it ends with its findings. _Avoid_: sub-agent, child, worker.
+
+**Inner call**: a tool call that a host tool makes for the agent: a script's `tools.<name>()` or a helper's call (`packages/core/src/executor/inner-calls.ts`). It takes the path of a top-level call (the guard, the Journal's intent and outcome) with the id `<ticket>/<outer call>:<n>`, and is evidence.
+
+**Lesson**: one fact that haumea keeps from a Ticket for the Tickets after it (`packages/core/src/core/lessons.ts`). A claim with its origin, never an instruction; only work a person asked for keeps one, under a `lesson:<source>` tool rule. _Avoid_: memory (the in-memory adapters, and the orchestrator's transcript), note (a person's note to a Ticket).
+
 **Script**: a JavaScript program an agent writes for `haumea_code` (pi's code mode, `packages/core/src/executor/code-tool.ts`), run in a QuickJS sandbox; each `tools.<name>()` inside is a tool call with the agent's own authority, recorded with the id `<ticket>/<call>:<n>`. _Avoid_: code mode (the pi name, fine in comments), program.
 
 **Service catalog**: the `services` of the config (`packages/core/src/app/catalog.ts`): for each service the team maintains, its repository, Datadog service, Jenkins jobs, owners and channel. The worker prompt lists it; the agent reads a service's code in its repository with the GitHub tools. _Avoid_: inventory, CMDB.

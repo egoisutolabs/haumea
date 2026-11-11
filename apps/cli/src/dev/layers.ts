@@ -15,6 +15,7 @@ import {
 } from "@haumea/core/app/layers.ts";
 import { Schedules } from "@haumea/core/app/schedules.ts";
 import { Approvals, MemoryApprovalLog } from "@haumea/core/core/approvals.ts";
+import { MemoryLessons } from "@haumea/core/core/lessons.ts";
 import { MemoryEffects } from "@haumea/core/core/effects.ts";
 import { Engine } from "@haumea/core/core/engine.ts";
 import { HealthBoard } from "@haumea/core/core/health.ts";
@@ -42,6 +43,7 @@ import { TerminalChannels } from "./terminal.ts";
 const State = Layer.mergeAll(
     HealthBoard.layer,
     MemoryJournal,
+    MemoryLessons,
     MemoryEffects,
     MemoryReceipts,
     Activities.layer,

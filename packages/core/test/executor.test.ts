@@ -1,8 +1,10 @@
 // Tests of the agent Executor: tool tiers, Approvals, the Journal, and recovery after a restart.
 import { prompt } from "./support/prompts.ts";
+import { MemoryLessons } from "../src/core/lessons.ts";
 import { Services } from "../src/app/catalog.ts";
 import { StoredScripts } from "../src/executor/stored-scripts.ts";
 import { DEFAULT_CODE_SETTINGS } from "../src/executor/code-sandbox.ts";
+import { DEFAULT_DELEGATE_SETTINGS } from "../src/executor/delegate-tool.ts";
 import { ChatSchedules } from "../src/app/chat-schedules.ts";
 import { recordingOutbox, sourceFacts } from "./support/ports.ts";
 import { describe, expect, it } from "@effect/vitest";
@@ -147,6 +149,7 @@ const harness = (script: ReadonlyArray<ReadonlyArray<Response.PartEncoded>>) =>
                 keepTokens: 20_000,
                 prompt: prompt("worker.md"),
                 code: DEFAULT_CODE_SETTINGS,
+                delegate: DEFAULT_DELEGATE_SETTINGS,
             }),
             Layer.succeed(Toolbox, { tools }),
             Layer.succeed(PolicySource, {
@@ -163,6 +166,7 @@ const harness = (script: ReadonlyArray<ReadonlyArray<Response.PartEncoded>>) =>
                 Layer.provide(MemoryTimers)
             ),
             MemoryJournal,
+            MemoryLessons,
             MemoryStore,
             Activities.layer,
             Services.none,

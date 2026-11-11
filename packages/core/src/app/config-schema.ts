@@ -101,6 +101,14 @@ export const HaumeaConfigSchema = Schema.Struct({
                     maxOutputChars: Schema.optionalKey(Schema.Number),
                 })
             ),
+            /** The limits of a `haumea_delegate` helper. */
+            delegate: Schema.optionalKey(
+                Schema.Struct({
+                    maxTurns: Schema.optionalKey(Schema.Number),
+                    timeoutSeconds: Schema.optionalKey(Schema.Number),
+                    maxOutputChars: Schema.optionalKey(Schema.Number),
+                })
+            ),
         })
     ),
     sources: Schema.Record(Schema.String, SourceEntry),

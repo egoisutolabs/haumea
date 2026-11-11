@@ -201,6 +201,61 @@ describe("toolTier", () => {
         ).toBe("confirm");
     });
 
+    describe("under an inferred Mandate that rests on a rule", () => {
+        const lets = (tools: ReadonlyArray<string>, enabled = true) => ({
+            ...policy,
+            rules: [{ ...policy.rules[0]!, enabled, tools }],
+        });
+
+        const inferred = mandate({ strength: "inferred", rules: ["alerts"] });
+        const build = call("jenkins_build", "api-staging");
+
+        it("runs an auto tool without a question when the rule names it", () => {
+            expect(toolTier(lets(["jenkins_*"]), build, inferred)).toBe("auto");
+        });
+
+        it("asks first for an auto tool the rule does not name", () => {
+            expect(toolTier(lets(["jira_*"]), build, inferred)).toBe("confirm");
+        });
+
+        it("asks first when the rule that names the tool is off", () => {
+            expect(toolTier(lets(["jenkins_*"], false), build, inferred)).toBe(
+                "confirm"
+            );
+        });
+
+        it("asks first when the Mandate rests on another rule", () => {
+            const other = mandate({ strength: "inferred", rules: ["builds"] });
+
+            expect(toolTier(lets(["jenkins_*"]), build, other)).toBe("confirm");
+        });
+
+        it("does not lift a tool above its tier: confirm stays confirm, deny stays deny", () => {
+            const all = lets(["*"]);
+
+            expect(
+                toolTier(all, call("jenkins_build", "api-prod"), inferred)
+            ).toBe("confirm");
+
+            expect(toolTier(all, call("jira_delete_issue"), inferred)).toBe(
+                "deny"
+            );
+
+            expect(toolTier(all, call("unknown_tool"), inferred)).toBe("deny");
+        });
+
+        it("asks first for a message to people outside the Ticket, also when the rule names it", () => {
+            const outreach = {
+                ...lets(["outreach:*"]),
+                tools: [{ tool: "outreach:devops", tier: "auto" as const }],
+            };
+
+            expect(toolTier(outreach, call("outreach:devops"), inferred)).toBe(
+                "confirm"
+            );
+        });
+    });
+
     it("asks first for any other build", () => {
         expect(
             toolTier(policy, call("jenkins_build", "api-prod"), mandate({}))

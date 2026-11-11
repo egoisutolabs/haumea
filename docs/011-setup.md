@@ -32,26 +32,38 @@ haumea needs Node.js 22.19 or later.
 
 ## 3 The commands
 
-| Command                                           | What it does                                                                                |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `haumea init`                                     | Makes the home directory with a config that starts: the dashboard's conversation, no tools. |
-| `haumea secret set NAME`                          | Stores a secret. You type it or pipe it in; it is never an argument and never printed.      |
-| `haumea secret list`                              | Lists the names the config uses, and which are missing.                                     |
-| `haumea mcp add <name> <url> [--header K=V]`      | Adds a tool server reached over HTTP.                                                       |
-| `haumea mcp add <name> [--env K=V] -- <command>`  | Adds a tool server that is a child process.                                                 |
-| `haumea mcp list`, `haumea mcp remove <name>`     | Lists the tool servers, or removes one.                                                     |
-| `haumea source add <kind> [id]`                   | Adds a Source with its secrets as `env:` names and its part of the Policy.                  |
-| `haumea source list`, `haumea source remove <id>` | Lists the Sources with their routes, or removes one.                                        |
-| `haumea policy`                                   | Shows the Policy in force and where it is.                                                  |
-| `haumea policy allow <source> <id> [name]`        | Lets a person ask for work on a Source.                                                     |
-| `haumea policy tool <pattern> <tier>`             | Sets the tier of the tools a pattern names: `read`, `auto`, `confirm` or `deny`.            |
-| `haumea policy mode <mode>`                       | Sets the accept mode: `off`, `observe` or `auto`.                                           |
-| `haumea doctor`                                   | Checks the setup (section 3.2).                                                             |
-| `haumea serve`                                    | Starts haumea.                                                                              |
-| `haumea ask`                                      | Talks to haumea in the terminal, with the state in memory and no Source.                    |
-| `haumea paths`                                    | Prints where the home, the config, the secrets and the plugins are.                         |
+| Command                                           | What it does                                                                             |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `haumea init`                                     | Makes the home directory with a config that starts. At a terminal it asks for the model. |
+| `haumea secret set NAME`                          | Stores a secret. You type it or pipe it in; it is never an argument and never printed.   |
+| `haumea secret list`                              | Lists the names the config uses, and which are missing.                                  |
+| `haumea mcp add <name> <url> [--header K=V]`      | Adds a tool server reached over HTTP.                                                    |
+| `haumea mcp add <name> [--env K=V] -- <command>`  | Adds a tool server that is a child process.                                              |
+| `haumea mcp list`, `haumea mcp remove <name>`     | Lists the tool servers, or removes one.                                                  |
+| `haumea source add <kind> [id]`                   | Adds a Source with its secrets as `env:` names and its part of the Policy.               |
+| `haumea source list`, `haumea source remove <id>` | Lists the Sources with their routes, or removes one.                                     |
+| `haumea policy`                                   | Shows the Policy in force and where it is.                                               |
+| `haumea policy allow <source> <id> [name]`        | Lets a person ask for work on a Source.                                                  |
+| `haumea policy tool <pattern> <tier>`             | Sets the tier of the tools a pattern names: `read`, `auto`, `confirm` or `deny`.         |
+| `haumea policy mode <mode>`                       | Sets the accept mode: `off`, `observe` or `auto`.                                        |
+| `haumea doctor`                                   | Checks the setup (section 3.2).                                                          |
+| `haumea serve`                                    | Starts haumea in this terminal.                                                          |
+| `haumea service install`                          | Runs haumea in the background, from each login on (section 3.3).                         |
+| `haumea ask`                                      | Talks to haumea in the terminal, with the state in memory and no Source.                 |
+| `haumea paths`                                    | Prints where the home, the config, the secrets and the plugins are.                      |
 
-A first setup:
+The shortest way to a haumea that runs is two commands. `haumea init` asks for the address of the model endpoint, its
+key (not shown as you type) and the two model names; Enter alone keeps a default. It stores the address and the key
+in the secrets file. After `haumea service install`, haumea runs, and you talk to it in the dashboard
+(`http://127.0.0.1:3979`, Ask). It has no tools and no team yet: add them with the commands below.
+
+```sh
+haumea init
+haumea service install
+```
+
+Without a terminal (a pipe, a script, a container), `haumea init` asks nothing, and the secrets are stored by hand.
+A first setup with tools and a team:
 
 ```sh
 haumea init
@@ -86,6 +98,27 @@ haumea again.
 - Which Sources have nobody on the allowed list.
 
 A fault that stops the start has the mark `✗`, and the command ends with code 1. A note has the mark `!`.
+
+### 3.3 haumea as a service
+
+`haumea serve` runs as long as its terminal. `haumea service install` makes haumea a background service of your
+user: it starts at each login, and starts again when it stops.
+
+| Command                    | What it does                                                                        |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `haumea service install`   | Writes the service file and starts the service. Run it again after you move haumea. |
+| `haumea service status`    | Says whether the service runs.                                                      |
+| `haumea service logs`      | Prints the last 100 lines of what haumea wrote.                                     |
+| `haumea service uninstall` | Stops the service and removes its file. The home directory stays.                   |
+
+- On macOS the service is a launchd agent, `~/Library/LaunchAgents/dev.haumea.<name>.plist`. Its output goes to
+  `logs/<name>.log` in the home directory.
+- On Linux it is a systemd user unit, `~/.config/systemd/user/<name>.service`. Its output is in the journal. A user
+  unit stops when you log out, unless you run `loginctl enable-linger` one time.
+- On other systems, run the container (see the README).
+- `--name <name>` gives the service another name than `haumea`, for a second home directory on one computer.
+- The service file names the config file by its full path, and the Node and the `haumea` that ran the command. It
+  holds no secret: the service reads the secrets file as `haumea serve` does.
 
 ## 4 Plugins
 

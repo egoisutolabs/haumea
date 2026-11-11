@@ -4,14 +4,18 @@ import { Context, Effect } from "effect";
 import type { Journal } from "../agent/journal.ts";
 import type { AgentSpec, LoopHooks } from "../agent/loop.ts";
 import type { AgentTool } from "../agent/tool.ts";
+import type { Lessons } from "../core/lessons.ts";
 import type { Ticket } from "../core/models/ticket.ts";
 import type { Destination } from "../core/models/destination.ts";
-import { Outbox, type Store } from "../core/ports.ts";
+import { Outbox, type PolicySource, type Store } from "../core/ports.ts";
 import type { ScheduleBook } from "../core/schedule-book.ts";
+import type { Llm } from "../llm.ts";
 import type { Toolbox } from "../tools/mcp.ts";
 import { codeTool } from "./code-tool.ts";
+import { delegateTool } from "./delegate-tool.ts";
 import type { EngineCalls } from "./engine-calls.ts";
 import type { GuardServices } from "./guard.ts";
+import { lessonTools, mayLearn } from "./lesson-tools.ts";
 import { reachOutTools } from "./reach-out-tool.ts";
 import { reportTool } from "./report-tool.ts";
 import type { ExecutorSettings } from "./runtime.ts";
@@ -32,6 +36,9 @@ export const specOf = (deps: {
     readonly store: Store["Service"];
     readonly book: ScheduleBook["Service"];
     readonly config: ExecutorSettings["Service"];
+    readonly llm: Llm["Service"];
+    readonly lessons: Lessons["Service"];
+    readonly policies: PolicySource["Service"];
     readonly services: Context.Context<GuardServices>;
     readonly stored: ReadonlyArray<StoredScript>;
     readonly destinations: ReadonlyArray<Destination>;
@@ -47,10 +54,12 @@ export const specOf = (deps: {
     const outbox = Context.get(services, Outbox);
 
     return (session: Session) =>
-        Effect.map(promptFor(session.ticket), (system): AgentSpec => {
+        Effect.gen(function* () {
+            const system = yield* promptFor(session.ticket);
+            const policy = yield* deps.policies.current;
             const byName = toolsByName();
 
-            return {
+            const spec: AgentSpec = {
                 system,
                 tools: [
                     ...toolbox.tools,
@@ -77,6 +86,15 @@ export const specOf = (deps: {
                         config.code,
                         stored
                     ),
+                    delegateTool({
+                        session,
+                        hooks: hooksFor(session),
+                        tools: byName,
+                        journal,
+                        model: deps.llm.worker,
+                        settings: config.delegate,
+                        maxResultChars: config.maxResultChars,
+                    }),
                     ...reachOutTools({
                         session,
                         hooks: hooksFor(session),
@@ -85,10 +103,19 @@ export const specOf = (deps: {
                         outbox,
                         calls,
                     }),
+                    ...(mayLearn(policy, session.ticket)
+                        ? lessonTools({
+                              session,
+                              hooks: hooksFor(session),
+                              lessons: deps.lessons,
+                          })
+                        : []),
                 ],
                 maxTurns: config.maxTurns,
                 toolExecution: "sequential",
                 maxResultChars: config.maxResultChars,
             };
+
+            return spec;
         });
 };
