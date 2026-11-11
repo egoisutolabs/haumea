@@ -1,8 +1,13 @@
 // The Source instances of the config: each entry loaded with its kind.
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Predicate } from "effect";
 import { HaumeaConfig } from "../../app/config.ts";
 import { KINDS } from "../catalog.ts";
-import { SourceError, type LoadedSource, type SourceKind } from "../kind.ts";
+import {
+    routePath,
+    SourceError,
+    type LoadedSource,
+    type SourceKind,
+} from "../kind.ts";
 
 /** A loaded instance, and whether the config enables it. */
 export interface RunningSource extends LoadedSource {
@@ -36,11 +41,55 @@ export class Sources extends Context.Service<
     );
 }
 
-/** Load the instances of a `sources` config with a catalog of kinds. */
+type SourcesConfig = typeof HaumeaConfig.Service.sources;
+
+/**
+ * Two enabled instances that receive on one route path, or nothing. Every kind takes its path from the setting
+ * `path`, with `/sources/<id>` as the default. The router keeps one handler of a path, so the other instance would
+ * get no event, without a word.
+ */
+const sharedRoute = (
+    sources: SourcesConfig,
+    loaded: ReadonlyArray<RunningSource>
+): SourceError | undefined => {
+    const taken = new Map<string, string>();
+
+    for (const instance of loaded) {
+        if (!instance.enabled || instance.routes === undefined) continue;
+
+        const given = sources[instance.id]?.settings?.["path"];
+
+        const path = routePath(
+            Predicate.isString(given) ? given : `/sources/${instance.id}`
+        );
+
+        const other = taken.get(path);
+
+        if (other !== undefined)
+            return new SourceError({
+                source: instance.id,
+                message: `The Sources ${other} and ${instance.id} both receive on the path ${path}. Give one of them another \`path\`.`,
+            });
+
+        taken.set(path, instance.id);
+    }
+
+    return undefined;
+};
+
+/** Load the instances of a `sources` config with a catalog of kinds. Two that share a route path stop the start. */
 export const loadInstances = (
-    sources: typeof HaumeaConfig.Service.sources,
+    sources: SourcesConfig,
     kinds: ReadonlyArray<SourceKind>
 ) =>
+    Effect.gen(function* () {
+        const loaded = yield* loadEach(sources, kinds);
+        const shared = sharedRoute(sources, loaded);
+
+        return shared === undefined ? loaded : yield* shared;
+    });
+
+const loadEach = (sources: SourcesConfig, kinds: ReadonlyArray<SourceKind>) =>
     Effect.forEach(Object.entries(sources), ([id, entry]) =>
         Effect.gen(function* () {
             const kind = kinds.find(

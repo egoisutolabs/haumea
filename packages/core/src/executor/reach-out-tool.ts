@@ -109,7 +109,8 @@ export const reachOutTools = (deps: {
                     const problem = yield* limitProblem(
                         journal,
                         session.ticket,
-                        destination
+                        destination,
+                        destinations
                     );
 
                     if (problem !== undefined)

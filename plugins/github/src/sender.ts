@@ -28,6 +28,11 @@ export const marker = (messageId: string): string =>
 /** How far back the sender looks for a comment it posted already. */
 export const MARKER_WINDOW = Duration.hours(6);
 
+/** How many comments GitHub gives in one page, and the most pages the sender reads of one conversation. */
+const PAGE = 100;
+
+export const MARKER_PAGES = 10;
+
 const Comments = Schema.Array(
     Schema.Struct({ body: Schema.optionalKey(Schema.NullOr(Schema.String)) })
 );
@@ -56,27 +61,39 @@ export const channel = (instance: SourceInstance<GithubSettings>) =>
                         Duration.toMillis(MARKER_WINDOW)
                 ).toISOString();
 
-                const response = yield* http.execute(
-                    HttpClientRequest.get(
-                        `${api}/repos/${target.repo}/issues/${target.number}/comments`
-                    ).pipe(
-                        HttpClientRequest.setUrlParams({
-                            since,
-                            per_page: "100",
-                        }),
-                        HttpClientRequest.setHeaders(API_HEADERS),
-                        HttpClientRequest.bearerToken(token)
-                    )
-                );
-
-                const comments =
-                    yield* HttpIncomingMessage.schemaBodyJson(Comments)(
-                        response
+                // A busy conversation has more than one page of comments in the window: read on until a page is
+                // not full. GitHub gives the oldest first, so the comment of this message is on a late page.
+                for (let page = 1; page <= MARKER_PAGES; page++) {
+                    const response = yield* http.execute(
+                        HttpClientRequest.get(
+                            `${api}/repos/${target.repo}/issues/${target.number}/comments`
+                        ).pipe(
+                            HttpClientRequest.setUrlParams({
+                                since,
+                                per_page: String(PAGE),
+                                page: String(page),
+                            }),
+                            HttpClientRequest.setHeaders(API_HEADERS),
+                            HttpClientRequest.bearerToken(token)
+                        )
                     );
 
-                return comments.some((comment) =>
-                    (comment.body ?? "").includes(marker(id))
-                );
+                    const comments =
+                        yield* HttpIncomingMessage.schemaBodyJson(Comments)(
+                            response
+                        );
+
+                    if (
+                        comments.some((comment) =>
+                            (comment.body ?? "").includes(marker(id))
+                        )
+                    )
+                        return true;
+
+                    if (comments.length < PAGE) return false;
+                }
+
+                return false;
             });
 
         const send = (message: OutboundMessage) =>

@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { Effect, Layer } from "effect";
 import { agentsOf, assessmentOf, HaumeaConfig } from "../app/config.ts";
-import { configPath } from "../app/home.ts";
+import { configPath, DEFAULT_STATE } from "../app/home.ts";
 import { policyVersion } from "../core/policy/config.ts";
 import { PolicySource } from "../core/ports.ts";
 import { StoredScripts } from "../executor/stored-scripts.ts";
@@ -85,7 +85,7 @@ export const settingsRoutes = (port: number) =>
                     runtime: {
                         port: config.http?.port ?? 3978,
                         adminPort: port,
-                        state: config.state?.path ?? ".haumea/haumea.db",
+                        state: config.state?.path ?? DEFAULT_STATE,
                     },
                     // A server's name and how haumea reaches it. Its command's environment and its headers hold secrets.
                     mcp: (config.mcp ?? []).map((server) => ({

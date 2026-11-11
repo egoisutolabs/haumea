@@ -48,6 +48,34 @@ describe("registry", () => {
     );
 
     it.effect(
+        "refuses two enabled Sources that receive on one route path, and names both",
+        () =>
+            Effect.gen(function* () {
+                const pair = (enabled: boolean) =>
+                    loadInstances(
+                        {
+                            alerts: {
+                                kind: "datadog",
+                                settings: { secret: "s", path: "/hooks" },
+                            },
+                            deploys: {
+                                kind: "datadog",
+                                enabled,
+                                settings: { secret: "s", path: "hooks" },
+                            },
+                        },
+                        KINDS
+                    ).pipe(Effect.result);
+
+                expect(JSON.stringify(yield* pair(true))).toContain(
+                    "alerts and deploys both receive on the path /hooks"
+                );
+                // One that is turned off takes no path.
+                expect((yield* pair(false))._tag).toBe("Success");
+            })
+    );
+
+    it.effect(
         "reports listening only for an enabled Source whose scope rule accepts the row",
         () =>
             Effect.gen(function* () {

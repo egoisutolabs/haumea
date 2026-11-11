@@ -245,18 +245,24 @@ describe("outreach", () => {
 
                 yield* TestClock.setTime(start);
 
-                const sentBy = (ticketId: string, n: number, at: number) =>
+                const sentBy = (
+                    ticketId: string,
+                    n: number,
+                    at: number,
+                    to = "devops"
+                ) =>
                     journal.begin({
                         id: `${ticketId}-${n}`,
                         ticketId,
-                        tool: "outreach:devops",
+                        tool: `outreach:${to}`,
                         args: {},
                         replay: "unsafe",
                         at,
                     });
 
                 const mine = ticket("explicit");
-                const problem = limitProblem(journal, mine, devops);
+                const all = [devops, owners];
+                const problem = limitProblem(journal, mine, devops, all);
 
                 expect(yield* problem).toBeUndefined();
 
@@ -266,13 +272,16 @@ describe("outreach", () => {
                 yield* TestClock.setTime(start + hour);
                 expect(yield* problem).toBeUndefined();
 
-                // Three in all for one Ticket, however long it waits.
+                // Three in all for one Ticket, to whichever destinations and however long it waits.
                 yield* sentBy("k-1", 2, start + hour);
-                yield* sentBy("k-1", 3, start + 2 * hour);
+                yield* sentBy("k-1", 3, start + 2 * hour, "checkout-owners");
                 yield* TestClock.setTime(start + 9 * hour);
                 expect(yield* problem).toContain(
-                    "already wrote to devops 3 times"
+                    "already wrote to destinations 3 times"
                 );
+                expect(
+                    yield* limitProblem(journal, mine, owners, all)
+                ).toContain("already wrote to destinations 3 times");
 
                 // An alert storm: six Tickets wrote within the hour, so the seventh does not.
                 for (let n = 0; n < OUTREACH_PER_DESTINATION_HOUR; n++)
@@ -280,12 +289,12 @@ describe("outreach", () => {
 
                 const other = { ...mine, id: "k-9" };
 
-                expect(yield* limitProblem(journal, other, devops)).toContain(
-                    "got 6 messages from haumea in the last hour"
-                );
+                expect(
+                    yield* limitProblem(journal, other, devops, all)
+                ).toContain("got 6 messages from haumea in the last hour");
                 yield* TestClock.setTime(start + 11 * hour);
                 expect(
-                    yield* limitProblem(journal, other, devops)
+                    yield* limitProblem(journal, other, devops, all)
                 ).toBeUndefined();
             }).pipe(Effect.provide(MemoryJournal))
     );

@@ -57,6 +57,22 @@ const toolbox = (servers: McpServers) =>
 
 describe("the Toolbox on a real MCP server", () => {
     it.live(
+        "leaves out a tool whose name another tool has, so no two tools answer to one name",
+        () =>
+            Effect.gen(function* () {
+                // Two servers of one name list the same tools: each name is kept one time.
+                const { tools } = yield* toolbox([builds, builds]);
+
+                expect(tools.map((tool) => tool.name)).toEqual([
+                    "builds_echo",
+                    "builds_env",
+                    "builds_fail",
+                    "builds_exit",
+                ]);
+            })
+    );
+
+    it.live(
         "lists the server's tools under its name, and answers a call and a tool error",
         () =>
             Effect.gen(function* () {

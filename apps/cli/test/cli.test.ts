@@ -247,6 +247,26 @@ describe("haumea doctor", () => {
         expect(at.said()).toContain("Ready: haumea serve");
     });
 
+    it("says that the dashboard is off when its port is 0, and names no address", async () => {
+        const at = home(["http://127.0.0.1:9/v1", "k"]);
+
+        await at.run("init");
+        await at.run("secret", "set", "LITELLM_URL");
+        await at.run("secret", "set", "LITELLM_API_KEY");
+
+        const file = join(at.directory, "haumea.json");
+        const config = JSON.parse(readFileSync(file, "utf8"));
+
+        writeFileSync(
+            file,
+            JSON.stringify({ ...config, http: { adminPort: 0 } })
+        );
+
+        expect(await at.run("doctor")).toBe(0);
+        expect(at.said()).toContain("the dashboard is off");
+        expect(at.said()).not.toContain("127.0.0.1:0");
+    });
+
     it("fails for a tool server that does not connect, with its cause", async () => {
         const at = home(["http://127.0.0.1:9/v1", "k"]);
 

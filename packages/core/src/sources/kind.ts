@@ -76,12 +76,15 @@ export interface SourceKind {
 /** The parts of a running instance that a kind builds, after its settings decode. */
 export type SourceParts = Omit<LoadedSource, "id" | "kind">;
 
-/** Define a kind from its settings schema. A settings key that the schema does not know is an error. */
+/**
+ * Define a kind from its settings schema. A settings key that the schema does not know is an error. `make` answers
+ * a `SourceError` for settings that decode and still cannot work: the instance does not load, and the start says why.
+ */
 export const defineSource = <S, I>(definition: {
     readonly kind: string;
     readonly description: string;
     readonly settings: Schema.Codec<S, I>;
-    readonly make: (instance: SourceInstance<S>) => SourceParts;
+    readonly make: (instance: SourceInstance<S>) => SourceParts | SourceError;
 }): SourceKind => ({
     kind: definition.kind,
     description: definition.description,
@@ -96,11 +99,13 @@ export const defineSource = <S, I>(definition: {
                         message: `The settings of ${definition.kind} Source ${id} are not valid: ${String(error)}`,
                     })
             ),
-            Effect.map((settings) => ({
-                id,
-                kind: definition.kind,
-                ...definition.make({ id, settings }),
-            }))
+            Effect.flatMap((settings) => {
+                const made = definition.make({ id, settings });
+
+                return made instanceof SourceError
+                    ? Effect.fail(made)
+                    : Effect.succeed({ id, kind: definition.kind, ...made });
+            })
         ),
 });
 

@@ -68,9 +68,12 @@ export const withSecrets = (env: Env, directory: string) => {
 const under = (directory: string, path: string) =>
     isAbsolute(path) ? path : join(directory, path);
 
+/** Where the state is when the config names no `state.path`, from the config file's directory. */
+export const DEFAULT_STATE = "state/haumea.db";
+
 /** The state file of a config file: `path` as the config gives it, or `state/haumea.db`, next to the config. */
 export const stateFile = (file: string, path: string | undefined): string =>
-    under(dirname(file), path ?? "state/haumea.db");
+    under(dirname(file), path ?? DEFAULT_STATE);
 
 /** A prompt: the named file, or the person's own copy in `prompts/` next to the config, or the package's. */
 const promptAt = (

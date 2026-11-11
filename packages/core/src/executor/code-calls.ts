@@ -2,31 +2,27 @@
 // call (`inner-calls.ts`), so it is checked and recorded as a top-level one and citable as evidence.
 import type { CodemodeTool } from "@earendil-works/pi-codemode";
 import { Effect, Option, Schema } from "effect";
-import type { Journal } from "../agent/journal.ts";
-import type { LoopHooks } from "../agent/loop.ts";
 import { ToolArgs, type AgentTool } from "../agent/tool.ts";
 import { isHostTool } from "./host-tool.ts";
-import { innerCalls, type CodeSession } from "./inner-calls.ts";
+import { innerCalls, type InnerCallsOptions } from "./inner-calls.ts";
 
 export type { CodeSession } from "./inner-calls.ts";
 
-export interface ScriptCallsOptions {
-    readonly session: CodeSession;
-    readonly hooks: LoopHooks;
+export interface ScriptCallsOptions extends InnerCallsOptions {
     readonly tools: ReadonlyMap<string, AgentTool>;
-    readonly journal: Journal["Service"];
-    /** The id of the script's own call; the inner ids hang off it. */
-    readonly outer: string;
     readonly maxCalls: number;
 }
 
+/** What a script tool needs to record its inner calls: the Journal, and the Ticket's list of unknown calls. */
+export type CallRecord = Pick<InnerCallsOptions, "journal" | "uncertain">;
+
 /**
- * The tools of one script run, for the sandbox, and the list of the calls it made (filled as they run). A host tool
- * is not a script's tool. A refused or failed call is an `Error` in the script, with the host's text.
+ * The tools of one script run, for the sandbox, the list of the calls it made (filled as they run), and `cut` for
+ * the end of the run. A host tool is not a script's tool. A refused or failed call is an `Error` in the script, with the host's text.
  */
 export const scriptCalls = (options: ScriptCallsOptions) => {
     const { tools, maxCalls } = options;
-    const { run: inner, calls } = innerCalls(options);
+    const { run: inner, calls, cut } = innerCalls(options);
     let count = 0;
 
     const scriptTools: Array<CodemodeTool> = Array.from(tools.values())
@@ -61,5 +57,5 @@ export const scriptCalls = (options: ScriptCallsOptions) => {
             },
         }));
 
-    return { scriptTools, calls };
+    return { scriptTools, calls, cut };
 };

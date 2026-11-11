@@ -695,7 +695,7 @@ export const ToolsPart = ({ policy, change }: PartProps) => {
             <div className="space-y-1.5">
                 {policy.tools.length === 0 && (
                     <p className="text-sm text-muted-foreground">
-                        No tool rules: each tool's own claim decides.
+                        No tool rules: haumea can call no tool.
                     </p>
                 )}
                 {policy.tools.map((rule, index) => (

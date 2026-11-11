@@ -184,7 +184,11 @@ describe("GitHub comments", () => {
 });
 
 describe("GitHub issues and pull requests", () => {
-    const issue = (action: string, assignee = "nobody"): Delivery => ({
+    const issue = (
+        action: string,
+        assignee = "nobody",
+        updated = "2026-11-06T09:00:00Z"
+    ): Delivery => ({
         event: "issues",
         body: {
             action,
@@ -196,6 +200,7 @@ describe("GitHub issues and pull requests", () => {
                 body: "@haumea-bot please",
                 html_url: "u",
                 created_at: "2026-11-06T09:00:00Z",
+                updated_at: updated,
             },
             repository,
             sender: { login: "alice" },
@@ -218,6 +223,19 @@ describe("GitHub issues and pull requests", () => {
         expect(Option.isNone(toTrigger(issue("assigned", "bob"), gh))).toBe(
             true
         );
+    });
+
+    it("reads a second assignment of the same issue as a new event, and a second delivery of one as the same", () => {
+        const first = trigger(issue("assigned", "haumea-bot"));
+        const again = trigger(issue("assigned", "haumea-bot"));
+
+        const later = trigger(
+            issue("assigned", "haumea-bot", "2026-11-07T10:00:00Z")
+        );
+
+        expect(again.id).toBe(first.id);
+        expect(later.id).not.toBe(first.id);
+        expect(later.at).toBe("2026-11-07T10:00:00Z");
     });
 
     it("reads an opened pull request on its own Thread", () => {
@@ -527,16 +545,24 @@ const fakeApi = (
                         : "";
 
                 // The sender first reads the issue's comments, to see whether its message is there already.
-                if (request.method === "GET")
+                // As GitHub does, it gives them a page of 100 at a time.
+                if (request.method === "GET") {
+                    const page = Number(
+                        new Map(request.urlParams.params).get("page") ?? "1"
+                    );
+
                     return HttpClientResponse.fromWeb(
                         request,
                         new Response(
                             JSON.stringify(
-                                existing.map((text) => ({ body: text }))
+                                existing
+                                    .slice((page - 1) * 100, page * 100)
+                                    .map((text) => ({ body: text }))
                             ),
                             { headers: { "content-type": "application/json" } }
                         )
                     );
+                }
 
                 yield* Ref.update(log, (all) => [
                     ...all,
@@ -619,6 +645,14 @@ describe("GitHub comments out", () => {
                 ]);
 
                 expect(other.sent).toHaveLength(1);
+
+                // A busy conversation: the comment is past the first page of 100.
+                const busy = yield* sendAll(settings, [message], 201, [
+                    ...Array.from({ length: 130 }, (_, n) => `comment ${n}`),
+                    `CI is green again.\n\n${marker("m-1")}`,
+                ]);
+
+                expect(busy.sent).toEqual([]);
             })
     );
 

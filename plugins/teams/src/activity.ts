@@ -93,7 +93,8 @@ export const toTrigger = (
         scope: { row, observed: (settings.observedRows ?? []).includes(row) },
         text: plainText(activity.text ?? ""),
         channels: [channelOf(id, activity.serviceUrl, conversation)],
-        at: activity.timestamp ?? new Date(0).toISOString(),
+        // An activity without its time is taken as of now: the year 1970 would put it before every other message.
+        at: activity.timestamp ?? new Date().toISOString(),
     };
 
     const withApproval: Trigger =

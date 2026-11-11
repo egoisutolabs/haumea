@@ -3,10 +3,9 @@
 // `tools.<name>()` inside takes the normal path (`code-calls.ts`). A script runs only at the version a person stored.
 import type { CodemodeWasmModule } from "@earendil-works/pi-codemode";
 import { Effect, Option, Schema } from "effect";
-import type { Journal } from "../agent/journal.ts";
 import type { LoopHooks, ToolCall } from "../agent/loop.ts";
 import { errorOutput, ToolArgs, type AgentTool } from "../agent/tool.ts";
-import type { CodeSession } from "./code-calls.ts";
+import type { CallRecord, CodeSession } from "./code-calls.ts";
 import type { CodeSettings } from "./code-sandbox.ts";
 import { RUN_SCRIPT_TOOL } from "./host-tool.ts";
 import { runnerOf, scriptToolName } from "./script-runner.ts";
@@ -23,7 +22,7 @@ export const scriptTool = (
     session: CodeSession,
     hooks: LoopHooks,
     tools: ReadonlyMap<string, AgentTool>,
-    journal: Journal["Service"],
+    record: CallRecord,
     wasm: Promise<CodemodeWasmModule>,
     settings: CodeSettings,
     scripts: ReadonlyArray<StoredScript>
@@ -76,7 +75,7 @@ export const scriptTool = (
                 session,
                 hooks,
                 tools,
-                journal,
+                record,
                 wasm,
                 settings,
                 script,

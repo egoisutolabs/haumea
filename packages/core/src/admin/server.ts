@@ -1,6 +1,6 @@
 // The operator's dashboard: a second HTTP listener on the loopback address only (dsh's panel and its loopback API).
 // No other machine can reach it; a person opens it through a tunnel they already have (`kubectl port-forward`, `ssh
-// -L`). `http.adminPort` sets its port; 0 turns it off. The page is the built React app of `web/` (`apps/web/dist`).
+// -L`). `http.adminPort` sets its port; 0 turns it off. The page is the built React app of `apps/web` (`apps/web/dist`).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join } from "node:path";
@@ -42,7 +42,7 @@ const POLICY =
     "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
 const NOT_BUILT =
-    "<!doctype html><title>haumea</title><p>The dashboard is not built. Run <code>pnpm web:install</code> and <code>pnpm web:build</code> in the haumea checkout, then start haumea again. The API of the dashboard answers under <code>/api</code>.</p>";
+    "<!doctype html><title>haumea</title><p>The dashboard is not built. Run <code>pnpm install</code> and <code>pnpm build</code> in the haumea checkout, then start haumea again. The API of the dashboard answers under <code>/api</code>.</p>";
 
 /**
  * The files of the built app, read one time: the page and its assets by name. A request names an asset, never a

@@ -14,7 +14,12 @@ import {
 } from "../agent/tool.ts";
 import { withModel } from "../llm.ts";
 import { DELEGATE_TOOL, isHostTool } from "./host-tool.ts";
-import { callList, innerCalls, type CodeSession } from "./inner-calls.ts";
+import {
+    callList,
+    innerCalls,
+    type CodeSession,
+    type InnerCallsOptions,
+} from "./inner-calls.ts";
 
 /** The limits of a helper, from `agents.delegate` in the config. */
 export interface DelegateSettings {
@@ -53,6 +58,8 @@ export const delegateTool = (deps: {
     readonly hooks: LoopHooks;
     readonly tools: ReadonlyMap<string, AgentTool>;
     readonly journal: Journal["Service"];
+    /** Keep calls whose effect is unknown on the Ticket (invariant 5). */
+    readonly uncertain: InnerCallsOptions["uncertain"];
     readonly model: LanguageModel.LanguageModel;
     readonly settings: DelegateSettings;
     readonly maxResultChars: number;
@@ -85,10 +92,15 @@ export const delegateTool = (deps: {
             const outer =
                 call?.id ?? `delegate:${yield* Clock.currentTimeMillis}`;
 
-            const { run: inner, calls } = innerCalls({
+            const {
+                run: inner,
+                calls,
+                cut,
+            } = innerCalls({
                 session,
                 hooks: deps.hooks,
                 journal: deps.journal,
+                uncertain: deps.uncertain,
                 outer,
             });
 
@@ -139,6 +151,9 @@ export const delegateTool = (deps: {
                 Effect.timeoutOption(Duration.seconds(settings.timeoutSeconds)),
                 Effect.result
             );
+
+            // A call still running when the helper's time ended was cut.
+            yield* cut;
 
             const made = callList(calls);
 
