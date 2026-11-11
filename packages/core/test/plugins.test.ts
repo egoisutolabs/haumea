@@ -59,6 +59,24 @@ const pager = async () => {
     );
 };
 
+it("refuses an instance that receives events and has no secret, with the reason", async () => {
+    const [kind] = await Effect.runPromise(
+        loadPlugins(pluginFiles(setup({ "pager.mjs": PAGER }), []))
+    );
+
+    const loaded = await Effect.runPromise(
+        Effect.result(
+            Option.getOrThrow(Option.fromNullishOr(kind)).load("oncall", {
+                secret: "",
+            })
+        )
+    );
+
+    expect(Result.isFailure(loaded) && loaded.failure.message).toContain(
+        "has no secret"
+    );
+});
+
 const post = async (token: string, body: Schema.Json) => {
     const admitted: Array<Trigger> = [];
     const loaded = await pager();

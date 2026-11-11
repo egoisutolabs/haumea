@@ -168,7 +168,7 @@ The rule: a script gives the agent no power its tools do not have. Every `tools.
 
 Limits (`agents.code` in the config): a deadline per script, tool time included (default 120 seconds; a first line `// @options: {"timeout_ms": N}` asks for more, at most `maxTimeoutSeconds`), at most `maxCalls` inner calls, and a bound on the result text. A `confirm` call inside a script waits for its Approval within the deadline, so the worker prompt asks for such calls at the top level.
 
-After a crash, a script is not replayed (pi replays from a journal of delivered results; haumea does not, in v1): the `haumea_code` call is a host tool, so it gets `interrupted`; each inner call with an intent and no outcome gets `interrupted` too and stays on the Ticket as an unknown outcome (invariant 5), as for any cut call. A script that ends while a call still runs cuts that call: its intent gets the same outcome.
+After a crash, a script is not replayed (pi replays from a journal of delivered results; haumea does not, in v1): the `haumea_code` call is a host tool, so it gets `interrupted`; each inner call with an intent and no outcome gets `interrupted` too and stays on the Ticket as an unknown outcome (invariant 5), as for any cut call. A script that ends while a call still runs (its deadline, an error) cuts that call. The result lists the call as `cancelled` under its own id, its intent gets a cut outcome, and a call that is not `read` stays on the Ticket as an unknown outcome: the write may have happened (`cut` in `packages/core/src/executor/inner-calls.ts`).
 
 ## 8 Stored scripts: `haumea_run_script`
 
@@ -198,7 +198,7 @@ The rule is the rule of a script (section 7): a helper gives the agent no power 
 - A helper knows the Ticket's title and scope and the brief. It does not see the person's messages, the rules of the Ticket or the Lessons. Its history is not the Ticket's transcript: only its calls are stored.
 - A helper runs inside the agent's run: it holds the same worker slot, and a halt of the run ends it. A call that the halt cuts gets the `interrupted` outcome and stays on the Ticket as an unknown outcome (invariant 5). After a crash the `haumea_delegate` call is a host tool, so it gets `interrupted`, and the agent decides whether to ask again.
 
-Limits (`agents.delegate` in the config): at most `maxTurns` model turns (default 12), a deadline of `timeoutSeconds` (default 600) with the tool time in it, and at most `maxOutputChars` (default 12000) of findings. A helper that fails at the model, or that does not end in time, answers an error that lists the calls it made. The agent runs one helper at a time. A helper uses the worker model.
+Limits (`agents.delegate` in the config): at most `maxTurns` model turns (default 12), a deadline of `timeoutSeconds` (default 600) with the tool time in it, and at most `maxOutputChars` (default 12000) of findings. A helper that fails at the model, or that does not end in time, answers an error that lists the calls it made; a call that the deadline cut is `cancelled` there, and stays on the Ticket as an unknown outcome when it is not `read`, as for a script. The agent runs one helper at a time. A helper uses the worker model.
 
 ## 11 Lessons: `haumea_remember`
 

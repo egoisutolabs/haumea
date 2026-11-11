@@ -32,19 +32,55 @@ export class Toolbox extends Context.Service<
             Toolbox,
             Effect.gen(function* () {
                 let late: ReadonlyArray<AgentTool> = [];
+                const names = new Set<string>();
+
+                // A tool's name is the server's and its own, cut to what a provider allows, so two tools can get
+                // one name. A provider refuses a request with two tools of a name, and a rule could not tell them
+                // apart: the first keeps the name, and the other is left out and named in the log.
+                const distinct = (
+                    server: string,
+                    tools: ReadonlyArray<AgentTool>
+                ) =>
+                    Effect.gen(function* () {
+                        const kept = tools.filter((tool) => {
+                            if (names.has(tool.name)) return false;
+
+                            names.add(tool.name);
+
+                            return true;
+                        });
+
+                        const left = tools.filter(
+                            (tool) => !kept.includes(tool)
+                        );
+
+                        if (left.length > 0)
+                            yield* Effect.logWarning(
+                                "tools left out: each has the name of another tool",
+                                {
+                                    server,
+                                    tools: left.map((tool) => tool.name),
+                                }
+                            );
+
+                        return kept;
+                    });
 
                 const first = yield* Effect.forEach(
                     servers,
                     (server) =>
                         connect(server, (tools) =>
-                            Effect.sync(() => {
-                                late = [...late, ...tools];
+                            Effect.map(distinct(server.name, tools), (kept) => {
+                                late = [...late, ...kept];
                             })
-                        ),
+                        ).pipe(Effect.map((tools) => ({ server, tools }))),
                     { concurrency: "unbounded" }
                 );
 
-                const atStart = first.flat();
+                // In the order of the config, so the same tool keeps the name at each start.
+                const atStart = (yield* Effect.forEach(first, (found) =>
+                    distinct(found.server.name, found.tools)
+                )).flat();
 
                 return {
                     get tools() {

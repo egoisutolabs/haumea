@@ -4,10 +4,13 @@ import {
     type CodemodeWasmModule,
 } from "@earendil-works/pi-codemode";
 import { Clock, Effect } from "effect";
-import type { Journal } from "../agent/journal.ts";
 import type { LoopHooks } from "../agent/loop.ts";
 import type { AgentTool, ToolArgs, ToolOutput } from "../agent/tool.ts";
-import { scriptCalls, type CodeSession } from "./code-calls.ts";
+import {
+    scriptCalls,
+    type CallRecord,
+    type CodeSession,
+} from "./code-calls.ts";
 import { formatScriptResult } from "./code-output.ts";
 import { runScript, type CodeSettings } from "./code-sandbox.ts";
 import type { StoredScript } from "./stored-scripts.ts";
@@ -20,7 +23,7 @@ export const runnerOf = (
     session: CodeSession,
     hooks: LoopHooks,
     tools: ReadonlyMap<string, AgentTool>,
-    journal: Journal["Service"],
+    record: CallRecord,
     wasm: Promise<CodemodeWasmModule>,
     settings: CodeSettings,
     script: StoredScript,
@@ -42,11 +45,11 @@ export const runnerOf = (
 
             const started = yield* Clock.currentTimeMillis;
 
-            const { scriptTools, calls } = scriptCalls({
+            const { scriptTools, calls, cut } = scriptCalls({
+                ...record,
                 session,
                 hooks,
                 tools,
-                journal,
                 outer,
                 maxCalls: settings.maxCalls,
             });
@@ -60,6 +63,9 @@ export const runnerOf = (
                 scriptTools,
                 timeoutMs
             );
+
+            // A call still running when the script ended was cut.
+            yield* cut;
 
             const output: ToolOutput = {
                 text: `Script ${script.name} (${script.hash})\n${formatScriptResult(

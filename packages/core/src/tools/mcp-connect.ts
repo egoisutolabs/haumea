@@ -5,7 +5,7 @@ import { ChildProcess } from "effect/process";
 import type { AgentTool } from "../agent/tool.ts";
 import { HealthBoard } from "../core/health.ts";
 import { connection, RECONNECT_AFTER } from "./connection.ts";
-import { childEnv, resolveEnv } from "./mcp-env.ts";
+import { childEnv } from "./mcp-env.ts";
 import type { McpServers } from "./mcp-servers.ts";
 import { broken, toAgentTool, type Link } from "./mcp-tool.ts";
 
@@ -37,14 +37,14 @@ const transportFor = (server: McpServers[number]) =>
         ? McpClient.http({
               url: server.url,
               protocol: protocolOf(server),
-              headers: resolveEnv(server.headers ?? {}),
+              headers: server.headers ?? {},
           })
         : McpClient.stdio({
               command: ChildProcess.make(
                   server.command,
                   [...(server.args ?? [])],
                   {
-                      env: childEnv(process.env, resolveEnv(server.env ?? {})),
+                      env: childEnv(process.env, server.env ?? {}),
                       extendEnv: false,
                   }
               ),

@@ -11,6 +11,7 @@ import { Outbox, type PolicySource, type Store } from "../core/ports.ts";
 import type { ScheduleBook } from "../core/schedule-book.ts";
 import type { Llm } from "../llm.ts";
 import type { Toolbox } from "../tools/mcp.ts";
+import type { CallRecord } from "./code-calls.ts";
 import { codeTool } from "./code-tool.ts";
 import { delegateTool } from "./delegate-tool.ts";
 import type { EngineCalls } from "./engine-calls.ts";
@@ -59,6 +60,13 @@ export const specOf = (deps: {
             const policy = yield* deps.policies.current;
             const byName = toolsByName();
 
+            // The inner calls of a script or a helper are recorded as the agent's own.
+            const record: CallRecord = {
+                journal,
+                uncertain: (cut) =>
+                    calls.recordUncertain(session.ticket.id, cut),
+            };
+
             const spec: AgentSpec = {
                 system,
                 tools: [
@@ -73,7 +81,7 @@ export const specOf = (deps: {
                         session,
                         hooksFor(session),
                         byName,
-                        journal,
+                        record,
                         wasm,
                         config.code
                     ),
@@ -81,7 +89,7 @@ export const specOf = (deps: {
                         session,
                         hooksFor(session),
                         byName,
-                        journal,
+                        record,
                         wasm,
                         config.code,
                         stored
@@ -90,7 +98,7 @@ export const specOf = (deps: {
                         session,
                         hooks: hooksFor(session),
                         tools: byName,
-                        journal,
+                        ...record,
                         model: deps.llm.worker,
                         settings: config.delegate,
                         maxResultChars: config.maxResultChars,

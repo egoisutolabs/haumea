@@ -1,5 +1,6 @@
 // The layers that the config selects: Policy, models, tools, state, and the settings of each part.
 import { outreachToolName } from "../core/models/destination.ts";
+import { DEFAULT_STATE } from "./home.ts";
 import { Destinations } from "./destinations.ts";
 import { StoredScripts } from "../executor/stored-scripts.ts";
 import { Duration, Effect, Layer } from "effect";
@@ -120,7 +121,7 @@ export const ConfiguredState = Layer.unwrap(
     Effect.gen(function* () {
         const config = yield* HaumeaConfig;
 
-        return sqliteAt(config.state?.path ?? ".haumea/haumea.db");
+        return sqliteAt(config.state?.path ?? DEFAULT_STATE);
     })
 );
 

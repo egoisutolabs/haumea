@@ -65,59 +65,65 @@ const run = async (
     await part();
 };
 
+type Command = (context: Context, rest: ReadonlyArray<string>) => Promise<void>;
+
+const showPaths: Command = (context) => {
+    const config = configPath(context.env, context.cwd);
+
+    context.say(
+        [
+            `home     ${homeDir(context.env)}`,
+            `config   ${config}`,
+            `secrets  ${join(dirname(config), ".env")}`,
+            `plugins  ${join(dirname(config), "plugins")}`,
+        ].join("\n")
+    );
+
+    return Promise.resolve();
+};
+
+/** A command that only says a text. */
+const says =
+    (text: () => string): Command =>
+    (context) => {
+        context.say(text());
+
+        return Promise.resolve();
+    };
+
+const showVersion = says(version);
+const showHelp = says(() => HELP);
+
+/** Every command by its first word. A word that is not here is an error: the help, and the exit code 1. */
+const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
+    ["init", init],
+    ["secret", secret],
+    ["mcp", mcp],
+    ["source", source],
+    ["policy", policy],
+    ["doctor", (context) => doctor(context)],
+    ["service", service],
+    ["serve", (context) => run(context, () => import("../serve.ts"))],
+    ["ask", (context) => run(context, () => import("../dev/ask.ts"))],
+    ["version", showVersion],
+    ["--version", showVersion],
+    ["paths", showPaths],
+    ["help", showHelp],
+    ["--help", showHelp],
+]);
+
 /** Run one command line. Answers the exit code. */
 export const command = async (
     context: Context,
     words: ReadonlyArray<string>
 ): Promise<number> => {
     const [name, ...rest] = words;
+    const known = COMMANDS.get(name ?? "help");
 
     try {
-        if (name === "init") await init(context, rest);
-        else if (name === "secret") await secret(context, rest);
-        else if (name === "mcp") await mcp(context, rest);
-        else if (name === "source") await source(context, rest);
-        else if (name === "policy") await policy(context, rest);
-        else if (name === "doctor") await doctor(context);
-        else if (name === "service") await service(context, rest);
-        else if (name === "serve")
-            await run(context, () => import("../serve.ts"));
-        else if (name === "ask")
-            await run(context, () => import("../dev/ask.ts"));
-        else if (name === "--version" || name === "version")
-            context.say(version());
-        else if (name === "paths") {
-            const config = configPath(context.env, context.cwd);
+        await (known ?? showHelp)(context, rest);
 
-            context.say(
-                [
-                    `home     ${homeDir(context.env)}`,
-                    `config   ${config}`,
-                    `secrets  ${join(dirname(config), ".env")}`,
-                    `plugins  ${join(dirname(config), "plugins")}`,
-                ].join("\n")
-            );
-        } else context.say(HELP);
-
-        return name === undefined ||
-            name === "help" ||
-            name === "--help" ||
-            [
-                "init",
-                "secret",
-                "mcp",
-                "source",
-                "policy",
-                "doctor",
-                "service",
-                "serve",
-                "ask",
-                "--version",
-                "version",
-                "paths",
-            ].includes(name)
-            ? 0
-            : 1;
+        return known === undefined ? 1 : 0;
     } catch (error) {
         if (!(error instanceof Problem)) throw error;
 

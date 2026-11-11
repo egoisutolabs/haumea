@@ -1,4 +1,6 @@
-// The environment of a tool server: the `env:NAME` values of its config, and what a child process inherits.
+// The environment of a tool server that is a child process: what it inherits, and the `env` of its config over it.
+// An `env:NAME` value of the config is filled when the config is read (`app/config-env.ts`), where a variable that
+// is not set stops the start; here every value is already the text to use.
 
 /**
  * The variables of haumea's own environment that a tool server started as a child gets: what a program needs to
@@ -43,16 +45,3 @@ export const childEnv = (
     ),
     ...configured,
 });
-
-/** The values of a server's `env` or `headers`: a value `env:NAME` reads the environment variable NAME. */
-export const resolveEnv = (
-    values: Readonly<Record<string, string>>
-): Record<string, string> =>
-    Object.fromEntries(
-        Object.entries(values).map(([key, value]) => [
-            key,
-            value.startsWith("env:")
-                ? (process.env[value.slice(4)] ?? "")
-                : value,
-        ])
-    );

@@ -7,10 +7,13 @@ import {
     type CodemodeWasmModule,
 } from "@earendil-works/pi-codemode";
 import { Clock, Effect, Option, Schema } from "effect";
-import type { Journal } from "../agent/journal.ts";
 import type { LoopHooks } from "../agent/loop.ts";
 import { errorOutput, type AgentTool, type ToolOutput } from "../agent/tool.ts";
-import { scriptCalls, type CodeSession } from "./code-calls.ts";
+import {
+    scriptCalls,
+    type CallRecord,
+    type CodeSession,
+} from "./code-calls.ts";
 import { formatScriptResult } from "./code-output.ts";
 import { runScript, type CodeSettings } from "./code-sandbox.ts";
 import { CODE_TOOL } from "./host-tool.ts";
@@ -25,7 +28,7 @@ export const codeTool = (
     session: CodeSession,
     hooks: LoopHooks,
     tools: ReadonlyMap<string, AgentTool>,
-    journal: Journal["Service"],
+    record: CallRecord,
     wasm: Promise<CodemodeWasmModule>,
     settings: CodeSettings
 ): AgentTool => ({
@@ -60,11 +63,11 @@ export const codeTool = (
             const outer = call?.id ?? `code:${Date.now()}`;
             const started = yield* Clock.currentTimeMillis;
 
-            const { scriptTools, calls } = scriptCalls({
+            const { scriptTools, calls, cut } = scriptCalls({
+                ...record,
                 session,
                 hooks,
                 tools,
-                journal,
                 outer,
                 maxCalls: settings.maxCalls,
             });
@@ -78,22 +81,8 @@ export const codeTool = (
 
             const wallMs = (yield* Clock.currentTimeMillis) - started;
 
-            // A call still running when the script ended was cut: its row says so.
-            for (const row of result.calls) {
-                if (row.status !== "cancelled") continue;
-
-                const cut = calls.find(
-                    (entry) => entry.name === row.name && entry.status === "ok"
-                );
-
-                if (cut === undefined)
-                    calls.push({
-                        id: "-",
-                        name: row.name,
-                        status: "cancelled",
-                        durationMs: 0,
-                    });
-            }
+            // A call still running when the script ended was cut: its row says so, under its own id.
+            yield* cut;
 
             const output: ToolOutput = {
                 text: formatScriptResult(

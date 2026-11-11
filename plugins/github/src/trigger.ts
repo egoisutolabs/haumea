@@ -52,14 +52,23 @@ export const toTrigger = (
                 ),
                 Option.map((event) =>
                     conversationTrigger(instance, {
-                        eventId: `issue:${event.issue.id}:${event.action}`,
+                        // An issue is opened one time, and assigned as often as people like: each assignment
+                        // is an event of its own, and a second delivery of the same one has the same time.
+                        eventId:
+                            event.action === "assigned"
+                                ? `issue:${event.issue.id}:assigned:${event.issue.updated_at ?? ""}`
+                                : `issue:${event.issue.id}:${event.action}`,
                         repo: event.repository.full_name,
                         number: event.issue.number,
                         sender: event.sender,
                         text: titled(event.issue.title, event.issue.body),
                         url: event.issue.html_url,
                         pr: false,
-                        at: event.issue.created_at,
+                        at:
+                            event.action === "assigned"
+                                ? (event.issue.updated_at ??
+                                  event.issue.created_at)
+                                : event.issue.created_at,
                         direct: event.action === "assigned",
                     })
                 )

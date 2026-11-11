@@ -26,6 +26,9 @@ import { orchestratorTools } from "./tools.ts";
 
 export { ORCHESTRATOR } from "./memory.ts";
 
+/** For how many triggers the orchestrator keeps the count of its attempts. */
+const ATTEMPTS_KEPT = 1_000;
+
 /** The settings of the orchestrator: its prompt file, its turn limit, and its compaction limits. */
 export class OrchestratorSettings extends Context.Service<
     OrchestratorSettings,
@@ -67,7 +70,8 @@ export const OrchestratorLive = Layer.effect(
         const system = `${readFileSync(config.prompt, "utf8")}\n\nSources:\n${notes}`;
 
         const state = yield* newAgentState(yield* restored(journal));
-        // The attempts of each trigger, so a card of an expired attempt cannot decide a later one.
+        // The attempts of each trigger, so a card of an expired attempt cannot decide a later one. Only the
+        // newest triggers are kept: a decision of an attempt that old cannot come any more.
         const attempts = new Map<string, number>();
 
         const pending: PendingCards = new Map();
@@ -119,7 +123,17 @@ export const OrchestratorLive = Layer.effect(
                 const attempt = (attempts.get(triggerId) ?? 0) + 1;
                 const id = cardId(triggerId, attempt);
 
+                // Set again at the end of the map, so the oldest entry is the trigger not tried for the longest.
+                attempts.delete(triggerId);
+
                 attempts.set(triggerId, attempt);
+
+                for (const oldest of attempts.keys()) {
+                    if (attempts.size <= ATTEMPTS_KEPT) break;
+
+                    attempts.delete(oldest);
+                }
+
                 pending.set(id, { candidate, verdict, reminded: false });
 
                 // The wait ends with the attempt: a decision that comes later finds no card.

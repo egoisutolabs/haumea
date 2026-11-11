@@ -173,4 +173,41 @@ describe("Ticket lifecycle in the Engine", () => {
                 expect(asked).toEqual([]);
             })
     );
+
+    it.effect(
+        "gives the Ticket the event that says the problem is back, so its agent can hand it back",
+        () =>
+            Effect.gen(function* () {
+                const { engine, store } = yield* harness;
+
+                yield* engine.receive(message("m1"));
+                yield* engine.report("k-m1", {
+                    state: "ready",
+                    text: "fixed",
+                    verify: { thread: "datadog:monitor:7", minutes: 30 },
+                });
+
+                const { addressed: _none, ...event } = message(
+                    "d1",
+                    "monitor 7 alerts again"
+                );
+
+                yield* engine.receive({
+                    ...event,
+                    source: "datadog",
+                    threads: ["datadog:monitor:7"],
+                    actor: { source: "datadog", id: "", human: false },
+                    scope: { row: "events", observed: true },
+                    signal: "failing",
+                    channels: [],
+                });
+
+                expect(
+                    (yield* store.ticket("k-m1"))?.verifying
+                ).toBeUndefined();
+                expect((yield* store.disposition("d1"))?.owners).toEqual([
+                    "k-m1",
+                ]);
+            })
+    );
 });

@@ -150,11 +150,12 @@ export const examine = (context: Context) =>
         )
             note(`tool rules that match no tool: ${some(idle)}`);
 
-        if (dashboardFiles() !== undefined)
-            good(
-                `dashboard on http://127.0.0.1:${config.http?.adminPort ?? 3979}`
-            );
-        else note("the dashboard's page is not built (pnpm web:build)");
+        const adminPort = config.http?.adminPort ?? 3979;
+
+        if (adminPort === 0) note("the dashboard is off (http.adminPort is 0)");
+        else if (dashboardFiles() === undefined)
+            note("the dashboard's page is not built (pnpm build)");
+        else good(`dashboard on http://127.0.0.1:${adminPort}`);
 
         return { lines, problems };
     }).pipe(

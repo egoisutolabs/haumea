@@ -64,6 +64,8 @@ export const reachPart = (part: EnginePart, tickets: Tickets) => {
 
             // The problem is back: the agent gets the event and goes on with the same Assignment.
             yield* tickets.addInput(released, triggerInput(trigger, at, false));
+            // The Ticket owns the event as any request it takes, so its agent can hand it back.
+            yield* tickets.own(trigger.id, [released.id]);
         });
 
     /**

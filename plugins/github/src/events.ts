@@ -52,6 +52,7 @@ export const IssuesEvent = Schema.Struct({
         ...Issue.fields,
         id: Schema.Number,
         created_at: Schema.String,
+        updated_at: Schema.optionalKey(Schema.String),
     }),
     assignee: Schema.optionalKey(Schema.NullOr(Account)),
     repository: Repository,

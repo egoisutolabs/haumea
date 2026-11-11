@@ -38,18 +38,31 @@ export const outreachMessage = (ticket: Ticket, text: string): string =>
 export const limitProblem = (
     journal: Journal["Service"],
     ticket: Ticket,
-    destination: Destination
+    destination: Destination,
+    /** Every destination of the config: the Ticket's total counts the messages to all of them. */
+    destinations: ReadonlyArray<Destination>
 ) =>
     Effect.gen(function* () {
         const now = yield* Clock.currentTimeMillis;
         const hour = Duration.toMillis(Duration.hours(1));
-        const tool = outreachToolName(destination.id);
-        const sent = yield* journal.callsOfTool(tool, 0);
+
+        const sentTo = (entry: Destination) =>
+            journal.callsOfTool(outreachToolName(entry.id), 0);
+
+        const sent = yield* sentTo(destination);
         const own = sent.filter((call) => call.ticketId === ticket.id);
 
-        // Every destination counts for the Ticket's total: the agent names each one, so the list is short.
-        if (own.length >= OUTREACH_PER_TICKET)
-            return `this Ticket already wrote to ${destination.id} ${OUTREACH_PER_TICKET} times. Report what you need to the people of this conversation instead`;
+        const others = yield* Effect.forEach(
+            destinations.filter((entry) => entry.id !== destination.id),
+            sentTo
+        );
+
+        const inAll =
+            own.length +
+            others.flat().filter((call) => call.ticketId === ticket.id).length;
+
+        if (inAll >= OUTREACH_PER_TICKET)
+            return `this Ticket already wrote to destinations ${OUTREACH_PER_TICKET} times, the most it may. Report what you need to the people of this conversation instead`;
 
         const last = own.at(-1)?.at ?? 0;
 

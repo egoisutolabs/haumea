@@ -215,17 +215,16 @@ Rules:
 
 ## 6 Checks
 
-| Command              | Check                                                                                                                                       |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm typecheck`     | TypeScript, strict, with `exactOptionalPropertyTypes`                                                                                       |
-| `pnpm web:typecheck` | The same for the dashboard's page (`web/`)                                                                                                  |
-| `pnpm lint`          | oxlint with the vendored anti-slop rules (`tools/oxlint/anti-slop`), with the Effect rules                                                  |
-| `pnpm fmt:check`     | oxfmt                                                                                                                                       |
-| `pnpm test`          | vitest and `@effect/vitest`. No test calls a real model or a real server.                                                                   |
-| `pnpm check`         | All of the above                                                                                                                            |
-| `pnpm test:sqlite`   | The same tests, with every Engine suite on SQLite in place of the memory Store                                                              |
-| `pnpm coverage`      | The tests with coverage of `src/`. It fails below 80% of statements or of branches.                                                         |
-| `pnpm golden`        | The real assessor model judges candidates with known answers (`packages/core/test/golden/`). It costs tokens, so it is not in `pnpm check`. |
+| Command            | Check                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm typecheck`   | TypeScript, strict, with `exactOptionalPropertyTypes`, in every package and the dashboard's page (`apps/web`)                               |
+| `pnpm lint`        | oxlint with the vendored anti-slop rules (`tools/oxlint/anti-slop`), with the Effect rules                                                  |
+| `pnpm fmt:check`   | oxfmt                                                                                                                                       |
+| `pnpm test`        | vitest and `@effect/vitest`. No test calls a real model or a real server.                                                                   |
+| `pnpm check`       | All of the above                                                                                                                            |
+| `pnpm test:sqlite` | The same tests, with every Engine suite on SQLite in place of the memory Store                                                              |
+| `pnpm coverage`    | The tests with coverage of `src/`. It fails below 80% of statements or of branches.                                                         |
+| `pnpm golden`      | The real assessor model judges candidates with known answers (`packages/core/test/golden/`). It costs tokens, so it is not in `pnpm check`. |
 
 The anti-slop rules have an effect on the code style:
 

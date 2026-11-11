@@ -211,6 +211,70 @@ return "done";`
     );
 
     it.live(
+        "a script that ends with a write in flight lists that call as cancelled under its id, and the Ticket keeps it as unknown",
+        () =>
+            Effect.gen(function* () {
+                const { executor, journal, reports, prompts, requests } =
+                    yield* agentHarness(
+                        [
+                            [
+                                code(
+                                    "c1",
+                                    `// @options: {"timeout_ms": 300}
+await tools.jira_create_issue({ summary: "first" });
+await tools.jira_create_issue({ summary: "hangs" });
+return "never";`
+                                ),
+                            ],
+                            [ready("c2", "Nothing to do.", [])],
+                        ],
+                        {
+                            policy,
+                            tools: [
+                                {
+                                    name: "jira_create_issue",
+                                    readOnly: false,
+                                    run: (args) =>
+                                        args["summary"] === "hangs"
+                                            ? Effect.never
+                                            : Effect.succeed({
+                                                  text: "created",
+                                                  isError: false,
+                                                  terminate: false,
+                                              }),
+                                },
+                            ],
+                            code: {
+                                timeoutSeconds: 3,
+                                maxTimeoutSeconds: 3,
+                                maxCalls: 5,
+                                maxOutputChars: 4000,
+                            },
+                        }
+                    );
+
+                yield* executor.start(ticket, [input]);
+                yield* Queue.take(reports);
+
+                const seen = resultOf((yield* Ref.get(prompts))[1]!, "c1");
+
+                // The first call of the same tool ended well; it does not hide the one that was cut.
+                expect(seen).toContain("[call k-1/c1:1] jira_create_issue: ok");
+                expect(seen).toContain(
+                    "[call k-1/c1:2] jira_create_issue: cancelled"
+                );
+                expect(yield* Queue.take(requests)).toEqual({
+                    method: "recordUncertain",
+                    args: ["k-1", "k-1/c1:2"],
+                });
+                expect((yield* journal.outcome("k-1/c1:2"))?.text).toContain(
+                    "may or may not have taken effect"
+                );
+                expect(yield* journal.unfinished(ticket.id)).toEqual([]);
+            })
+    );
+
+    it.live(
         "a stop during a script leaves its running inner call interrupted and uncertain",
         () =>
             Effect.gen(function* () {

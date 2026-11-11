@@ -75,7 +75,7 @@ docker run -v ~/.config/haumea:/data -p 3978:3978 haumea
 
 ## Watch it work
 
-haumea serves a dashboard for the person who looks after it, on `http://127.0.0.1:3979`: **Ask** (talk to haumea, approve its calls, see what it does while it does it), what needs a person now, whether the background work is healthy, and the full history of each Ticket. Build its page one time with `pnpm web:install && pnpm web:build`. It listens on the loopback address only, so open it from the machine itself, or through `kubectl port-forward pod/<pod> 3979:3979` or `ssh -L 3979:127.0.0.1:3979 <host>`. See [010 The operator's dashboard](docs/010-dashboard.md).
+haumea serves a dashboard for the person who looks after it, on `http://127.0.0.1:3979`: **Ask** (talk to haumea, approve its calls, see what it does while it does it), what needs a person now, whether the background work is healthy, and the full history of each Ticket. In a checkout, build its page one time with `pnpm build`. It listens on the loopback address only, so open it from the machine itself, or through `kubectl port-forward pod/<pod> 3979:3979` or `ssh -L 3979:127.0.0.1:3979 <host>`. See [010 The operator's dashboard](docs/010-dashboard.md).
 
 ## Try it in a terminal
 

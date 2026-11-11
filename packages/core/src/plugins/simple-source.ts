@@ -15,6 +15,7 @@ import { Inbox } from "../sources/inbox.ts";
 import {
     defineSource,
     routePath,
+    SourceError,
     type Sender,
     type SourceInstance,
     type SourceKind,
@@ -200,7 +201,17 @@ const sender = <S>(
 const partsOf = <S>(
     source: SimpleSource<S>,
     instance: SourceInstance<S>
-): SourceParts => {
+): SourceParts | SourceError => {
+    // A route without a secret would answer 401 to every request, and say nothing: refuse the instance instead.
+    if (
+        source.receive !== undefined &&
+        (source.secret?.(instance.settings) ?? "") === ""
+    )
+        return new SourceError({
+            source: instance.id,
+            message: `The ${source.kind} Source ${instance.id} receives events and has no secret: the kind must give \`secret\`, and the settings a value that is not empty. A request sends it in the header \`${HEADER}\`.`,
+        });
+
     const base: SourceParts = {
         scope: () => ({ listened: true, observed: true }),
         notes:
