@@ -73,8 +73,8 @@ haumea does not map an identity on one Source to an identity on a different Sour
 | `explicit` | A person asked the agent. For example, an allowed person mentions the bot in Teams.  |
 | `inferred` | Nobody asked. A rule of the team can let the agent act. A Datadog alert is inferred. |
 
-An inferred Ticket never writes without an Approval.
-The tool guard changes its `auto` tools to `confirm`.
+An inferred Ticket writes without an Approval only with a tool that its rule names.
+For each other tool, the tool guard changes `auto` to `confirm` ([002 Policy](002-policy.md), section 4).
 
 ## 5 Ticket life
 

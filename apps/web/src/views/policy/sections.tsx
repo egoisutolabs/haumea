@@ -176,6 +176,8 @@ const RuleCard = ({
         rule.when === undefined ? "" : JSON.stringify(rule.when)
     );
 
+    const [tools, setTools] = useState((rule.tools ?? []).join(", "));
+
     const invalid = whenOf(when) === "invalid";
 
     return (
@@ -248,6 +250,33 @@ const RuleCard = ({
                     }}
                     aria-invalid={invalid}
                     placeholder='any event (or JSON, such as {"source":"alerts","signal":"failing"})'
+                    className="h-8 font-mono text-xs"
+                />
+            </div>
+            <div className="flex items-center gap-2">
+                <span className="shrink-0 text-xs text-muted-foreground">
+                    Runs without a question
+                </span>
+                <Input
+                    value={tools}
+                    onChange={(event) => {
+                        setTools(event.target.value);
+
+                        const names = event.target.value
+                            .split(",")
+                            .map((name) => name.trim())
+                            .filter((name) => name !== "");
+
+                        const { tools: _old, ...rest } = rule;
+
+                        onChange(
+                            names.length === 0
+                                ? rest
+                                : { ...rest, tools: names }
+                        );
+                    }}
+                    aria-label="Tools this rule's work runs without a question"
+                    placeholder="no tool (or names of auto tools, such as jira_create_issue, records_add_*)"
                     className="h-8 font-mono text-xs"
                 />
             </div>

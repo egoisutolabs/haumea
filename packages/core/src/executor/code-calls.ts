@@ -1,22 +1,14 @@
-// The calls a script makes: each `tools.<name>()` of a `haumea_code` or stored script takes the path of a top-level
-// call through the session's own hooks (owns, authorize, the Journal's intent, the run, the outcome), with the id
-// `<ticket>/<script call>:<n>`, so it is recorded and citable as evidence.
+// The calls a script makes, for the sandbox: each `tools.<name>()` of a `haumea_code` or stored script is an inner
+// call (`inner-calls.ts`), so it is checked and recorded as a top-level one and citable as evidence.
 import type { CodemodeTool } from "@earendil-works/pi-codemode";
-import { Clock, Effect, Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import type { Journal } from "../agent/journal.ts";
-import type { LoopHooks, ToolCall } from "../agent/loop.ts";
-import { errorOutput, ToolArgs, type AgentTool } from "../agent/tool.ts";
-import type { ScriptCall } from "./code-output.ts";
-import { isHostTool, type HostSession } from "./host-tool.ts";
+import type { LoopHooks } from "../agent/loop.ts";
+import { ToolArgs, type AgentTool } from "../agent/tool.ts";
+import { isHostTool } from "./host-tool.ts";
+import { innerCalls, type CodeSession } from "./inner-calls.ts";
 
-/** The text of a call that the script's end cut before its outcome. */
-const CUT_BY_SCRIPT_END =
-    "interrupted: the script ended before this call did. It may or may not have taken effect.";
-
-/** The session as a script tool sees it: the Ticket, and the marker of the call that runs now. */
-export interface CodeSession extends HostSession {
-    tool: { readonly name: string; readonly since: number } | undefined;
-}
+export type { CodeSession } from "./inner-calls.ts";
 
 export interface ScriptCallsOptions {
     readonly session: CodeSession;
@@ -33,62 +25,9 @@ export interface ScriptCallsOptions {
  * is not a script's tool. A refused or failed call is an `Error` in the script, with the host's text.
  */
 export const scriptCalls = (options: ScriptCallsOptions) => {
-    const { session, hooks, tools, journal, outer, maxCalls } = options;
-    const calls: Array<ScriptCall> = [];
-    const marker = session.tool;
+    const { tools, maxCalls } = options;
+    const { run: inner, calls } = innerCalls(options);
     let count = 0;
-
-    const inner = (tool: AgentTool, n: number, innerArgs: ToolArgs) =>
-        Effect.gen(function* () {
-            const id = `${session.ticket.id}/${outer}:${n}`;
-
-            const innerCall: ToolCall = {
-                id,
-                name: tool.name,
-                args: innerArgs,
-            };
-
-            const verdict = yield* hooks.beforeToolCall(innerCall, tool);
-
-            if (!verdict.allowed) {
-                calls.push({
-                    id,
-                    name: tool.name,
-                    status: "error",
-                    durationMs: 0,
-                });
-
-                return errorOutput(verdict.reason);
-            }
-
-            const at = yield* Clock.currentTimeMillis;
-
-            const output = yield* hooks.runTool(innerCall, tool).pipe(
-                // The script ended first: the call's intent, if written, gets its cut outcome.
-                Effect.onInterrupt(() =>
-                    Effect.flatMap(journal.intent(id), (intent) =>
-                        intent === undefined
-                            ? Effect.void
-                            : journal.finish(id, errorOutput(CUT_BY_SCRIPT_END))
-                    )
-                ),
-                Effect.ensuring(
-                    Effect.sync(() => {
-                        // The inner hook cleared the marker of the running call; the script still runs.
-                        session.tool = marker;
-                    })
-                )
-            );
-
-            calls.push({
-                id,
-                name: tool.name,
-                status: output.isError ? "error" : "ok",
-                durationMs: (yield* Clock.currentTimeMillis) - at,
-            });
-
-            return output;
-        });
 
     const scriptTools: Array<CodemodeTool> = Array.from(tools.values())
         .filter((tool) => !isHostTool(tool.name))

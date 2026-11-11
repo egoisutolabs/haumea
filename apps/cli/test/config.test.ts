@@ -111,6 +111,49 @@ describe("config", () => {
         expect(resolved.value).toMatchObject({ key: "k" });
     });
 
+    it("leaves out a setting whose optional reference is not set, and fills one that is", () => {
+        const resolved = resolveEnv(
+            {
+                env: {
+                    CRM: "env?:CRM",
+                    TOKEN: "env?:TOKEN",
+                    STORE: "env:STORE",
+                },
+                args: ["serve", "env?:FLAG"],
+            },
+            { TOKEN: "t1", STORE: "/data", CRM: " " }
+        );
+
+        expect(resolved.missing).toEqual([]);
+
+        expect(resolved.value).toEqual({
+            env: { TOKEN: "t1", STORE: "/data" },
+            args: ["serve"],
+        });
+    });
+
+    it.effect(
+        "still refuses a config whose needed secret is an optional reference that is not set",
+        () =>
+            Effect.gen(function* () {
+                // The key is not an empty text: it is not there, and the shape of the config says that it must be.
+                const result = yield* decodeConfig(
+                    JSON.stringify({
+                        models: {
+                            url: "https://llm.test",
+                            apiKey: "env?:KEY",
+                            worker: "w",
+                            assessor: "a",
+                        },
+                    }),
+                    {}
+                ).pipe(Effect.result);
+
+                expect(JSON.stringify(result)).toContain("apiKey");
+                expect(JSON.stringify(result)).toContain("Failure");
+            })
+    );
+
     it("resolves env references in arrays and nested objects, and leaves other text", () => {
         const resolved = resolveEnv(
             { a: ["env:X", "plain"], b: { c: "env:Y" }, d: 1, e: null },

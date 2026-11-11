@@ -4,6 +4,7 @@ import { prompt } from "./prompts.ts";
 import { Services } from "../../src/app/catalog.ts";
 import { StoredScripts } from "../../src/executor/stored-scripts.ts";
 import { DEFAULT_CODE_SETTINGS } from "../../src/executor/code-sandbox.ts";
+import { DEFAULT_DELEGATE_SETTINGS } from "../../src/executor/delegate-tool.ts";
 import { ChatSchedules } from "../../src/app/chat-schedules.ts";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -131,6 +132,7 @@ export const process = (
                 keepTokens: 20_000,
                 prompt: prompt("worker.md"),
                 code: DEFAULT_CODE_SETTINGS,
+                delegate: DEFAULT_DELEGATE_SETTINGS,
             }),
             Layer.succeed(PolicySource, { current: Effect.succeed(policy) }),
             Layer.succeed(Assessor, { assess: () => Effect.succeed(accept) }),

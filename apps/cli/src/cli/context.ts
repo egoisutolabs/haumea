@@ -1,6 +1,7 @@
 // What every command gets: where it runs, where it prints, and the setup files it works on.
 import { dirname } from "node:path";
 import { configPath } from "@haumea/core/app/home.ts";
+import type { System } from "./service.ts";
 import { readSetup, type Fields } from "./setup-file.ts";
 
 /** A problem a person can fix. The command prints the message and exits with 1. */
@@ -12,6 +13,10 @@ export interface Context {
     readonly say: (text: string) => void;
     /** Read a secret that the person types or pipes in. */
     readonly readSecret: (question: string) => Promise<string>;
+    /** Ask the person at the terminal one question. Absent when no person is there (a pipe, a script). */
+    readonly ask?: (question: string) => Promise<string>;
+    /** The computer, for `haumea service`. */
+    readonly system?: System;
 }
 
 /** The config file of this context and its directory. */

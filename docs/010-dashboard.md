@@ -49,7 +49,7 @@ The actions are the Engine's commands for people (`EngineForPeople`, [007 Durabl
 | Evaluate a message again   | `Engine.reevaluate`    | No such Trigger                                             |
 | Run parked work again      | `EffectQueue.unpark`   | Nothing is parked                                           |
 
-The dashboard changes the Policy only in Settings, as a new revision that a person confirms (section 2). It cannot change the rest of the config: that is the config file, and needs a restart. It answers an Approval only in Ask, for a request that was posted to that conversation, as the operator the Policy lists (section 4).
+The dashboard changes the Policy only in Settings, as a new revision that a person confirms (section 2). Settings also lists the Lessons with where each came from, and a person removes one there (`packages/core/src/admin/lessons.ts`, [008 Agents at work](008-agents.md), section 11); a person does not write one. It cannot change the rest of the config: that is the config file, and needs a restart. It answers an Approval only in Ask, for a request that was posted to that conversation, as the operator the Policy lists (section 4).
 
 ## 4 Ask: the console Source
 

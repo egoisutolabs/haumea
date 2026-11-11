@@ -244,6 +244,7 @@ export interface Rule {
     name: string;
     enabled: boolean;
     instruction: string;
+    tools?: string[];
     when?: {
         source?: string | string[];
         row?: string | string[];
@@ -399,6 +400,21 @@ const act = async (
     return (await response.json()) as Done;
 };
 
+/** A fact haumea keeps from one Ticket for the Tickets after it. */
+export interface Lesson {
+    id: string;
+    text: string;
+    source: string;
+    ticketId: string;
+    by: string;
+    at: number;
+}
+
+export interface LessonsState {
+    lessons: Lesson[];
+    limit: number;
+}
+
 const q = encodeURIComponent;
 
 export const api = {
@@ -414,6 +430,8 @@ export const api = {
     policy: () => read<PolicyState>("/api/policy"),
     savePolicy: (policy: PolicyConfig, base: number) =>
         act("/api/policy", { policy, base }),
+    lessons: () => read<LessonsState>("/api/lessons"),
+    removeLesson: (id: string) => act(`/api/lesson/remove?id=${q(id)}`),
     ask: () => read<AskState>("/api/ask"),
     conversations: () => read<ConversationSummary[]>("/api/ask/conversations"),
     conversation: (id: string) =>

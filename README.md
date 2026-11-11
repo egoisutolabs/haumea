@@ -40,13 +40,14 @@ the config, the secrets, the state and your plugins. See [011 Setup and plugins]
 
 1. Install it: unpack a release and put its `bin/haumea.mjs` on your `PATH` as `haumea`; or in a checkout run
    `pnpm install && pnpm build` and use `pnpm haumea` for `haumea`.
-2. `haumea init` makes the home directory and a first config.
-3. `haumea secret set LITELLM_URL` and `haumea secret set LITELLM_API_KEY` store the model endpoint and its key.
-4. `haumea mcp add <name> <url>` gives it a tool server. `haumea policy tool '<name>_get_*' read` lets it call tools.
-5. `haumea source add teams ops` adds a Source. `haumea policy allow ops <id>` lets a person ask for work there.
-6. `haumea doctor` checks all of it and says what is missing.
-7. `haumea serve` starts it.
-8. Point each Source at its route. The default route of a Source is `https://<host>/sources/<id>`:
+2. `haumea init` makes the home directory and a first config. At a terminal it asks for the model endpoint and its
+   key; without one, `haumea secret set LITELLM_URL` and `haumea secret set LITELLM_API_KEY` store them.
+3. `haumea mcp add <name> <url>` gives it a tool server. `haumea policy tool '<name>_get_*' read` lets it call tools.
+4. `haumea source add teams ops` adds a Source. `haumea policy allow ops <id>` lets a person ask for work there.
+5. `haumea doctor` checks all of it and says what is missing.
+6. `haumea serve` starts it in this terminal. `haumea service install` runs it in the background, from each login
+   on (macOS and Linux).
+7. Point each Source at its route. The default route of a Source is `https://<host>/sources/<id>`:
     - the messaging endpoint of the Azure Bot, for a Teams Source;
     - the webhook URL in Datadog or Jenkins, with the header `x-haumea-token`;
     - the webhook URL of a GitHub repository or App, with its secret (005, section 5).

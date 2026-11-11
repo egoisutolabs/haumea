@@ -3,14 +3,10 @@
 import type { CodemodeResult } from "@earendil-works/pi-codemode";
 import { Schema } from "effect";
 import { bounded } from "../agent/tool.ts";
+import { callList, type InnerCall } from "./inner-calls.ts";
 
 /** One tool call a script made, as the result lists it. */
-export interface ScriptCall {
-    readonly id: string;
-    readonly name: string;
-    readonly status: "ok" | "error" | "cancelled";
-    readonly durationMs: number;
-}
+export type ScriptCall = InnerCall;
 
 const items = (result: CodemodeResult): string => {
     const texts = result.output.flatMap((item) =>
@@ -68,15 +64,6 @@ export const formatScriptResult = (
             ? `return: ${Schema.is(Schema.String)(result.value) ? result.value : JSON.stringify(result.value)}`
             : "";
 
-    const made =
-        calls.length === 0
-            ? "No tool calls were made."
-            : `Tool calls (cite a call id as evidence; a failed one is not undone):\n${calls
-                  .map(
-                      (call) => `[call ${call.id}] ${call.name}: ${call.status}`
-                  )
-                  .join("\n")}`;
-
     const body = [output, returned, errorText(result)]
         .filter((part) => part !== "")
         .join("\n");
@@ -84,7 +71,7 @@ export const formatScriptResult = (
     return [
         head,
         body === "" ? "" : `Output:\n${bounded(body, maxChars)}`,
-        made,
+        callList(calls),
     ]
         .filter((part) => part !== "")
         .join("\n\n");

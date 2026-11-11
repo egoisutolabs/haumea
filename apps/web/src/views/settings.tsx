@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/tooltip";
 import { api, type Settings, type ToolTierView } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { LessonsTab } from "@/views/lessons";
 import { PolicyEditor } from "@/views/policy/editor";
 
 const TIER_TONES = new Map([
@@ -400,6 +401,7 @@ export const SettingsView = () => {
                     <TabsTrigger value="tools">
                         Tools ({data.tools.length})
                     </TabsTrigger>
+                    <TabsTrigger value="lessons">Lessons</TabsTrigger>
                     <TabsTrigger value="runtime">Models and limits</TabsTrigger>
                     <TabsTrigger value="prompts">Prompts</TabsTrigger>
                 </TabsList>
@@ -413,6 +415,9 @@ export const SettingsView = () => {
                 </TabsContent>
                 <TabsContent value="tools">
                     <ToolsTab data={data} />
+                </TabsContent>
+                <TabsContent value="lessons">
+                    <LessonsTab />
                 </TabsContent>
                 <TabsContent value="runtime">
                     <Runtime data={data} />

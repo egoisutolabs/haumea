@@ -174,7 +174,7 @@ The guard finds the tier of the call:
 1. The guard reads the tool rules in order. The first rule that matches gives the tier.
 2. A rule matches when its `tool` glob matches the tool name, and each `args` glob matches the argument value.
 3. There is no default. If no rule matches, the call does not run (`deny`), and the model is told that no rule names the tool. What a tool server says about its own tool, such as the MCP `readOnlyHint`, lets nothing run: every tool the agent may use is named in a rule, read tools too (`{ "tool": "datadog_*", "tier": "read" }`). At start, haumea logs a warning with the connected tools that no rule names, and Settings shows them as `deny`.
-4. If the Mandate is `inferred`, the tier `auto` becomes `confirm`.
+4. If the Mandate is `inferred`, the tier `auto` becomes `confirm`, with one exception: a rule that the Mandate rests on names the tool in its `tools`, and the rule is on. Then the call runs as `auto`. So work that no person asked for writes without a question only where the team said so two times: in the tool rule (`auto`) and in the rule of the work. A rule's `tools` never lifts a `confirm` or a `deny`, and never lets a message to people outside the Ticket (`outreach:<id>`) go without a question.
 
 | Tier      | Effect                                                                                             |
 | --------- | -------------------------------------------------------------------------------------------------- |
@@ -187,7 +187,7 @@ A glob uses `*` for any text. Other characters match only themselves.
 An argument that is not text is matched as its JSON. A field inside an object also has a dotted name, such as `options.env`, so a rule can name it.
 A rule of the tier `read`, `auto` or `confirm` never matches an argument value with a line break: the text after the break could be anything. A `deny` rule does match it, so a line break does not get a call past a `deny`.
 In the arguments of a rule of the tier `read`, `auto` or `confirm`, `*` stops at a `/`: `docs/*` matches `docs/readme.md`, and not `docs/a/b.md` or `docs/../secrets`. `**` matches across `/`: `docs/**` matches every path under `docs/`. A `deny` rule matches as widely as it can: its `*` crosses `/` too.
-Tool names have the form `<server>_<tool>`, for example `jenkins_build_job`. Two kinds of call have names of their own, and need a rule as a tool does: a stored script is `script:<name>`, and a message to people outside the Ticket's conversations is `outreach:<destination id>` ([008 Agents at work](008-agents.md), section 9).
+Tool names have the form `<server>_<tool>`, for example `jenkins_build_job`. Three kinds of call have names of their own, and need a rule as a tool does: a stored script is `script:<name>`, a message to people outside the Ticket's conversations is `outreach:<destination id>` ([008 Agents at work](008-agents.md), section 9), and a change of what haumea keeps for later Tickets is `lesson:<source id>` (section 11 of the same document).
 
 Example:
 
@@ -198,6 +198,23 @@ Example:
 
 The first rule lets an explicit Ticket start any staging build.
 The second rule makes all other builds wait for an Approval.
+
+A rule of the work with `tools`:
+
+```json
+{
+    "id": "alert-triage",
+    "name": "Alert triage",
+    "enabled": true,
+    "when": { "source": "alerts", "signal": "failing" },
+    "instruction": "Triage the alert and record it in Jira.",
+    "tools": ["jira_create_issue"]
+}
+```
+
+A Ticket of this rule creates the Jira issue without a question, if a tool rule gives `jira_create_issue` the tier `auto`.
+What an event says is not a request of a person: the text of an alert or of a transcript can try to steer the agent.
+Name in `tools` only a tool whose worst call you accept without a look, and give the rule a `when` filter, so the assessor cannot accept another event under it.
 
 ## 5 Approvals
 

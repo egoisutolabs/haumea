@@ -9,20 +9,22 @@ Language: ASD-STE100 (Simplified Technical English).
 
 Each part is in the code and has tests. The column `Proof` tells how strong the tests are.
 
-| Part                                                                                                           | Document                   | Proof                                                                             |
-| -------------------------------------------------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------------------------- |
-| Domain records, the gate, rule filters, the judgement, revalidation, tool tiers                                | [002](002-policy.md)       | Tests. The assessor also has golden cases with a real model (`pnpm golden`).      |
-| The Policy in the state, as revisions that a person saves in the dashboard                                     | [002](002-policy.md)       | Tests.                                                                            |
-| Approvals: cards, text answers, expiry, the second Policy check                                                | [002](002-policy.md)       | Tests. Text answers ran on GitHub.                                                |
-| Eval batching, the orchestrator, hand-backs, context follows, Thread membership                                | [006](006-routing.md)      | Tests with a scripted model.                                                      |
-| Durable execution: effects, Assignments, the restart rule, self-repair, the stall watch                        | [007](007-execution.md)    | Tests on SQLite and on memory. The crash matrix stops the process at each commit. |
-| SQLite state, durable timers, the outbox, retention                                                            | [007](007-execution.md)    | Each case runs on SQLite and on memory.                                           |
-| The agent loop, the Executor, intent and outcome, transcript repair, compaction                                | [008](008-agents.md)       | Tests with a scripted model.                                                      |
-| Evidence before `ready`, verifying, watches, bound Threads, schedules, `haumea_code`, stored scripts, outreach | [008](008-agents.md)       | Tests. Verifying has not run against a real system.                               |
-| Sources: `teams`, `datadog`, `webhook`, `github`, `console`                                                    | [009](009-sources.md)      | The translations are tested. Only `github` ran against the real system.           |
-| MCP tool servers: HTTP and child process, connect again after a break                                          | [009](009-sources.md)      | Tests with a test server. The GitHub MCP server ran for real.                     |
-| The operator's dashboard: Ask, Overview, Tickets, Queues, Settings with the Policy editor                      | [010](010-dashboard.md)    | The API is tested. The page has no tests of its own.                              |
-| Operations: `/health`, the health board, OpenTelemetry export, a container image                               | [003](003-architecture.md) | Tests of the health route and the start.                                          |
+| Part                                                                                                           | Document                   | Proof                                                                                    |
+| -------------------------------------------------------------------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| Domain records, the gate, rule filters, the judgement, revalidation, tool tiers                                | [002](002-policy.md)       | Tests. The assessor also has golden cases with a real model (`pnpm golden`).             |
+| The Policy in the state, as revisions that a person saves in the dashboard                                     | [002](002-policy.md)       | Tests.                                                                                   |
+| Approvals: cards, text answers, expiry, the second Policy check                                                | [002](002-policy.md)       | Tests. Text answers ran on GitHub.                                                       |
+| Eval batching, the orchestrator, hand-backs, context follows, Thread membership                                | [006](006-routing.md)      | Tests with a scripted model.                                                             |
+| Durable execution: effects, Assignments, the restart rule, self-repair, the stall watch                        | [007](007-execution.md)    | Tests on SQLite and on memory. The crash matrix stops the process at each commit.        |
+| SQLite state, durable timers, the outbox, retention                                                            | [007](007-execution.md)    | Each case runs on SQLite and on memory.                                                  |
+| The agent loop, the Executor, intent and outcome, transcript repair, compaction                                | [008](008-agents.md)       | Tests with a scripted model.                                                             |
+| Evidence before `ready`, verifying, watches, bound Threads, schedules, `haumea_code`, stored scripts, outreach | [008](008-agents.md)       | Tests. Verifying has not run against a real system.                                      |
+| Helpers (`haumea_delegate`), Lessons (`haumea_remember`)                                                       | [008](008-agents.md)       | Tests with a scripted model. Each ran one time with a real model and a test tool server. |
+| Setup: `haumea init` that asks for the model, `haumea service` (launchd, systemd)                              | [011](011-setup.md)        | Tests of the files and the commands. The service did not run on a real system.           |
+| Sources: `teams`, `datadog`, `webhook`, `github`, `console`                                                    | [009](009-sources.md)      | The translations are tested. Only `github` ran against the real system.                  |
+| MCP tool servers: HTTP and child process, connect again after a break                                          | [009](009-sources.md)      | Tests with a test server. The GitHub MCP server ran for real.                            |
+| The operator's dashboard: Ask, Overview, Tickets, Queues, Settings with the Policy editor                      | [010](010-dashboard.md)    | The API is tested. The page has no tests of its own.                                     |
+| Operations: `/health`, the health board, OpenTelemetry export, a container image                               | [003](003-architecture.md) | Tests of the health route and the start.                                                 |
 
 ## 2 What ran against real systems
 

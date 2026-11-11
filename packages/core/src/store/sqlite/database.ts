@@ -107,6 +107,12 @@ const migrations = {
         // Unused since the current Assignment records whether a run was active (migration `0005_runs`).
         yield* sql`DROP TABLE IF EXISTS runs`;
     }),
+    "0014_lessons": Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+
+        // What haumea keeps from one Ticket for the Tickets after it: one JSON document per row.
+        yield* sql`CREATE TABLE lesson (id TEXT PRIMARY KEY, at INTEGER NOT NULL, body TEXT NOT NULL)`;
+    }),
 };
 
 /** The SQLite client on one file, with every migration applied. */

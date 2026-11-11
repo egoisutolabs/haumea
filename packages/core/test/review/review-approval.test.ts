@@ -1,8 +1,10 @@
 // Regression tests from the 2026-11-06 review: approval registration (R9).
 import { prompt } from "../support/prompts.ts";
+import { MemoryLessons } from "../../src/core/lessons.ts";
 import { Services } from "../../src/app/catalog.ts";
 import { StoredScripts } from "../../src/executor/stored-scripts.ts";
 import { DEFAULT_CODE_SETTINGS } from "../../src/executor/code-sandbox.ts";
+import { DEFAULT_DELEGATE_SETTINGS } from "../../src/executor/delegate-tool.ts";
 import { ChatSchedules } from "../../src/app/chat-schedules.ts";
 import { outboxOf, sourceFacts } from "../support/ports.ts";
 import { describe, expect, it } from "@effect/vitest";
@@ -145,6 +147,7 @@ const harness = (
                 keepTokens: 20_000,
                 prompt: prompt("worker.md"),
                 code: DEFAULT_CODE_SETTINGS,
+                delegate: DEFAULT_DELEGATE_SETTINGS,
             }),
             Layer.succeed(PolicySource, { current: Effect.succeed(policy) }),
             Layer.mergeAll(
@@ -172,6 +175,7 @@ const harness = (
             ),
             Layer.succeed(Approvals, approvalsService),
             MemoryJournal,
+            MemoryLessons,
             MemoryStore,
             Activities.layer,
             Services.none,

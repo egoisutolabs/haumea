@@ -2,6 +2,7 @@
 import { join } from "node:path";
 import { PACKAGE_ROOT } from "./home.ts";
 import { DEFAULT_CODE_SETTINGS } from "../executor/code-sandbox.ts";
+import { DEFAULT_DELEGATE_SETTINGS } from "../executor/delegate-tool.ts";
 import type { HaumeaConfigValue } from "./config-schema.ts";
 
 /** The assessment settings with their defaults. */
@@ -41,4 +42,5 @@ export const agentsOf = (config: HaumeaConfigValue) => ({
             config.agents?.code?.maxOutputChars ??
             DEFAULT_CODE_SETTINGS.maxOutputChars,
     },
+    delegate: { ...DEFAULT_DELEGATE_SETTINGS, ...config.agents?.delegate },
 });
