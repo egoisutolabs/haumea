@@ -350,6 +350,15 @@ it("moves with j and k, approves with a, and denies with d after a reason that g
     await waitFor(() =>
         expect(open()?.getAttribute("data-item")).toBe("k-lang")
     );
+    // A press counts only when the entry has drawn its answer and the list is still: wait for both.
+    await waitFor(() => {
+        expect(document.activeElement).toBe(open());
+        expect(list.hasAttribute("data-settling")).toBe(false);
+        expect(
+            open()?.querySelector<HTMLButtonElement>('[data-action="deny"]')
+                ?.disabled
+        ).toBe(false);
+    });
     await user.keyboard("d");
 
     const why = await screen.findByRole("textbox", {
