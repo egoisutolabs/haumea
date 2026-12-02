@@ -382,7 +382,9 @@ The package uses the public @haumea/core/plugin and @haumea/core/testing entries
 
 @haumea/core and effect are peer dependencies: this package does not bring its own copy.
 In a home, haumea provides both: the plugin runs on the haumea that loads it, so the two
-share one runtime. For npm install in this folder (the types and the tests) npm takes them
+share one runtime. haumea plugin add and haumea plugin update install no peer dependency
+into the home and ask no registry for one; name any other package your plugin needs in
+dependencies. For npm install in this folder (the types and the tests) npm takes them
 from your npm registry. When your registry does not have @haumea/core, install it from a
 haumea checkout: npm install --no-save <checkout>/packages/core
 Keep effect compatible with the version your haumea runs.

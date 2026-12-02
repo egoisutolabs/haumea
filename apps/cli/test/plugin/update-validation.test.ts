@@ -7,6 +7,10 @@ import { command } from "../../src/cli/main.ts";
 import { thisComputer } from "../../src/cli/system.ts";
 import { readSetup, writeSetup } from "../../src/cli/setup-file.ts";
 
+/** The folder that an npm call of the test installed into. */
+const prefixOf = (args: ReadonlyArray<string> | undefined): string =>
+    args?.[args.indexOf("--prefix") + 1] ?? "";
+
 const commandPart =
     'h.command({name:"shared",description:"shared",run:()=>{}})';
 
@@ -53,7 +57,7 @@ const home = (body: string, other = false) => {
     const before = fs.readFileSync(join(dir, "package.json"), "utf8");
 
     const run = vi.fn(async (_file: string, args: ReadonlyArray<string>) => {
-        const stage = args[3] ?? "";
+        const stage = args[args.indexOf("--prefix") + 1] ?? "";
         expect(fs.readFileSync(join(stage, "package.json"), "utf8")).toBe(
             before
         );
@@ -138,5 +142,5 @@ it("publishes compatible configured code and its lock together, preserving activ
     );
     expect(fs.readFileSync(at.file, "utf8")).toBe(before);
     expect(at.run).toHaveBeenCalledTimes(1);
-    expect(fs.existsSync(at.run.mock.calls[0]?.[1][3] ?? "")).toBe(false);
+    expect(fs.existsSync(prefixOf(at.run.mock.calls[0]?.[1]))).toBe(false);
 });

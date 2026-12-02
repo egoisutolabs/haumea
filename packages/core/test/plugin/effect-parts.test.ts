@@ -183,8 +183,11 @@ describe("the parts of a plugin written with Effect", () => {
                     "missing",
                 ]).pipe(Effect.flip);
 
-                expect(failure).toBeInstanceOf(NoSuchTeam);
-                expect(failure.message).toBe("No team has that name.");
+                // The failure crosses out of the plugin's fiber as a copy that the host owns: its tag and its text.
+                expect(failure).toMatchObject({
+                    _tag: "NoSuchTeam",
+                    message: "No team has that name.",
+                });
             })
     );
 

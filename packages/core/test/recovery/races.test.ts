@@ -38,9 +38,9 @@ it.effect(
             expect(
                 (yield* h.store.ticket(h.ticket.id))?.uncertain ?? []
             ).toEqual([]);
-            expect((yield* h.journal.outcome("cut"))?.text).toContain(
-                "host confirmed"
-            );
+            expect(
+                (yield* h.journal.outcome(h.ticket.id, "cut"))?.text
+            ).toContain("host confirmed");
             expect(h.counts()).toEqual({ runs: 0, lookups: 1 });
         })
 );
@@ -67,7 +67,9 @@ it.effect(
             }).pipe(Effect.exit);
 
             expect(lost._tag).toBe("Failure");
-            expect(yield* h.journal.outcome("cut")).toBeUndefined();
+            expect(
+                yield* h.journal.outcome(h.ticket.id, "cut")
+            ).toBeUndefined();
             expect(
                 (yield* h.store.ticket(h.ticket.id))?.uncertain?.[0]?.checkedAt
             ).toBeUndefined();

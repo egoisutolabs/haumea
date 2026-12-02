@@ -114,6 +114,41 @@ export interface SourceKind {
 /** The parts of a running instance that a kind builds, after its settings decode. */
 export type SourceParts = Omit<LoadedSource, "id" | "kind" | "redact">;
 
+/** A settings Schema as the JSON Schema an editor reads, with its local definitions. */
+export const settingsDocument = <S, I>(
+    settings: Schema.Codec<S, I>
+): JsonSchema.JsonSchema => {
+    const document = Schema.toJsonSchemaDocument(settings, {
+        onExcessProperty: "error",
+    });
+
+    return { ...document.schema, $defs: document.definitions };
+};
+
+/**
+ * The settings of one instance, decoded strictly. Settings that do not fit are one `SourceError` whose sentence
+ * names each mistake with its place in the config.
+ */
+export const decodedSettings = <S, I>(
+    kind: string,
+    settings: Schema.Codec<S, I>,
+    settingsSchema: JsonSchema.JsonSchema,
+    id: string,
+    raw: Readonly<Record<string, Schema.Json>>
+): Effect.Effect<S, SourceError> =>
+    Schema.decodeUnknownEffect(
+        settings,
+        STRICT
+    )(raw).pipe(
+        Effect.mapError(
+            (error) =>
+                new SourceError({
+                    source: id,
+                    message: `The settings of ${kind} Source ${id} are not valid: ${refusedSettingsMistakes(settingsSchema, error, raw, `sources.${id}.settings`, `a ${kind} Source`).join(" ")}`,
+                })
+        )
+    );
+
 /** Define a kind with strict settings. `make` can refuse valid settings that still cannot work. */
 export const defineSource = <S, I>(definition: {
     readonly kind: string;
@@ -122,14 +157,7 @@ export const defineSource = <S, I>(definition: {
     readonly settings: Schema.Codec<S, I>;
     readonly make: (instance: SourceInstance<S>) => SourceParts | SourceError;
 }): SourceKind => {
-    const document = Schema.toJsonSchemaDocument(definition.settings, {
-        onExcessProperty: "error",
-    });
-
-    const settingsSchema = {
-        ...document.schema,
-        $defs: document.definitions,
-    };
+    const settingsSchema = settingsDocument(definition.settings);
 
     return {
         kind: definition.kind,
@@ -137,17 +165,13 @@ export const defineSource = <S, I>(definition: {
         setup: definition.setup,
         settingsSchema,
         load: (id, raw) =>
-            Schema.decodeUnknownEffect(
+            decodedSettings(
+                definition.kind,
                 definition.settings,
-                STRICT
-            )(raw).pipe(
-                Effect.mapError(
-                    (error) =>
-                        new SourceError({
-                            source: id,
-                            message: `The settings of ${definition.kind} Source ${id} are not valid: ${refusedSettingsMistakes(settingsSchema, error, raw, `sources.${id}.settings`, `a ${definition.kind} Source`).join(" ")}`,
-                        })
-                ),
+                settingsSchema,
+                id,
+                raw
+            ).pipe(
                 Effect.flatMap((settings) => {
                     const made = definition.make({ id, settings });
 

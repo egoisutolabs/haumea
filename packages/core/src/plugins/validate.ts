@@ -5,7 +5,6 @@ import { Predicate, Schema } from "effect";
 import type { SourceKind } from "../sources/kind.ts";
 import { PluginAgent } from "./agent.ts";
 import { type Contribution, isBound, TAG } from "./contribution.ts";
-import { isPluginHost } from "./declared/host.ts";
 import { LOOSE, schemaFault, schemaFaults, STRICT } from "./fault.ts";
 import { toolFault } from "./tool.ts";
 import { PluginModel } from "./models.ts";
@@ -126,13 +125,7 @@ export const partProblems = (
             "its parts were not made with `haumea.plugin({ ... })`. Give the parts to it: an object that only has their form is not loaded.",
         ];
 
-    // The host of a plugin's parts is not a part an author writes: `haumea.plugin` set it.
-    const { host, ...written } = part;
-
-    const checked = Schema.decodeUnknownResult(
-        Parts,
-        STRICT
-    )(isPluginHost(host) ? written : part);
+    const checked = Schema.decodeUnknownResult(Parts, STRICT)({ ...part });
 
     if (checked._tag === "Failure") {
         // A broken tool is told by its own sentence, which says more than "tools[0].description is missing".

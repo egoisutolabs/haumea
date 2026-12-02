@@ -21,6 +21,8 @@ it("migrates queued state intact and never reuses a committed identity after reo
         -- A database at migration 8 has the outbox of migration 6; a later migration adds a column to it.
         CREATE TABLE outbox (id TEXT PRIMARY KEY, body TEXT NOT NULL, state TEXT NOT NULL, attempts INTEGER NOT NULL, next_at INTEGER NOT NULL, error TEXT);
         CREATE TABLE tickets (id TEXT PRIMARY KEY, open INTEGER NOT NULL, body TEXT NOT NULL);
+        -- The Journal's calls of migration 1; a later migration changes their key.
+        CREATE TABLE tool_calls (id TEXT PRIMARY KEY, ticket_id TEXT NOT NULL, intent TEXT NOT NULL, outcome TEXT);
         CREATE TABLE approvals (id TEXT PRIMARY KEY, body TEXT NOT NULL, state TEXT NOT NULL);
         CREATE TABLE decisions (id TEXT PRIMARY KEY, thread_key TEXT NOT NULL, body TEXT NOT NULL);
         CREATE TABLE effect (kind TEXT NOT NULL, key TEXT NOT NULL, payload TEXT NOT NULL, seq INTEGER NOT NULL, generation INTEGER NOT NULL, attempts INTEGER NOT NULL, due INTEGER NOT NULL, error TEXT NOT NULL, PRIMARY KEY (kind, key));

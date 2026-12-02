@@ -1,6 +1,6 @@
 // One tool call of a run, after the guard allowed it: a guarded call has its intent in the Journal before it runs
 // and its outcome after; a host tool writes no intent. Each call that ran gets one log line.
-import { Clock, Effect } from "effect";
+import { Cause, Clock, Effect } from "effect";
 import type { CallIntent, Journal, Replay } from "../../agent/journal.ts";
 import { type LiveTexts, toolProgress } from "../../agent/live-text.ts";
 import type { ToolCall } from "../../agent/loop.ts";
@@ -13,6 +13,7 @@ import type { EngineCalls } from "../engine-calls.ts";
 import type { Guard } from "../guard.ts";
 import { NOT_OWNER } from "../host/tool.ts";
 import type { HostExecution, HostToolRules } from "../host/tool-catalog.ts";
+import { diedOutput, logToolDied } from "../run-died.ts";
 import type { Session } from "../session.ts";
 import { ticketFacts } from "./gates.ts";
 
@@ -145,14 +146,27 @@ const runGuardedTool = (
 
         const ticket = ticketFacts(session.ticket);
 
-        const output = yield* tool
-            .run(
+        // `suspend`: a tool that throws before it gives its effect dies here too, not in the run.
+        const output = yield* Effect.suspend(() =>
+            tool.run(
                 call.args,
                 progress === undefined
                     ? { id: call.id, ticket }
                     : { id: call.id, ticket, progress: progress.show }
             )
-            .pipe(Effect.ensuring(Effect.sync(() => progress?.close())));
+        ).pipe(
+            // A tool whose run dies ends this call, not the run: a write that died may have happened.
+            Effect.catchDefect((defect) =>
+                Effect.as(
+                    logToolDied(
+                        { id: call.id, tool: tool.name },
+                        Cause.die(defect)
+                    ),
+                    diedOutput(replay)
+                )
+            ),
+            Effect.ensuring(Effect.sync(() => progress?.close()))
+        );
 
         // A write whose answer was lost may have happened: it stays on the Ticket as unknown. A read changed
         // nothing, so the agent can call it again. The Ticket records it before the call gets its outcome: a
@@ -163,10 +177,11 @@ const runGuardedTool = (
             ]);
 
         // The call ended here, as this process saw it: the time between the intent and this is its duration.
-        yield* journal.finish(call.id, {
-            ...output,
-            endedAt: yield* Clock.currentTimeMillis,
-        });
+        yield* journal.finish(
+            call.id,
+            { ...output, endedAt: yield* Clock.currentTimeMillis },
+            session.ticket.id
+        );
 
         const ran: Ran = {
             output,

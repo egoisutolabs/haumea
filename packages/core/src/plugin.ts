@@ -156,8 +156,10 @@ export {
     wrongSecret,
 } from "./sources/refusal.ts";
 
+/** A Source kind of the full contract, confined as every part of a plugin is (`plugins/declared/source.ts`). */
+export { declareFullSource as defineSource } from "./plugins/declared/source.ts";
+
 export {
-    defineSource,
     listensToAll,
     routePath,
     SourceError,

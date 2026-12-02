@@ -51,7 +51,10 @@ describe("startup deadline and contract", () => {
                 "The plugin slow-client did not start: it was not ready after 30 seconds"
             );
 
+            // A plugin's start runs on a fiber of its own: its interruption takes one more turn of the scheduler,
+            // which the fake timers run only when time passes.
             await vi.advanceTimersByTimeAsync(30_001);
+            await vi.advanceTimersByTimeAsync(10);
             await failed;
             expect(stopped).toHaveBeenCalledOnce();
             expect(interrupted).toHaveBeenCalledOnce();

@@ -152,7 +152,7 @@ describe("host tool execution", () => {
                 expect(yield* Ref.get(h.fences)).toEqual(["ticket/attempt"]);
                 expect(yield* Ref.get(h.ran)).toEqual(["haumea_schedule"]);
                 expect(
-                    yield* h.journal.intent("haumea_schedule")
+                    yield* h.journal.intent(ticket.id, "haumea_schedule")
                 ).toBeUndefined();
             })
     );
@@ -199,10 +199,10 @@ describe("host tool execution", () => {
                 );
                 expect(yield* Ref.get(h.ran)).toEqual(["haumea_unregistered"]);
                 expect(
-                    yield* h.journal.intent("haumea_unregistered")
+                    yield* h.journal.intent(ticket.id, "haumea_unregistered")
                 ).toMatchObject({ replay: "unsafe" });
                 expect(
-                    yield* h.journal.outcome("haumea_unregistered")
+                    yield* h.journal.outcome(ticket.id, "haumea_unregistered")
                 ).toMatchObject(textOutput("done"));
             })
     );

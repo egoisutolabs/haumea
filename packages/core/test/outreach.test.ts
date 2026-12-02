@@ -158,7 +158,7 @@ describe("outreach", () => {
                 });
 
                 // The call is recorded under the destination's own name, as any tool call of the Ticket.
-                expect(yield* journal.intent("c1")).toMatchObject({
+                expect(yield* journal.intent("k-1", "c1")).toMatchObject({
                     tool: "outreach:devops",
                     replay: "unsafe",
                 });

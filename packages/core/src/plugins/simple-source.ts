@@ -4,13 +4,16 @@
 // (`source/sender.ts`), the rows it listens to, the thread it binds and its notes.
 import { Effect, Schema } from "effect";
 import {
-    defineSource,
+    decodedSettings,
+    settingsDocument,
     SourceError,
     type ScopeView,
     type SourceInstance,
     type SourceKind,
     type SourceParts,
 } from "../sources/kind.ts";
+import { type PluginHost, pluginHost } from "./declared/host.ts";
+import { hostError } from "./declared/plain.ts";
 import { PluginRedactor, type Redactor } from "./redact.ts";
 import { checkedSource, type SimpleSource } from "./source/definition.ts";
 import { triggerEvent } from "./source/event.ts";
@@ -144,29 +147,66 @@ const partsOf = <S>(
 
 /**
  * The Source kind of a bound simple definition. A wrong definition throws here, when the plugin loads, with a sentence that
- * names the field.
+ * names the field. The kind is the host's own: its route, its poll loop and its sender are the host's code, which
+ * stores every event through the Inbox, and each function of the plugin inside them runs through the plugin's
+ * host. The Schema of the settings is the plugin's, so an instance's settings are decoded in the plugin's fiber.
  */
-export const simpleSource = <S>(definition: SimpleSource<S>): SourceKind => {
+export const simpleSource = <S>(
+    definition: SimpleSource<S>,
+    host: Pick<PluginHost, "step"> = pluginHost()
+): SourceKind => {
     const source = checkedSource(definition);
+    const settingsSchema = settingsDocument(source.settings);
 
-    // The redactor of the plugin is known when an instance loads: the route tells a sender nothing secret.
-    const kind = (redact: Redactor) =>
-        defineSource({
-            kind: source.kind,
-            description: source.description,
-            settings: source.settings,
-            setup: source.setup,
-            make: (instance) => partsOf(source, instance, redact),
-        });
+    const kind: SourceKind = {
+        kind: source.kind,
+        description: source.description,
+        setup: source.setup,
+        settingsSchema,
+        load: (id, raw) =>
+            Effect.gen(function* () {
+                // The redactor of the plugin is known when an instance loads: the route tells a sender nothing
+                // secret.
+                const redact = yield* PluginRedactor;
 
-    return {
-        ...kind((text) => text),
-        load: (id, settings) =>
-            Effect.flatMap(PluginRedactor, (redact) =>
-                kind(redact).load(id, settings)
-            ),
+                const settings = yield* host.step(
+                    Effect.mapError(
+                        decodedSettings(
+                            source.kind,
+                            source.settings,
+                            settingsSchema,
+                            id,
+                            raw
+                        ),
+                        hostError
+                    ),
+                    // The decoded settings are the plugin's own value: only its functions read them.
+                    { ownAnswer: true }
+                );
+
+                const made = partsOf(source, { id, settings }, redact);
+
+                return made instanceof SourceError
+                    ? yield* made
+                    : { id, kind: source.kind, ...made };
+            }),
     };
+
+    return hostKind(kind);
 };
+
+/** The kinds that the host built itself. A kind that a plugin wrote is not among them. */
+const hostKinds = new WeakSet<object>();
+
+const hostKind = (kind: SourceKind): SourceKind => {
+    hostKinds.add(kind);
+
+    return Object.freeze(kind);
+};
+
+/** Whether the host built this kind itself, so that every function of a plugin in it runs through a host. */
+export const isHostKind = <Kind extends object>(kind: Kind): boolean =>
+    hostKinds.has(kind);
 
 /** Settings without a form: whatever the config gives. For a kind that checks them itself, or has none. */
 export const anySettings = Schema.Record(Schema.String, Schema.Json);

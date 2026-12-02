@@ -82,10 +82,12 @@ for (const answer of ["done", "not done"] as const) {
                             const h = yield* open(file);
                             yield* h.recover();
                             expect(
-                                (yield* h.journal.outcome("cut"))?.isError
+                                (yield* h.journal.outcome(h.ticket.id, "cut"))
+                                    ?.isError
                             ).toBe(answer === "not done");
                             expect(
-                                (yield* h.journal.outcome("cut"))?.reconciled
+                                (yield* h.journal.outcome(h.ticket.id, "cut"))
+                                    ?.reconciled
                             ).toBe(answer);
                             expect(h.counts()).toEqual({ runs: 0, lookups: 0 });
 
@@ -107,7 +109,8 @@ for (const answer of ["done", "not done"] as const) {
                                     ?.uncertain?.[0]?.checkedAt
                             ).toBe(checked);
                             expect(
-                                (yield* h.journal.outcome("cut"))?.reconciled
+                                (yield* h.journal.outcome(h.ticket.id, "cut"))
+                                    ?.reconciled
                             ).toBe(answer);
                             expect(h.counts()).toEqual({ runs: 0, lookups: 0 });
                         })

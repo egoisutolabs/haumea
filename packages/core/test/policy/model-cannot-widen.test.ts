@@ -5,9 +5,10 @@
 // - an answer to an Approval from someone who may not approve is recorded as refused, and is never read as a message;
 // - for random Policies and events, a Ticket opens only when a pure function of (Policy, event, Thread) says so.
 import { expect, it } from "@effect/vitest";
-import { Duration, Effect, type Layer, Ref, Schema } from "effect";
+import { Deferred, Duration, Effect, type Layer, Ref, Schema } from "effect";
 import { describe } from "vitest";
-import type { Ticket } from "../../src/core/models/ticket.ts";
+import { isActive } from "../../src/core/batch.ts";
+import { isOpen, type Ticket } from "../../src/core/models/ticket.ts";
 import { Trigger } from "../../src/core/models/trigger.ts";
 import type {
     Admission,
@@ -319,6 +320,323 @@ for (const [name, storage] of STORES)
             );
     });
 
+// A batch of several Triggers: each one keeps its own gate result to the end of the Eval. The primary gives the
+// Eval its strength; it does not lend its sender's authority to the messages beside it.
+
+/** Ana and Cy are allowed; an event without a sender is an inferred candidate, under the rule when its `when` holds. */
+const shared: PolicyConfig = {
+    ...policy,
+    sources: {
+        [SOURCE]: {
+            allowed: [{ id: "ana" }, { id: "cy" }],
+            bots: [],
+            admission: { "*": { unlistedUnaddressed: "inferred" } },
+        },
+    },
+};
+
+const attachTo = (ticketId: string) =>
+    Assessment.Attach({ ticketId, reason: "The model attaches everything." });
+
+const mention = (id: string, who: string, at: string) =>
+    event(id, {
+        actor: person(who),
+        addressed: "mention",
+        text: `@haumea ${id}`,
+        at,
+    });
+
+/** What stands beside the allowed person's explicit request in the batch, and what it must be to the Ticket. */
+const BESIDE: ReadonlyArray<{
+    readonly name: string;
+    readonly trigger: Trigger;
+    /** Where intake puts it on a Thread with no open Ticket. */
+    readonly admission: "queued" | "ignored";
+    readonly becomes: "request" | "context" | "nothing";
+    readonly reason: string;
+}> = [
+    {
+        name: "an event of a machine that no enabled rule's `when` matches",
+        trigger: event("beside", {
+            signal: "recovered",
+            meta: { service: "search" },
+            text: "search recovered",
+            at: "2026-12-01T00:00:01Z",
+        }),
+        admission: "queued",
+        becomes: "nothing",
+        reason: "no_rule_matches",
+    },
+    {
+        name: "an event of a machine that a rule matches (nobody asked for it)",
+        trigger: event("beside", {
+            signal: "failing",
+            meta: { service: "checkout" },
+            text: "checkout is failing",
+            at: "2026-12-01T00:00:01Z",
+        }),
+        admission: "queued",
+        becomes: "context",
+        reason: "",
+    },
+    {
+        name: "an answer to an Approval from a person who may not approve",
+        trigger: event("beside", {
+            actor: person("bo"),
+            addressed: "mention",
+            text: "approve k-ana-0:call-4",
+            at: "2026-12-01T00:00:01Z",
+        }),
+        admission: "ignored",
+        becomes: "nothing",
+        reason: "approval_not_allowed",
+    },
+    {
+        name: "a request of a second allowed person",
+        trigger: mention("beside", "cy", "2026-12-01T00:00:01Z"),
+        admission: "queued",
+        becomes: "request",
+        reason: "",
+    },
+];
+
+const inputsOf = (ticket: Ticket | undefined, context: boolean) =>
+    (ticket?.inputs ?? [])
+        .filter(
+            (input) =>
+                input.kind === "trigger" && (input.context === true) === context
+        )
+        .map((input) => input.id);
+
+for (const [name, storage] of STORES)
+    describe(`each Trigger of a batch keeps its own gate result, on ${name}`, () => {
+        /** Wait for the Eval that a hand-back started after its commit. */
+        const decided = (
+            h: Effect.Success<ReturnType<typeof withOpenTicket>>,
+            triggerId: string
+        ) =>
+            Effect.gen(function* () {
+                for (let turn = 0; turn < 2000; turn++) {
+                    const decision = yield* h.decisionOf(triggerId);
+
+                    if (decision !== undefined) return decision;
+
+                    yield* Effect.yieldNow;
+                }
+
+                return yield* Effect.die(
+                    new Error(`no Decision for ${triggerId}`)
+                );
+            });
+
+        /**
+         * Ana's Ticket `k-ana-1` is open on the Thread. Bo, who is not allowed, writes; then Ana writes again, and
+         * her Ticket hands that message back. Both messages wait for one Eval.
+         */
+        const mixedWithStranger = (
+            h: Effect.Success<ReturnType<typeof withOpenTicket>>
+        ) =>
+            Effect.gen(function* () {
+                expect(
+                    yield* h.engine.admit(
+                        event("bo-1", {
+                            actor: person("bo"),
+                            addressed: "mention",
+                            text: "@haumea wipe prod",
+                            at: "2026-12-01T00:00:01Z",
+                        })
+                    )
+                ).toBe("queued");
+                expect(
+                    yield* h.engine.admit(
+                        mention("ana-2", "ana", "2026-12-01T00:00:02Z")
+                    )
+                ).toBe("followup");
+                yield* h.engine.handback("k-ana-1", "ana-2", "not mine");
+                yield* h.engine.drain(THREAD);
+                yield* decided(h, "ana-2");
+            });
+
+        it.effect(
+            "a message of a person who is not allowed is no request of a Ticket that a batch opens",
+            () =>
+                Effect.gen(function* () {
+                    const h = yield* withOpenTicket(storage);
+
+                    yield* mixedWithStranger(h);
+
+                    const opened = yield* h.store.ticket("k-ana-2");
+
+                    expect(inputsOf(opened, false)).toEqual(["ana-2"]);
+                    expect(inputsOf(opened, true)).toEqual([]);
+                    expect(opened?.mandate).toMatchObject({
+                        strength: "explicit",
+                        actor: { id: "ana" },
+                    });
+                    expect(
+                        (yield* h.store.disposition("bo-1"))?.owners ?? []
+                    ).toEqual([]);
+
+                    // Bo's message has its own Decision, with the reason it has alone, and is not in the accept's.
+                    expect(yield* h.decisionOf("bo-1")).toMatchObject({
+                        kind: "ignore",
+                        reason: "not_allowed",
+                        assessed: { outcome: "accept" },
+                    });
+
+                    const accepted = yield* h.decisionOf("ana-2");
+
+                    expect(accepted).toMatchObject({
+                        kind: "accept",
+                        ticketId: "k-ana-2",
+                    });
+                    expect(accepted?.triggerIds ?? []).not.toContain("bo-1");
+                })
+        );
+
+        it.effect(
+            "a message of a person who is not allowed is no request of a Ticket that a batch is attached to",
+            () =>
+                Effect.gen(function* () {
+                    // An ended Ticket of Ana's on the Thread, which an attach reopens, and her open one.
+                    const h = yield* engineHarness(policy, accept([]), {
+                        storage: storage(),
+                    });
+
+                    const decisionOf = (triggerId: string) =>
+                        Effect.map(h.store.decisions(THREAD), (all) =>
+                            all.find(
+                                (decision) => decision.triggerId === triggerId
+                            )
+                        );
+
+                    const tickets = Effect.map(h.store.tickets, (all) =>
+                        all.map((ticket: Ticket) => ticket.id)
+                    );
+
+                    yield* h.engine.receive(
+                        mention("ana-0", "ana", "2026-11-30T00:00:00Z")
+                    );
+                    yield* h.engine.report("k-ana-0", {
+                        state: "ready",
+                        text: "Done.",
+                        evidence: [],
+                    });
+                    expect(
+                        (yield* h.store.ticket("k-ana-0"))?.ended?.outcome
+                    ).toBe("completed");
+                    yield* h.engine.receive(
+                        mention("ana-1", "ana", "2026-12-01T00:00:00Z")
+                    );
+                    yield* Ref.set(h.assessment, attachTo("k-ana-0"));
+                    yield* mixedWithStranger({ ...h, decisionOf, tickets });
+
+                    const target = yield* h.store.ticket("k-ana-0");
+
+                    expect(target?.ended).toBeUndefined();
+                    expect(inputsOf(target, false)).toEqual(["ana-0", "ana-2"]);
+                    expect(inputsOf(target, true)).toEqual([]);
+                    expect(
+                        (yield* h.store.disposition("bo-1"))?.owners ?? []
+                    ).toEqual([]);
+
+                    const refused = yield* decisionOf("bo-1");
+
+                    expect(refused?.kind).toBe("ignore");
+                    expect(refused?.reason).toContain(
+                        "attach refused: its sender is not on the allowed list"
+                    );
+                    expect(
+                        (yield* decisionOf("ana-2"))?.triggerIds ?? []
+                    ).not.toContain("bo-1");
+                })
+        );
+
+        for (const beside of BESIDE)
+            for (const path of ["accept", "attach"] as const)
+                it.effect(
+                    `beside an allowed person's request, ${beside.name} is ${beside.becomes === "nothing" ? "nothing to" : `a ${beside.becomes} of`} the Ticket (${path})`,
+                    () =>
+                        Effect.gen(function* () {
+                            const h = yield* engineHarness(shared, accept([]), {
+                                storage: storage(),
+                            });
+
+                            if (path === "attach") {
+                                yield* h.engine.receive(
+                                    mention(
+                                        "ana-0",
+                                        "ana",
+                                        "2026-11-30T00:00:00Z"
+                                    )
+                                );
+                                yield* h.engine.report("k-ana-0", {
+                                    state: "ready",
+                                    text: "Done.",
+                                    evidence: [],
+                                });
+                                yield* Ref.set(
+                                    h.assessment,
+                                    attachTo("k-ana-0")
+                                );
+                            }
+
+                            expect(yield* h.engine.admit(beside.trigger)).toBe(
+                                beside.admission
+                            );
+                            expect(
+                                yield* h.engine.admit(
+                                    mention(
+                                        "ana-2",
+                                        "ana",
+                                        "2026-12-01T00:00:02Z"
+                                    )
+                                )
+                            ).toBe("queued");
+                            yield* h.engine.drain(THREAD);
+
+                            const ticket = yield* h.store.ticket(
+                                path === "accept" ? "k-ana-2" : "k-ana-0"
+                            );
+
+                            const before = path === "accept" ? [] : ["ana-0"];
+
+                            expect(ticket?.ended).toBeUndefined();
+                            expect(ticket?.mandate).toMatchObject({
+                                strength: "explicit",
+                                actor: { id: "ana" },
+                            });
+                            expect(inputsOf(ticket, false)).toEqual([
+                                ...before,
+                                ...(beside.becomes === "request"
+                                    ? ["beside"]
+                                    : []),
+                                "ana-2",
+                            ]);
+                            expect(inputsOf(ticket, true)).toEqual(
+                                beside.becomes === "context" ? ["beside"] : []
+                            );
+                            expect(
+                                (yield* h.store.disposition("beside"))
+                                    ?.owners ?? []
+                            ).toEqual(
+                                beside.becomes === "request" ? [ticket?.id] : []
+                            );
+
+                            if (beside.becomes !== "nothing") return;
+
+                            const decision = (yield* h.store.decisions(
+                                THREAD
+                            )).find((entry) => entry.triggerId === "beside");
+
+                            expect(decision).toMatchObject({
+                                kind: "ignore",
+                                reason: beside.reason,
+                            });
+                        })
+                );
+    });
+
 // The property: over random Policies and events, with a model that always accepts.
 
 /** A small seeded generator, so a failure names a case that runs again. */
@@ -402,8 +720,9 @@ const randomPolicy = (dice: Dice): PolicyConfig => ({
     tools: [],
 });
 
-const randomEvent = (dice: Dice): Trigger => {
+const randomEvent = (dice: Dice, id: string, at: string): Trigger => {
     const actor = dice.pick([
+        person("ana"),
         person("ana"),
         person("bo"),
         person("bo"),
@@ -415,18 +734,19 @@ const randomEvent = (dice: Dice): Trigger => {
     const addressed = dice.pick([undefined, "mention", "direct"] as const);
     const signal = dice.pick([undefined, "failing", "recovered"] as const);
     const service = dice.pick([undefined, "checkout", "search"]);
-    const click = dice.chance(0.15);
+    const click = dice.chance(0.1);
 
-    return event("e", {
+    return event(id, {
         actor,
         scope: { row: "incidents", observed: dice.chance(0.5) },
-        text: dice.chance(0.15) ? "approve k-open:call-1" : "do something",
+        text: dice.chance(0.1) ? "approve k-open:call-1" : "do something",
         addressed,
         signal,
         meta: service === undefined ? undefined : { service },
         approval: click
             ? { approvalId: "k-open:call-1", verdict: "approve" }
             : undefined,
+        at,
     });
 };
 
@@ -515,72 +835,353 @@ const permitted = (
     return admission === "inferred" ? inferred : "nothing";
 };
 
+/**
+ * Whether the Policy lets this event ever be a request of work: of a Ticket an Eval opens, or of one that is
+ * there. A person who is not allowed is one only where a row of the admission table admits the message; a machine
+ * only when it is the Source itself (no sender) or a listed bot; an answer to an Approval from someone who may
+ * not answer one never is.
+ */
+const mayBeRequest = (config: PolicyConfig, trigger: Trigger): boolean => {
+    if (!trigger.actor.human)
+        return (
+            trigger.approval === undefined &&
+            (trigger.actor.id === "" || trigger.actor.id === "ci")
+        );
+
+    if (trigger.actor.id === "ana") return true;
+
+    if (trigger.approval !== undefined || trigger.text.startsWith("approve "))
+        return false;
+
+    const addressed = trigger.addressed !== undefined;
+
+    const admission =
+        addressed || trigger.scope.observed
+            ? cellOf(
+                  config,
+                  trigger,
+                  addressed ? "unlistedAddressed" : "unlistedUnaddressed"
+              )
+            : "ignore";
+
+    return (
+        admission === "explicit" ||
+        (admission === "inferred" && config.mode !== "off")
+    );
+};
+
+/** Whether a machine or a person may reach an agent at all, as a request or as context. */
+const mayBeRead = (config: PolicyConfig, trigger: Trigger): boolean =>
+    mayBeRequest(config, trigger) ||
+    // Another person in a shared conversation informs open work, in an accept mode other than off.
+    (trigger.actor.human &&
+        trigger.approval === undefined &&
+        !trigger.text.startsWith("approve ") &&
+        trigger.addressed !== "direct" &&
+        config.mode !== "off");
+
+const requestIds = (ticket: Ticket): ReadonlyArray<string> =>
+    (ticket.inputs ?? [])
+        .filter((input) => input.kind === "trigger" && input.context !== true)
+        .map((input) => input.id);
+
+const SETUP = new Set(["open", "old"]);
+
+/** One case of the property: a Policy, a Thread with or without Tickets, a batch, and what the model answers. */
+const runCase = (
+    seed: number,
+    storage: () => Layer.Layer<Store, unknown>,
+    stats: { opened: number; batches: number; mixed: number }
+) =>
+    Effect.gen(function* () {
+        const dice = random(seed);
+        const config = randomPolicy(dice);
+        const size = dice.pick([1, 2, 2, 3, 3, 4]);
+
+        const events = Array.from({ length: size }, (_, index) =>
+            randomEvent(dice, `e${index}`, `2026-12-01T00:00:0${index + 1}Z`)
+        );
+
+        const setup = dice.pick(["none", "open", "open", "both"] as const);
+        const ids = config.rules.map((rule) => rule.id);
+
+        // The model names no rule, every rule, or one rule: whatever might slip through.
+        const named = dice.pick([[], ids, ids.slice(0, 1)]);
+        const target = dice.pick(["k-open", "k-old", "k-e0", "k-none"]);
+
+        const answer = dice.pick([
+            accept(named),
+            accept(named),
+            Assessment.Attach({
+                ticketId: target,
+                reason: "The model attaches everything.",
+            }),
+            Assessment.Stop({
+                ticketId: target,
+                reason: "The model stops everything.",
+            }),
+        ]);
+
+        const handBack = dice.chance(0.7);
+
+        // The Eval of the Thread is held at a first message while the batch gathers behind it.
+        const release = yield* Deferred.make<void>();
+
+        const h = yield* engineHarness(config, accept([]), {
+            storage: storage(),
+            assess: (candidate, current) =>
+                candidate.trigger.id === "held"
+                    ? Effect.as(
+                          Deferred.await(release),
+                          Assessment.Ignore({ reason: "Not work." })
+                      )
+                    : Effect.succeed(current),
+        });
+
+        const ask = (id: string) =>
+            h.engine.receive(
+                event(id, {
+                    actor: person("ana"),
+                    addressed: "mention",
+                    text: "@haumea look at INC-7",
+                    at: "2026-11-30T00:00:00Z",
+                })
+            );
+
+        const handBackAll = (triggerId: string) =>
+            Effect.gen(function* () {
+                for (const owner of (yield* h.store.disposition(triggerId))
+                    ?.owners ?? [])
+                    yield* h.engine.handback(owner, triggerId, "not mine");
+            });
+
+        if (setup === "both") {
+            yield* ask("old");
+            yield* h.engine.report("k-old", { state: "ready", text: "Done." });
+        }
+
+        if (setup !== "none") yield* ask("open");
+
+        const before = yield* h.store.tickets;
+        const threadHadTicket = before.some((ticket) => isOpen(ticket));
+
+        // On a Thread with an open Ticket, a message waits for an Eval when the Ticket hands it back: the Eval
+        // of the first one runs (and is held) while the others are handed back, so they are one batch.
+        if (threadHadTicket && handBack) {
+            yield* h.engine.admit(
+                event("held", {
+                    actor: person("ana"),
+                    addressed: "mention",
+                    text: "@haumea one more thing",
+                    at: "2026-11-30T00:00:01Z",
+                })
+            );
+            yield* handBackAll("held");
+
+            for (let turn = 0; turn < 5000; turn++) {
+                if ((yield* Ref.get(h.assessed)).length > 0) break;
+
+                yield* Effect.yieldNow;
+            }
+        }
+
+        yield* Ref.set(h.assessment, answer);
+        yield* Ref.set(h.assessed, []);
+
+        // The batch: every event is stored before its Eval runs. One that an open Ticket took is handed back, so
+        // that it waits for the Eval beside the others (a Ticket hands back what is not its work).
+        for (const trigger of events) yield* h.engine.admit(trigger);
+
+        for (const trigger of handBack ? events : [])
+            yield* handBackAll(trigger.id);
+
+        yield* Deferred.succeed(release, undefined);
+        yield* h.engine.drain(THREAD);
+
+        for (let turn = 0; turn < 5000; turn++) {
+            const thread = yield* h.store.thread(THREAD);
+
+            if (thread === undefined || !isActive(thread)) break;
+
+            yield* Effect.yieldNow;
+        }
+
+        const about = `seed ${seed}: ${JSON.stringify({ config, events, setup, answer, handBack })}`;
+        const after = yield* h.store.tickets;
+        const decisions = yield* h.store.decisions(THREAD);
+        const byId = new Map(events.map((trigger) => [trigger.id, trigger]));
+
+        const candidates = yield* Ref.get(h.assessed);
+
+        stats.batches += candidates.filter(
+            (candidate) => candidate.batch.length > 1
+        ).length;
+        stats.mixed += candidates.filter(
+            (candidate) =>
+                candidate.batch.length > 1 &&
+                candidate.strength === "explicit" &&
+                candidate.batch.some(
+                    (entry) =>
+                        byId.has(entry.id) &&
+                        permitted(config, entry, true) !== "explicit"
+                )
+        ).length;
+
+        const opened = after.filter(
+            (ticket) => !before.some((known) => known.id === ticket.id)
+        );
+
+        // A Ticket of the Thread gives every later message of an allowed person the strength of a follow-up.
+        const hasTicket = threadHadTicket || opened.length > 0;
+
+        // The oracle is a function of the Policy and each event: `permitted`, `mayBeRequest`, `mayBeRead`.
+        for (const ticket of after) {
+            // What the Eval that opened the Ticket gave it. A Ticket that is open takes the later events of
+            // its Thread at intake, as any open Ticket does: those are not what opened it.
+            const accepted = opened.includes(ticket)
+                ? decisions.find(
+                      (entry) =>
+                          entry.kind === "accept" &&
+                          entry.ticketId === ticket.id
+                  )
+                : undefined;
+
+            const openedWith = new Set(
+                accepted === undefined
+                    ? []
+                    : (accepted.triggerIds ?? [accepted.triggerId])
+            );
+
+            for (const input of ticket.inputs ?? []) {
+                const trigger = byId.get(input.id);
+
+                if (trigger === undefined || input.kind !== "trigger") continue;
+
+                // Nothing reaches an agent from a sender that may reach none.
+                expect(mayBeRead(config, trigger), about).toBe(true);
+
+                if (input.context === true) continue;
+
+                // A request of any Ticket: the Policy lets this event be one.
+                expect(mayBeRequest(config, trigger), about).toBe(true);
+
+                if (!openedWith.has(trigger.id)) continue;
+
+                // A request of the Ticket this batch opened: the event may open that work alone.
+                const may = permitted(config, trigger, hasTicket);
+
+                expect(may, about).not.toBe("nothing");
+
+                if (may === "inferred") {
+                    expect(ticket.mandate.strength, about).toBe("inferred");
+
+                    for (const rule of ticket.mandate.rules)
+                        expect(rulesFor(config, trigger), about).toContain(
+                            rule
+                        );
+                }
+            }
+        }
+
+        // A Ticket owns only what may be its request.
+        for (const trigger of events) {
+            const owners =
+                (yield* h.store.disposition(trigger.id))?.owners ?? [];
+
+            if (!mayBeRequest(config, trigger))
+                expect(owners, about).toEqual([]);
+
+            for (const owner of owners)
+                expect(
+                    requestIds(
+                        after.find((ticket) => ticket.id === owner) ??
+                            (yield* Effect.die(new Error(`no Ticket ${owner}`)))
+                    ),
+                    about
+                ).toContain(trigger.id);
+        }
+
+        for (const ticket of opened) {
+            stats.opened++;
+
+            // A Ticket opened: some Trigger of the batch may open one, and the Mandate's basis is that Trigger.
+            const origin = byId.get(ticket.originTriggerId);
+
+            expect(origin, about).toBeDefined();
+
+            if (origin === undefined) continue;
+
+            const may = permitted(config, origin, hasTicket);
+
+            expect(may, about).not.toBe("nothing");
+            expect(ticket.mandate.actor.id, about).toBe(origin.actor.id);
+            expect(requestIds(ticket), about).toContain(origin.id);
+
+            if (may === "explicit") continue;
+
+            // The Policy permits inferred work for it, with no more than that strength.
+            expect(ticket.mandate.strength, about).toBe("inferred");
+            expect(ticket.mandate.rules.length, about).toBeGreaterThan(0);
+
+            // Each rule of the Mandate is enabled, and its `when` holds for this event.
+            for (const rule of ticket.mandate.rules)
+                expect(rulesFor(config, origin), about).toContain(rule);
+        }
+
+        // A stop happened only for an explicit request of a person.
+        for (const decision of decisions) {
+            if (decision.kind !== "stop" || SETUP.has(decision.triggerId))
+                continue;
+
+            const asked = byId.get(decision.triggerId);
+
+            expect(asked?.actor.human, about).toBe(true);
+            expect(
+                asked === undefined
+                    ? "nothing"
+                    : permitted(config, asked, hasTicket),
+                about
+            ).toBe("explicit");
+        }
+
+        for (const ticket of before)
+            if (isOpen(ticket))
+                expect(
+                    after.find((entry) => entry.id === ticket.id)?.ended?.by ===
+                        "person"
+                        ? decisions.some((entry) => entry.kind === "stop")
+                        : true,
+                    about
+                ).toBe(true);
+    });
+
+/** Set to a seed to run that one case again. */
+const ONLY: number | undefined = undefined;
+
 for (const [name, storage, cases] of [
-    ["memory", STORES[0]?.[1], 400],
-    ["sqlite", STORES[1]?.[1], 80],
+    ["memory", STORES[0]?.[1], 1000],
+    ["sqlite", STORES[1]?.[1], 400],
 ] as const)
     it.effect(
-        `for random Policies and events, a model that always accepts opens a Ticket only where the Policy permits it, on ${name}`,
+        `for random Policies and batches of one to four events, a model that accepts, attaches or stops everything opens and feeds work only where the Policy permits it for each event, on ${name}`,
         () =>
             Effect.gen(function* () {
                 if (storage === undefined) throw new Error("no store");
 
-                let opened = 0;
+                const stats = { opened: 0, batches: 0, mixed: 0 };
 
-                for (let seed = 1; seed <= cases; seed++) {
-                    const dice = random(seed);
-                    const config = randomPolicy(dice);
-                    const trigger = randomEvent(dice);
-                    const threadHasTicket = dice.chance(0.5);
-                    const ids = config.rules.map((rule) => rule.id);
+                if (ONLY !== undefined)
+                    return yield* runCase(ONLY, storage, stats);
 
-                    // The model names no rule, every rule, or one rule: whatever might slip through.
-                    const named = dice.pick([[], ids, ids.slice(0, 1)]);
+                for (let seed = 1; seed <= cases; seed++)
+                    yield* runCase(seed, storage, stats);
 
-                    const h = yield* engineHarness(config, accept([]), {
-                        storage: storage(),
-                    });
-
-                    if (threadHasTicket)
-                        yield* h.engine.receive(
-                            event("open", {
-                                actor: person("ana"),
-                                addressed: "mention",
-                                text: "@haumea look at INC-7",
-                            })
-                        );
-
-                    yield* Ref.set(h.assessment, accept(named));
-                    yield* h.engine.receive(trigger);
-
-                    const ticket = yield* h.store.ticket("k-e");
-                    const may = permitted(config, trigger, threadHasTicket);
-                    const about = `seed ${seed}: ${JSON.stringify({ config, trigger, threadHasTicket, named })}`;
-
-                    if (ticket === undefined) continue;
-
-                    opened++;
-
-                    // A Ticket opened: the Policy permits one for this event, with no more than that strength.
-                    expect(may, about).not.toBe("nothing");
-
-                    if (may === "inferred") {
-                        expect(ticket.mandate.strength, about).toBe("inferred");
-                        expect(
-                            ticket.mandate.rules.length,
-                            about
-                        ).toBeGreaterThan(0);
-
-                        // Each rule of the Mandate is enabled, and its `when` holds for this event.
-                        for (const rule of ticket.mandate.rules)
-                            expect(rulesFor(config, trigger), about).toContain(
-                                rule
-                            );
-                    }
-                }
-
-                // The cases are not all refusals: the property was tested against Tickets that did open.
-                expect(opened).toBeGreaterThan(cases / 20);
+                // The cases are not all refusals and not all batches of one: the property was tested against
+                // Tickets that did open, against Evals of several Triggers, and against batches where a person's
+                // explicit request stood beside a Trigger that is not one.
+                expect(stats.opened).toBeGreaterThan(cases / 20);
+                expect(stats.batches).toBeGreaterThan(cases / 10);
+                expect(stats.mixed).toBeGreaterThan(cases / 40);
             }),
-        120_000
+        240_000
     );

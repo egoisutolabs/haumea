@@ -3,6 +3,10 @@
 import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PolicyConfig } from "@haumea/core/core/policy/config.ts";
+import { PolicyStore } from "@haumea/core/core/policy/store.ts";
+import { sqliteAt } from "@haumea/core/store/sqlite/live.ts";
+import { Effect, Schema } from "effect";
 import { expect, it, onTestFinished } from "vitest";
 import { STARTER } from "../src/cli/init.ts";
 import { fieldsAt, writeSetup } from "../src/cli/setup-file.ts";
@@ -259,12 +263,14 @@ it("reads its option from the command line and refuses a word it does not know",
         logs: false,
         trace: false,
         plugins: [],
+        allow: [],
     });
     expect(askOptions([])).toEqual({
         offline: false,
         logs: false,
         trace: false,
         plugins: [],
+        allow: [],
     });
     expect(askOptions(["--offline", "--logs", "--trace"])).toMatchObject({
         logs: true,
@@ -272,7 +278,7 @@ it("reads its option from the command line and refuses a word it does not know",
     });
     expect(askOptions(["now"])).toEqual({
         problem:
-            "haumea ask does not know now. Usage: haumea ask [--offline] [--logs] [--trace] [--plugin <file>]...",
+            "haumea ask does not know now. Usage: haumea ask [--offline] [--logs] [--trace] [--plugin <file>]... [--allow <tool>=<tier>]...",
     });
     expect(askOptions(["--offline", "--plugin", "./one.mjs"])).toMatchObject({
         offline: true,
@@ -280,7 +286,7 @@ it("reads its option from the command line and refuses a word it does not know",
     });
     expect(askOptions(["--plugin"])).toEqual({
         problem:
-            "`--plugin` needs the file of a plugin after it. Usage: haumea ask [--offline] [--logs] [--trace] [--plugin <file>]...",
+            "`--plugin` needs the file of a plugin after it. Usage: haumea ask [--offline] [--logs] [--trace] [--plugin <file>]... [--allow <tool>=<tier>]...",
     });
 });
 
@@ -305,3 +311,171 @@ it("gives the config a placeholder only for a model endpoint or key that has no 
 
     expect(offlineEnv(none, tmpdir())).toBe(none);
 });
+
+/** The state of a home that has served once: its Policy is revision 1 there, the config file's Policy. */
+const served = async (config: string) => {
+    const state = join(config, "..", "state", "haumea.db");
+    const setup = JSON.parse(fs.readFileSync(config, "utf8"));
+
+    await Effect.runPromise(
+        Effect.flatMap(PolicyStore, (policies) =>
+            policies.seed(Schema.decodeUnknownSync(PolicyConfig)(setup.policy))
+        ).pipe(Effect.provide(sqliteAt(state)))
+    );
+
+    return state;
+};
+
+/**
+ * The bytes of the state's database, to show that a session wrote nothing there. A reader of a WAL database, as the
+ * session is, may leave SQLite's shared-memory index and an empty log next to it: the log must hold no write.
+ */
+const stateBytes = (config: string) => {
+    const database = join(config, "..", "state", "haumea.db");
+    const log = `${database}-wal`;
+
+    if (fs.existsSync(log)) expect(fs.statSync(log).size).toBe(0);
+
+    return fs.existsSync(database)
+        ? fs.readFileSync(database).toString("base64")
+        : undefined;
+};
+
+it("a tool rule added after the first start holds in an offline session", async () => {
+    const config = home();
+
+    await served(config);
+
+    // After the first start a rule is a new revision in the state; the file keeps its Policy.
+    const added = haumea(config, ["policy", "tool", "demo_secret", "read"]);
+
+    expect(added.output).toContain("Saved the Policy as revision 2");
+
+    const file = fs.readFileSync(config, "utf8");
+    const state = stateBytes(config);
+
+    const session = haumea(
+        config,
+        ["ask", "--offline"],
+        "call demo_secret {}\n\n"
+    );
+
+    // The banner says which Policy decides, and the rule of the state holds: the tool runs.
+    expect(session.output).toContain(
+        "Policy: revision 2 in the state, the Policy in force."
+    );
+    expect(session.output).toContain("demo_secret answered [1]:\nnever");
+    expect(session.output).not.toContain("no tool rule covers it");
+
+    // The session wrote no revision and changed neither the file nor the state.
+    expect(fs.readFileSync(config, "utf8")).toBe(file);
+    expect(stateBytes(config)).toEqual(state);
+    expect(session.status).toBe(0);
+
+    // A home that has not served reads the config file's Policy, and says so.
+    const fresh = home();
+
+    expect(haumea(fresh, ["ask", "--offline"], "\n").output).toContain(
+        `Policy: the config file's, ${fresh} (haumea has not served from this home yet).`
+    );
+}, 120_000);
+
+it("a tier for the run lets the tool of a --plugin file run, and writes no Policy", async () => {
+    const config = home();
+
+    fs.writeFileSync(
+        join(config, "..", "extra.mjs"),
+        `export default (haumea) => haumea.plugin({
+            name: "extra",
+            tools: [
+                haumea.tool({
+                    name: "extra_ping",
+                    description: "Answer pong.",
+                    parameters: haumea.Schema.Struct({}),
+                    readOnly: true,
+                    run: () => haumea.Effect.succeed("pong"),
+                }),
+                haumea.tool({
+                    name: "extra_wipe",
+                    description: "A tool the Policy denies.",
+                    parameters: haumea.Schema.Struct({}),
+                    run: () => haumea.Effect.succeed("wiped"),
+                }),
+            ],
+        });`
+    );
+
+    await served(config);
+    expect(
+        haumea(config, ["policy", "tool", "extra_wipe", "deny"]).output
+    ).toContain("Saved the Policy as revision 2");
+
+    const file = fs.readFileSync(config, "utf8");
+    const state = stateBytes(config);
+
+    // Without a tier the tool of the file is refused, and the session says how to give it one for this run.
+    const refused = haumea(
+        config,
+        ["ask", "--offline", "--plugin", "./extra.mjs"],
+        "call extra_ping {}\n\n"
+    );
+
+    expect(refused.output).toContain(
+        "No rule names extra_ping: it does not run. To try it in this run only: haumea ask --offline --plugin <file> --allow <tool>=<tier>."
+    );
+    expect(refused.output).toContain("extra_ping did not run.");
+
+    const session = haumea(
+        config,
+        [
+            "ask",
+            "--offline",
+            "--plugin",
+            "./extra.mjs",
+            "--allow",
+            "extra_*=auto",
+        ],
+        "call extra_ping {}\ncall extra_wipe {}\ncall demo_secret {}\n\n"
+    );
+
+    // The tier the person typed is printed, and holds for the file's tool that no rule names.
+    expect(session.output).toContain(
+        "For this run only, as you typed it: extra_ping has the tier auto (--allow extra_*=auto). The Policy is not changed."
+    );
+    expect(session.output).toContain("extra_ping answered [1]:\npong");
+
+    // It never widens a tool that the Policy denies, nor reaches a tool of the setup.
+    expect(session.output).toContain(
+        "extra_wipe keeps its rule of the Policy: --allow does not change a rule that is there."
+    );
+    expect(session.output).not.toContain("wiped");
+    expect(session.output).toContain("demo_secret did not run.");
+
+    // The config file and the state are byte-equal: no Policy was written.
+    expect(fs.readFileSync(config, "utf8")).toBe(file);
+    expect(stateBytes(config)).toEqual(state);
+    expect(session.status).toBe(0);
+}, 180_000);
+
+it("refuses --allow without --offline, reads <tool>=<tier>, and shows the form in its help", async () => {
+    expect(askOptions(["--plugin", "./x.mjs", "--allow", "x_*=read"])).toEqual({
+        problem:
+            "`--allow` gives a tier for an offline session only, where the person at the terminal names each call: haumea ask --offline --plugin <file> --allow <tool>=<tier>. With a model, give the tool a rule: haumea policy tool <tool> <tier>.",
+    });
+    expect(askOptions(["--offline", "--allow", "x_*=read"])).toMatchObject({
+        allow: [{ tool: "x_*", tier: "read" }],
+    });
+    expect(
+        askOptions(["--offline", "--allow", "x_*=everything"])
+    ).toMatchObject({
+        problem: expect.stringContaining(
+            "`--allow` takes <tool>=<tier>, such as --allow 'pager_*=read'"
+        ),
+    });
+
+    const help = haumea(home(), ["ask", "--help"]);
+
+    expect(help.output).toContain(
+        "haumea ask --offline --plugin <file> --allow <tool>=<tier>"
+    );
+}, 60_000);

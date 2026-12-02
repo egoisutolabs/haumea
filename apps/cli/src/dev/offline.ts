@@ -10,10 +10,11 @@ import {
     offlineModel,
 } from "@haumea/core/plugins/testing/offline-model.ts";
 import { Layer, Schema } from "effect";
+import { type Allowance, allowance } from "./policy.ts";
 
 /** How to call `haumea ask`. */
 export const ASK_USAGE =
-    "Usage: haumea ask [--offline] [--logs] [--trace] [--plugin <file>]...";
+    "Usage: haumea ask [--offline] [--logs] [--trace] [--plugin <file>]... [--allow <tool>=<tier>]...";
 
 /**
  * The words after `ask` on this process's command line, or none when another entry started the harness (a test
@@ -32,6 +33,8 @@ export interface AskOptions {
     readonly logs: boolean;
     /** Print the spans of the plugins' parts when the session ends. */
     readonly trace: boolean;
+    /** Tiers that the person gives to tools of the `--plugin` files for this run only (`policy.ts`). Offline only. */
+    readonly allow: ReadonlyArray<Allowance>;
 }
 
 /** The words of `ask` that take no value. */
@@ -42,32 +45,54 @@ export const askOptions = (
     words: ReadonlyArray<string>
 ): AskOptions | { readonly problem: string } => {
     const plugins: Array<string> = [];
+    const allow: Array<Allowance> = [];
 
     for (let index = 0; index < words.length; index++) {
         const word = words[index] ?? "";
 
         if (FLAGS.has(word)) continue;
 
-        if (word !== "--plugin")
+        if (word !== "--plugin" && word !== "--allow")
             return {
                 problem: `haumea ask does not know ${word}. ${ASK_USAGE}`,
             };
 
-        const file = words[++index];
+        const value = words[++index];
 
-        if (file === undefined || file.startsWith("--"))
+        if (value === undefined || value.startsWith("--"))
             return {
-                problem: `\`--plugin\` needs the file of a plugin after it. ${ASK_USAGE}`,
+                problem:
+                    word === "--plugin"
+                        ? `\`--plugin\` needs the file of a plugin after it. ${ASK_USAGE}`
+                        : `\`--allow\` needs <tool>=<tier> after it. ${ASK_USAGE}`,
             };
 
-        plugins.push(file);
+        if (word === "--plugin") {
+            plugins.push(value);
+            continue;
+        }
+
+        const given = allowance(value);
+
+        if ("problem" in given) return { problem: given.problem };
+
+        allow.push(given);
     }
 
+    const offline = words.includes("--offline");
+
+    // A tier typed at the terminal is for a session of the rule model, never for one where a real model asks.
+    if (allow.length > 0 && !offline)
+        return {
+            problem: `\`--allow\` gives a tier for an offline session only, where the person at the terminal names each call: haumea ask --offline --plugin <file> --allow <tool>=<tier>. With a model, give the tool a rule: haumea policy tool <tool> <tier>.`,
+        };
+
     return {
-        offline: words.includes("--offline"),
+        offline,
         logs: words.includes("--logs"),
         trace: words.includes("--trace"),
         plugins,
+        allow,
     };
 };
 
@@ -83,11 +108,20 @@ export const extraPlugins = (
         : options.plugins.map((file) => resolve(cwd, file));
 };
 
+/** The tiers of `--allow` on this process's command line. */
+export const extraAllowances = (
+    words: ReadonlyArray<string> = askWords()
+): ReadonlyArray<Allowance> => {
+    const options = askOptions(words);
+
+    return "problem" in options ? [] : options.allow;
+};
+
 /** Whether this process runs the harness offline. */
 export const OFFLINE = askWords().includes("--offline");
 
 /** What the harness says at its start when it is offline. */
-export const OFFLINE_NOTICE = `Offline: no model is called, and no model endpoint or key is needed. A built-in rule model accepts every message, and follows one syntax: ${OFFLINE_SYNTAX}. The Policy, the hooks, Approvals and the Journal are the real ones.\n\`haumea tools\` shows each tool's arguments, and \`haumea tools <name>\` a line to type here.`;
+export const OFFLINE_NOTICE = `Offline: no model is called, and no model endpoint or key is needed. A built-in rule model accepts every message, and follows one syntax: ${OFFLINE_SYNTAX}. The Policy in force, the hooks, Approvals and the Journal are the real ones.\n\`haumea tools\` shows each tool's arguments, and \`haumea tools <name>\` a line to type here.`;
 
 /** Both roles on the rule model. It has no endpoint, no key, and so no secret to redact. */
 export const OfflineLlm = Llm.endpoints({

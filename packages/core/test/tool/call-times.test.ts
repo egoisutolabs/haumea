@@ -70,8 +70,8 @@ const fixture = (kind: (typeof RECORDS)[number]) =>
 /** The start, the end and the duration of a call, as its two Journal records give them. */
 const times = (h: Effect.Success<ReturnType<typeof fixture>>, id: string) =>
     Effect.gen(function* () {
-        const startedAt = (yield* h.journal.intent(id))?.at;
-        const endedAt = (yield* h.journal.outcome(id))?.endedAt;
+        const startedAt = (yield* h.journal.intent(h.ticket.id, id))?.at;
+        const endedAt = (yield* h.journal.outcome(h.ticket.id, id))?.endedAt;
 
         return {
             startedAt,
@@ -162,7 +162,7 @@ for (const kind of RECORDS)
                     yield* TestClock.adjust("1 hour");
                     yield* h.recover;
 
-                    const outcome = yield* h.journal.outcome("c1");
+                    const outcome = yield* h.journal.outcome(h.ticket.id, "c1");
 
                     expect(outcome?.unknownOutcome).toBe(true);
                     expect(yield* times(h, "c1")).toEqual({
@@ -200,7 +200,7 @@ it.effect(
 
             yield* sql`INSERT INTO tool_calls (id, ticket_id, intent, outcome) VALUES ('old', ${h.ticket.id}, ${intent}, ${outcome})`;
 
-            expect(yield* h.journal.outcome("old")).toEqual({
+            expect(yield* h.journal.outcome(h.ticket.id, "old")).toEqual({
                 text: "started",
                 isError: false,
                 terminate: false,

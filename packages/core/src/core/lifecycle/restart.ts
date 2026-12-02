@@ -99,6 +99,8 @@ export interface Owed {
     readonly delivery: boolean;
     /** The Assignment that a session of this process runs now. */
     readonly session?: string;
+    /** Whether that session's runs go on now: a session whose run fiber ended runs nothing. */
+    readonly running?: boolean;
 }
 
 /** What no record owns on an open Ticket, if anything. */
@@ -123,8 +125,11 @@ export const findingOf = (
 
     if (settled(assignment) || owed.launch || owed.delivery) return undefined;
 
-    // Running, not waiting, and no session of this process runs it: nothing makes progress.
-    return owed.session === assignment.id ? undefined : "run";
+    // Running, not waiting, and no session of this process runs it, or its session's runs ended (a run fiber
+    // that is gone, with no Report): nothing makes progress.
+    return owed.session === assignment.id && owed.running !== false
+        ? undefined
+        : "run";
 };
 
 /** True when `kind` was repaired `MAX_REPAIRS` times since the Ticket's latest Report. */

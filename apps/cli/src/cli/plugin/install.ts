@@ -15,6 +15,7 @@ import {
     installSpec,
     npmGitSpec,
     recordSource,
+    refuseUnbuilt,
 } from "./sources.ts";
 
 /** Split an npm name from its optional version or tag. Paths and options are refused. */
@@ -62,6 +63,15 @@ export const recordedVersion = (
     )(manifest["dependencies"] ?? {})[name];
 };
 
+/**
+ * npm installs no peer dependency into a home, and asks no registry for one. A plugin package names
+ * `@haumea/core` and `effect` as peers because the host provides them: a plugin's import of either resolves to
+ * the copy that the running haumea has (`host-imports.ts` of core), so a copy in the home would never run, and
+ * `@haumea/core` may be in no registry at all. Every npm call of a home takes the same option, so a later install
+ * does not ask for the peers of a package that is there already.
+ */
+export const HOST_PEERS = ["--legacy-peer-deps"];
+
 /** Run npm through the context and surface its output and failures. */
 export const pluginNpm = async (
     context: Context,
@@ -76,6 +86,7 @@ export const pluginNpm = async (
 
     const { code, text } = await context.system.run("npm", [
         action,
+        ...HOST_PEERS,
         ...(action === "install" ? ["--save-exact", ...options] : []),
         "--prefix",
         directory,
@@ -137,6 +148,7 @@ const addFromFolder = async (
     const { directory } = paths(context);
 
     refuseConfigured(context, name);
+    refuseUnbuilt(path);
     context.say(
         `The package ${name} of the folder ${path} runs with everything haumea can reach.`
     );

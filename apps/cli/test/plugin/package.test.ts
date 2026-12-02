@@ -4,9 +4,11 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, it, onTestFinished } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import { callTool, loadPlugin, run as runEffect } from "@haumea/core/testing";
+import { command } from "../../src/cli/main.ts";
 import { plugin } from "../../src/cli/plugin.ts";
+import { thisComputer } from "../../src/cli/system.ts";
 
 const workspace = fileURLToPath(new URL("../../../..", import.meta.url));
 
@@ -246,3 +248,93 @@ it("defaults to the current directory and never replaces an existing package", a
         at.cli("new", "bad", "--package", "dir", "extra")
     ).rejects.toThrow("Usage:");
 });
+
+/** Whether npm can be run here. The test that installs with the real npm needs it, and no network. */
+const hasNpm =
+    spawnSync("npm", ["--version"], { encoding: "utf8" }).status === 0;
+
+it.skipIf(!hasNpm)(
+    "a package that names @haumea/core and effect as peers installs from a folder with no registry",
+    async () => {
+        const root = fs.realpathSync(
+            fs.mkdtempSync(join(tmpdir(), "haumea-peers-"))
+        );
+
+        onTestFinished(() => fs.rmSync(root, { recursive: true, force: true }));
+
+        const said: Array<string> = [];
+
+        const context = {
+            cwd: root,
+            env: {
+                HAUMEA_HOME: join(root, "home"),
+                HAUMEA_CONFIG: join(root, "home", "haumea.json"),
+            },
+            say: (text: string) => void said.push(text),
+            readSecret: async () => "",
+            system: thisComputer(),
+        };
+
+        const cli = (...words: Array<string>) => command(context, words);
+
+        // The real npm, with no registry it may ask: offline, an empty cache, and an address where nothing answers.
+        vi.stubEnv("npm_config_offline", "true");
+        vi.stubEnv("npm_config_cache", join(root, "npm-cache"));
+        vi.stubEnv("npm_config_registry", "http://127.0.0.1:9/");
+        onTestFinished(() => void vi.unstubAllEnvs());
+
+        expect(await cli("init")).toBe(0);
+        expect(
+            await cli("plugin", "new", "team-rota", "--package", "./team-rota")
+        ).toBe(0);
+
+        const target = join(root, "team-rota");
+
+        // A folder that was not built is refused with what to do, and npm does not run.
+        said.length = 0;
+        expect(await cli("plugin", "add", "./team-rota")).toBe(1);
+        expect(said.join("\n")).toContain(
+            "names ./dist/index.js as its entry, and the folder has no such file: build it first"
+        );
+
+        // The build, as `npm run build` does it, with the workspace's compiler and types.
+        fs.symlinkSync(
+            join(workspace, "node_modules"),
+            join(target, "node_modules"),
+            "dir"
+        );
+        run(
+            target,
+            fileURLToPath(
+                new URL(
+                    "bin/tsc",
+                    import.meta.resolve("typescript/package.json")
+                )
+            ),
+            ["--pretty", "false"]
+        );
+        fs.rmSync(join(target, "node_modules"));
+
+        said.length = 0;
+        expect(await cli("plugin", "add", "./team-rota"), said.join("\n")).toBe(
+            0
+        );
+        expect(said.join("\n")).toContain(
+            "Added the plugin team-rota@0.1.0 from the folder"
+        );
+
+        // Neither peer was installed into the home: the plugin runs on the host's copies.
+        const modules = join(root, "home", "node_modules");
+
+        expect(
+            fs.existsSync(join(modules, "team-rota", "dist", "index.js"))
+        ).toBe(true);
+        expect(fs.existsSync(join(modules, "@haumea"))).toBe(false);
+        expect(fs.existsSync(join(modules, "effect"))).toBe(false);
+
+        said.length = 0;
+        expect(await cli("plugin", "check"), said.join("\n")).toBe(0);
+        expect(said.join("\n")).toMatch(/ok team-rota/);
+    },
+    120_000
+);

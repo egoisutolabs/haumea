@@ -136,6 +136,7 @@ export const evalRunPart = (part: EnginePart, judgements: EvalJudgements) => {
                 policy,
                 tickets: onThread,
                 batch,
+                admitted,
                 primary,
             };
 

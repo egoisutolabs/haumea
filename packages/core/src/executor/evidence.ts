@@ -32,10 +32,10 @@ export const recordedCalls = (
         const found = new Map<string, Recorded>();
 
         for (const { callId } of evidence) {
-            const intent = yield* journal.intent(callId);
-            const outcome = yield* journal.outcome(callId);
+            const intent = yield* journal.intent(ticketId, callId);
+            const outcome = yield* journal.outcome(ticketId, callId);
 
-            if (intent?.ticketId === ticketId && outcome !== undefined)
+            if (intent !== undefined && outcome !== undefined)
                 found.set(callId, {
                     name: intent.tool,
                     // A call whose effect nobody knows shows no fact, whatever its record says of an error.

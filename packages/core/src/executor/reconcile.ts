@@ -45,6 +45,12 @@ export interface CutCallFacts {
     readonly tool: AgentTool | undefined;
     /** Whether the call was a read and the current Policy still makes it one. */
     readonly stillRead: boolean;
+    /**
+     * The Journal's record under the call's id is of another tool: a record of before the host made the call ids
+     * (`uniqueCallIds`), when a later call of the model took the id of an earlier one and its own intent was
+     * dropped. The record says nothing of this call.
+     */
+    readonly foreign?: { readonly callId: string; readonly tool: string };
 }
 
 /** What recovery does with one cut call. */
@@ -64,6 +70,11 @@ export type Recovery = Data.TaggedEnum<{
     AskTool: { readonly intent: CallIntent; readonly tool: AgentTool };
     /** Nobody can know whether the call took effect: a person must check. */
     Uncertain: { readonly intent: CallIntent };
+    /**
+     * The call has no record of its own (`CutCallFacts.foreign`): whether it ran, nobody knows. A person must
+     * check, and the record of the other call stays as it is.
+     */
+    Unrecorded: { readonly callId: string; readonly tool: string };
 }>;
 
 /** Make one of the recoveries. */
@@ -80,6 +91,9 @@ const uncertainOf = (intent: CallIntent): Uncertain => ({
  */
 export const recoveryOf = (facts: CutCallFacts): Recovery => {
     const { saved, intent, tool } = facts;
+
+    // Another call's record is no evidence of this one: not its saved result, and not that it never ran.
+    if (facts.foreign !== undefined) return Recovery.Unrecorded(facts.foreign);
 
     if (saved !== undefined) {
         // The first record of an unknown write may be lost with the crash, so it is made again.
@@ -190,8 +204,8 @@ const recoverCall = (deps: RecoveryDeps, ticket: Ticket, call: ToolCall) =>
 
 const cutCallFacts = (deps: RecoveryDeps, ticket: Ticket, call: ToolCall) =>
     Effect.gen(function* () {
-        const saved = yield* deps.journal.outcome(call.id);
-        const intent = yield* deps.journal.intent(call.id);
+        const saved = yield* deps.journal.outcome(ticket.id, call.id);
+        const intent = yield* deps.journal.intent(ticket.id, call.id);
 
         const tool =
             intent === undefined
@@ -215,7 +229,9 @@ const cutCallFacts = (deps: RecoveryDeps, ticket: Ticket, call: ToolCall) =>
             stillRead,
         };
 
-        return facts;
+        return intent !== undefined && intent.tool !== call.name
+            ? { ...facts, foreign: { callId: call.id, tool: call.name } }
+            : facts;
     });
 
 const carryOut = (
@@ -273,6 +289,21 @@ const carryOut = (
 
             case "Uncertain":
                 return yield* recordAsUncertain(deps, ticket, recovery.intent);
+
+            case "Unrecorded": {
+                const uncertain: Uncertain = recovery;
+
+                // The Journal's row under this id is another call's, so only the Ticket records this one.
+                yield* deps.calls.recordUncertain(ticket.id, [uncertain]);
+
+                return {
+                    output: {
+                        ...errorOutput(INTERRUPTED),
+                        unknownOutcome: true,
+                    },
+                    uncertain,
+                };
+            }
         }
     });
 
@@ -326,7 +357,7 @@ const recordAsUncertain = (
         const output = { ...errorOutput(INTERRUPTED), unknownOutcome: true };
 
         yield* deps.calls.recordUncertain(ticket.id, [uncertain]);
-        yield* deps.journal.finish(intent.id, output);
+        yield* deps.journal.finish(intent.id, output, ticket.id);
 
         return { output, uncertain };
     });
@@ -339,7 +370,7 @@ const saveOutcome = (
     output: ToolOutput
 ) =>
     Effect.gen(function* () {
-        yield* deps.journal.finish(callId, output);
+        yield* deps.journal.finish(callId, output, ticketId);
 
         if (isReconciled(output))
             yield* deps.calls.checkUncertain(ticketId, callId);
@@ -355,7 +386,7 @@ const closeConfirmed = (deps: RecoveryDeps, ticket: Ticket) =>
         for (const entry of ticket.uncertain ?? []) {
             if (entry.checkedAt !== undefined) continue;
 
-            const saved = yield* deps.journal.outcome(entry.callId);
+            const saved = yield* deps.journal.outcome(ticket.id, entry.callId);
 
             if (isReconciled(saved)) {
                 yield* deps.calls.checkUncertain(ticket.id, entry.callId);
@@ -367,7 +398,7 @@ const closeConfirmed = (deps: RecoveryDeps, ticket: Ticket) =>
             if (saved?.text !== INTERRUPTED && saved?.unknownOutcome !== true)
                 continue;
 
-            const intent = yield* deps.journal.intent(entry.callId);
+            const intent = yield* deps.journal.intent(ticket.id, entry.callId);
 
             const tool =
                 intent === undefined
@@ -421,7 +452,8 @@ export const interruptCutCalls = (options: {
 
         yield* Effect.forEach(
             cut,
-            (call) => journal.finish(call.callId, errorOutput(INTERRUPTED)),
+            (call) =>
+                journal.finish(call.callId, errorOutput(INTERRUPTED), ticketId),
             { discard: true }
         );
 

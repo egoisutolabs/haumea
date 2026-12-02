@@ -11,7 +11,11 @@ import type { ToolArgs, ToolOutput } from "./tool.ts";
  */
 export type Replay = "safe" | "unsafe";
 
-/** The intent of one tool call, written before the call runs. */
+/**
+ * The intent of one tool call, written before the call runs. A call is one of its Ticket: `ticketId` and `id`
+ * together name it, and nothing else does. The id is the host's (`uniqueCallIds` in `loop.ts`): a model provider
+ * may send the same id for two calls, in two Tickets or in one.
+ */
 export interface CallIntent {
     readonly id: string;
     readonly ticketId: string;
@@ -36,6 +40,38 @@ export interface CallOutcome extends ToolOutput {
      */
     readonly endedAt?: number;
 }
+
+/** A second intent for a call that the Journal holds already, and that is no replay of a cut call. */
+export class CallBegunTwice extends Error {
+    override readonly name = "CallBegunTwice";
+
+    constructor(ticketId: string, callId: string, tool: string) {
+        super(
+            `The Journal holds a tool call ${callId} of the Ticket ${ticketId} already, and got a second intent for it (${tool}). A call id is used one time in a Ticket.`
+        );
+    }
+}
+
+/** An outcome written without its Ticket, for a call id that more than one Ticket has. */
+export class CallAmbiguous extends Error {
+    override readonly name = "CallAmbiguous";
+
+    constructor(callId: string) {
+        super(
+            `The Journal holds a tool call ${callId} for more than one Ticket, and got an outcome for it that names no Ticket.`
+        );
+    }
+}
+
+/**
+ * Whether a second intent of a call may replace the first: only the replay of a cut call, which has no outcome
+ * and is a call of the same tool.
+ */
+export const mayBeginAgain = (
+    before: CallIntent,
+    hasOutcome: boolean,
+    intent: CallIntent
+): boolean => !hasOutcome && before.tool === intent.tool;
 
 /** An Input that waits in a Ticket's inbox. */
 export interface InboxEntry {
@@ -71,19 +107,33 @@ export class Journal extends Context.Service<
             ticketId: string,
             messages: ReadonlyArray<Prompt.Message>
         ) => Effect.Effect<void>;
-        /** Write the intent of a tool call before the call runs. */
+        /**
+         * Write the intent of a tool call before the call runs. A call that has an intent and no outcome may be
+         * begun again with the same tool: recovery runs a cut read a second time. Any other second intent of one
+         * call of one Ticket is a defect (`CallBegunTwice`), never a write that is silently dropped or one that
+         * replaces the record of another call: the record of what ran would be wrong (invariants 5 and 6).
+         */
         readonly begin: (intent: CallIntent) => Effect.Effect<void>;
-        /** Write the outcome of a tool call: its result, with the time it ended when the writer saw it end. */
+        /**
+         * Write the outcome of a tool call of the Ticket: its result, with the time it ended when the writer saw
+         * it end. The runtime always names the Ticket. `ticketId` is last and may be absent only so that a
+         * wrapper written for the two arguments of before still forwards a call: without it the outcome goes to
+         * the one call that has the id, and an id that two Tickets have is a defect (`CallAmbiguous`), never a
+         * write to the wrong call.
+         */
         readonly finish: (
             callId: string,
-            outcome: CallOutcome
+            outcome: CallOutcome,
+            ticketId?: string
         ) => Effect.Effect<void>;
-        /** The outcome of a tool call, when one is written. */
+        /** The outcome of a tool call of the Ticket, when one is written. */
         readonly outcome: (
+            ticketId: string,
             callId: string
         ) => Effect.Effect<CallOutcome | undefined>;
-        /** The intent of a tool call, when one is written. */
+        /** The intent of a tool call of the Ticket, when one is written. */
         readonly intent: (
+            ticketId: string,
             callId: string
         ) => Effect.Effect<CallIntent | undefined>;
         /** Whether any tool call was recorded for the Ticket, by its agent or by the host (a watch's poll). */

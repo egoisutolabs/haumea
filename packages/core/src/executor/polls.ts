@@ -66,24 +66,24 @@ export const pollCall = (
 
         // The record is written after the call, as one write: a read needs no intent before it, and a
         // crash before the record polls again (reads are safe to repeat).
+        // A poll that runs a second time (its effect was cut after this write) keeps its one record, with the
+        // newest answer.
+        const endedAt = yield* Clock.currentTimeMillis;
+
         yield* store.transact(
-            journal
-                .begin({
-                    id: callId,
-                    ticketId,
-                    tool: tool.name,
-                    args: watch.args,
-                    replay: "safe",
-                    at: since,
-                })
-                .pipe(
-                    Effect.andThen(
-                        journal.finish(callId, {
-                            ...output,
-                            endedAt: yield* Clock.currentTimeMillis,
-                        })
-                    )
-                )
+            Effect.gen(function* () {
+                if ((yield* journal.intent(ticketId, callId)) === undefined)
+                    yield* journal.begin({
+                        id: callId,
+                        ticketId,
+                        tool: tool.name,
+                        args: watch.args,
+                        replay: "safe",
+                        at: since,
+                    });
+
+                yield* journal.finish(callId, { ...output, endedAt }, ticketId);
+            })
         );
 
         yield* engine.watchPolled(ticketId, watchId, {

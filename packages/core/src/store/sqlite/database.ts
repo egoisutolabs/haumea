@@ -22,6 +22,30 @@ export const activityKinds = Effect.gen(function* () {
         COALESCE((SELECT MAX(CAST(ROUND(unixepoch(json_extract(value, '$.at'), 'subsec') * 1000) AS INTEGER)) FROM json_each(tickets.body, '$.uncertain')), 0))`;
 });
 
+/**
+ * A tool call is a call of its Ticket: the key of `tool_calls` becomes `(ticket_id, id)`. The key was the id
+ * alone, which is the id a model provider sent: two Tickets, or two turns of one, could get the same id, and the
+ * second intent was dropped without a word. The migrator runs this rebuild atomically; every row is kept, in the
+ * order it was written (`seq` takes the old `rowid`, which `unfinished` and `callsOfTool` order by).
+ */
+export const toolCallsByTicket = Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+
+    yield* sql`CREATE TABLE tool_calls_by_ticket (seq INTEGER PRIMARY KEY AUTOINCREMENT, ticket_id TEXT NOT NULL, id TEXT NOT NULL, intent TEXT NOT NULL, outcome TEXT, UNIQUE (ticket_id, id))`;
+
+    // Every database of haumea has the table (`0001_haumea`); a partial one, as a test builds, gets the new one.
+    const old =
+        yield* sql`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tool_calls'`;
+
+    if (old.length > 0) {
+        yield* sql`INSERT INTO tool_calls_by_ticket (seq, ticket_id, id, intent, outcome)
+            SELECT rowid, ticket_id, id, intent, outcome FROM tool_calls ORDER BY rowid`;
+        yield* sql`DROP TABLE tool_calls`;
+    }
+
+    yield* sql`ALTER TABLE tool_calls_by_ticket RENAME TO tool_calls`;
+});
+
 const migrations = {
     "0001_haumea": Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
@@ -142,6 +166,7 @@ const migrations = {
         yield* sql`CREATE INDEX tickets_activity ON tickets (activity_at, id)`;
     }),
     "0016_activity_kinds": activityKinds,
+    "0017_tool_calls_by_ticket": toolCallsByTicket,
 };
 
 /** The SQLite client on one file, with every migration applied. */

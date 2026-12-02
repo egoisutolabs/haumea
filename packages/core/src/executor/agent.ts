@@ -182,6 +182,7 @@ export const AgentExecutor = Layer.effect(
             llm,
             slots,
             config,
+            lock,
             hooksFor,
             specFor: (session: Session) => sessionSpec(specDeps, session),
         };

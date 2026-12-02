@@ -294,8 +294,9 @@ type. The command never replaces a file.
 
 `--service` writes a larger starter in TypeScript: a tool that uses a service of its own in a Layer and fails
 with a tagged error, and a test that puts a fake Layer in its place. `--package [directory]` writes a
-standalone package, which `haumea plugin add <folder>` installs in a home
-([014](014-plugin-reference.md), section 2.10).
+standalone package, which `haumea plugin add <folder>` installs in a home once it is built
+([014](014-plugin-reference.md), section 2.10). haumea installs no peer dependency of a package: it gives
+`@haumea/core` and `effect` itself.
 
 **The version of Effect.** haumea runs `effect` 4.1.2, and a plugin of the home gets that copy: it cannot bring
 its own. A package names `effect` as a peer dependency. For code written for Effect 3, see
@@ -728,7 +729,10 @@ reference of `haumea.source`.
 
 Use the full contract (`haumea.defineSource`) when the simple Source cannot express your provider: a socket, a
 loop of its own, or routes that `receive` cannot write. Its helpers are in [014](014-plugin-reference.md),
-section 11, and its running parts in [009](009-sources.md), section 1.1.
+section 11, and its running parts in [009](009-sources.md), section 1.1. Its parts run confined as every other
+part does: `routes`, a route, `run` and `poll` get the Inbox of their own instance, the router of their own routes
+and the request in a route; none of them gets the Engine, the Policy or the state
+([015](015-plugin-trust.md), section 1.1).
 
 ### 5.2 A worked full Source
 

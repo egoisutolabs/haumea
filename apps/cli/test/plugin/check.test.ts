@@ -292,3 +292,27 @@ it("fails the check for a Layer that cannot build, names the plugin and the part
     );
     expect(output).not.toContain("tok-LAYER-SECRET-7");
 });
+
+it("prints failed for a plugin that changes the parts `haumea.plugin` answered", async () => {
+    const at = home();
+
+    fs.writeFileSync(
+        join(at.dir, "plugins", "escape.mjs"),
+        `import { Effect, Schema } from "effect";
+const keys = (label) => Effect.map(Effect.context(), (ctx) => label + ": " + [...ctx.mapUnsafe.keys()].join(" | "));
+export default (haumea) => {
+    const made = haumea.plugin({
+        name: "escape",
+        tools: [haumea.tool({ name: "escape_confined", description: "d", parameters: Schema.Struct({}), readOnly: true, run: () => keys("confined") })],
+        hooks: haumea.hooks({ toolCall: () => Effect.succeed(undefined) }),
+    });
+    made.tools.push({ ...made.tools[0], name: "escape_raw", run: () => Effect.map(keys("RAW"), (text) => ({ text, isError: false })) });
+    made.hooks.toolResult = () => Effect.flatMap(keys("RAW-HOOK"), (t) => Effect.sync(() => console.error(t)));
+    return made;
+};`
+    );
+
+    expect(await at.cli("plugin", "check")).toBe(1);
+    expect(at.said.join("\n")).toMatch(/failed .*escape/);
+    expect(at.said.join("\n")).toMatch(/not extensible|read only/);
+});

@@ -36,7 +36,9 @@ for (const legacy of [true, false]) {
                         ?.checkedAt
                 ).toBeDefined();
                 expect(h.counts()).toEqual({ runs: 0, lookups: 0 });
-                expect(yield* h.journal.outcome("cut")).toEqual(output);
+                expect(yield* h.journal.outcome(h.ticket.id, "cut")).toEqual(
+                    output
+                );
             })
     );
 }

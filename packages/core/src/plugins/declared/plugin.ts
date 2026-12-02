@@ -10,7 +10,7 @@ import type { PluginCommand } from "../command.ts";
 import {
     type Contribution,
     definePlugin,
-    TAG,
+    isBound,
     type BoundParts,
     type PluginStatusRow,
 } from "../contribution.ts";
@@ -19,17 +19,18 @@ import type { PluginHooks } from "../hooks.ts";
 import type { EndpointModel, PluginModel } from "../models.ts";
 import type { PanelDocument, PluginPanel } from "../panel.ts";
 import { configured, type ConfiguredPlugin } from "../settings.ts";
+import { isHostKind } from "../simple-source.ts";
 import type { PluginSkill } from "../skills.ts";
 import { asked, hostWork, type Work } from "../work.ts";
 import { type Erased, type PluginHost, pluginHost } from "./host.ts";
-import {
-    type DeclaredCommand,
-    type DeclaredHooks,
-    type DeclaredModel,
-    type DeclaredPart,
-    type DeclaredSource,
-    isDeclared,
+import { bindTo, type DeclaredPart, isDeclared } from "./made.ts";
+import type {
+    DeclaredCommand,
+    DeclaredHooks,
+    DeclaredModel,
+    DeclaredSource,
 } from "./parts.ts";
+import { plain, written } from "./plain.ts";
 import { functionFault, type NeedsOf } from "./returns.ts";
 import {
     type BaseServices,
@@ -40,7 +41,8 @@ import {
     type TicketServices,
     type ToolServices,
 } from "./services.ts";
-import { type DeclaredTool, isDeclaredTool } from "./tool.ts";
+import { confinedKind, unconfinedOf } from "./source.ts";
+import type { DeclaredTool } from "./tool.ts";
 
 /**
  * The parts of a plugin. Each one is optional. What each part requires is read from the type of the parts as
@@ -269,52 +271,18 @@ const lifted =
 const unchecked = <Given>(given: Given) => given as never;
 
 const MADE_WITH = {
-    tools: "haumea.tool",
-    commands: "haumea.command",
+    tools: ["haumea/Tool", "haumea.tool"],
+    commands: ["haumea/Command", "haumea.command"],
 } as const;
 
-/** The entries of a list, each bound to the host, with a fault for each one that no constructor made. */
-const boundList = <Bound>(
-    field: keyof typeof MADE_WITH,
-    given: ReadonlyArray<object> | undefined,
-    host: PluginHost,
-    faults: Array<string>
-): ReadonlyArray<Bound> | undefined =>
-    // A value that is no list stays as it is: the check of the parts says what it must be.
-    !Array.isArray(given)
-        ? unchecked(given)
-        : given.flatMap((entry, index): ReadonlyArray<Bound> => {
-              if (
-                  isDeclaredTool(entry) ||
-                  isDeclared(entry, "haumea/Command")
-              ) {
-                  try {
-                      // SAFETY: the field names the kind of its entries, and the constructor made this one.
-                      return [entry.bind(host) as Bound];
-                  } catch (error) {
-                      faults.push(
-                          error instanceof Error ? error.message : String(error)
-                      );
-
-                      return [];
-                  }
-              }
-
-              faults.push(
-                  `\`${field}[${index}]\` was not made with \`${MADE_WITH[field]}({ ... })\`. Wrap the object in it: the functions of a part return Effects, and the constructor binds them to the plugin.`
-              );
-
-              return [];
-          });
-
-/** One entry bound to the host. A fault of its functions, as their author wrote them, joins the list. */
+/** One declared part bound to the host. A fault of its functions, as their author wrote them, joins the list. */
 const boundOne = <Bound>(
-    part: { readonly bind: (host: PluginHost) => Bound },
+    part: DeclaredPart<string, Bound, Erased>,
     host: PluginHost,
     faults: Array<string>
 ): ReadonlyArray<Bound> => {
     try {
-        return [part.bind(host)];
+        return [bindTo(part, host)];
     } catch (error) {
         faults.push(error instanceof Error ? error.message : String(error));
 
@@ -322,8 +290,43 @@ const boundOne = <Bound>(
     }
 };
 
-/** The parts of a plugin for one host: each declared part bound to it. Every fault is found before any is told. */
-const boundParts = (parts: PluginParts, host: PluginHost): Contribution => {
+/** The entries of a list, each bound to the host, with a fault for each one that no constructor made. */
+const boundList = <Bound>(
+    field: keyof typeof MADE_WITH,
+    given: ReadonlyArray<object> | undefined,
+    host: PluginHost,
+    faults: Array<string>
+): ReadonlyArray<Bound> | undefined => {
+    // A value that is no list stays as it is: the check of the parts says what it must be.
+    if (!Array.isArray(given)) return unchecked(given);
+
+    const [tag, constructor] = MADE_WITH[field];
+
+    // The list is read one time: a part that is put into it later is in no list of the host.
+    return Array.from(given).flatMap((entry, index): ReadonlyArray<Bound> => {
+        // Only a part that the constructor made is bound: an object with the tag of one is not (`made.ts`).
+        if (isDeclared(entry, tag))
+            // SAFETY: the field names the kind of its entries, and the constructor made this one.
+            return boundOne(
+                entry as DeclaredPart<string, Bound, Erased>,
+                host,
+                faults
+            );
+
+        faults.push(
+            `\`${field}[${index}]\` was not made with \`${constructor}({ ... })\`. Wrap the object in it: the functions of a part return Effects, and the constructor binds them to the plugin.`
+        );
+
+        return [];
+    });
+};
+
+/**
+ * The parts of a plugin for one host. The given object is read one time, here, into parts that the host owns:
+ * every function is bound to the host, every other value is a copy. What `haumea.plugin` answers is that record,
+ * frozen; a change of the given object afterwards changes nothing. Every fault is found before any is told.
+ */
+const boundParts = (given: PluginParts, host: PluginHost): Contribution => {
     const {
         name,
         api,
@@ -341,10 +344,10 @@ const boundParts = (parts: PluginParts, host: PluginHost): Contribution => {
         agents,
         // A field that no part has stays, so that the check of the parts names it with the fields that exist.
         ...unknown
-    } = parts;
+    } = written(given);
 
     const faults: Array<string> = [];
-    const bound: Draft<BoundParts> = { ...unknown, host };
+    const bound: Draft<BoundParts> = { ...plain(unknown) };
 
     if (
         start !== undefined &&
@@ -360,11 +363,11 @@ const boundParts = (parts: PluginParts, host: PluginHost): Contribution => {
             "`start` is a function. It is an Effect now, run in the plugin's scope when serving starts: `start: Effect.acquireRelease(open, close)`. What it acquires is released at shutdown, in place of the stop function that `start` used to return. Shared clients belong in `layer`."
         );
 
-    if (name !== undefined) bound.name = name;
+    if (name !== undefined) bound.name = plain(name);
 
-    if (api !== undefined) bound.api = api;
+    if (api !== undefined) bound.api = plain(api);
 
-    if (agents !== undefined) bound.agents = agents;
+    if (agents !== undefined) bound.agents = plain(agents);
 
     const boundTools = boundList<AgentTool>("tools", tools, host, faults);
 
@@ -391,29 +394,48 @@ const boundParts = (parts: PluginParts, host: PluginHost): Contribution => {
     }
 
     if (models !== undefined)
-        bound.models = models.flatMap(
-            (model, index): ReadonlyArray<PluginModel> => {
-                if (isDeclared(model, "haumea/Model"))
-                    return boundOne(model, host, faults);
+        bound.models = !Array.isArray(models)
+            ? unchecked(models)
+            : Array.from(models).flatMap(
+                  (model, index): ReadonlyArray<PluginModel> => {
+                      if (isDeclared(model, "haumea/Model"))
+                          return boundOne<PluginModel>(model, host, faults);
 
-                if (Predicate.hasProperty(model, "generate")) {
-                    faults.push(
-                        `\`models[${index}]\` has \`generate\` and was not made with \`haumea.model({ name, generate })\`. Wrap it: \`generate\` returns an Effect of the response, or a Stream of its pieces.`
-                    );
+                      // An endpoint is data: the host keeps its own copy. A function in it is no data.
+                      const endpoint = plain(model);
 
-                    return [];
-                }
+                      if (Predicate.hasProperty(endpoint, "generate")) {
+                          faults.push(
+                              `\`models[${index}]\` has \`generate\` and was not made with \`haumea.model({ name, generate })\`. Wrap it: \`generate\` returns an Effect of the response, or a Stream of its pieces.`
+                          );
 
-                return [model];
-            }
-        );
+                          return [];
+                      }
+
+                      return [endpoint];
+                  }
+              );
 
     if (sources !== undefined)
-        bound.sources = sources.flatMap((source): ReadonlyArray<SourceKind> =>
-            isDeclared(source, "haumea/Source")
-                ? boundOne(source, host, faults)
-                : [source]
-        );
+        bound.sources = !Array.isArray(sources)
+            ? unchecked(sources)
+            : Array.from(sources).flatMap(
+                  (source): ReadonlyArray<SourceKind> => {
+                      if (isDeclared(source, "haumea/Source"))
+                          return boundOne<SourceKind>(source, host, faults);
+
+                      // A kind of the full contract is the plugin's own object: the host holds a kind of its
+                      // own in its place, whose every part runs through this host (`source.ts`).
+                      return [
+                          isHostKind(source)
+                              ? source
+                              : confinedKind(
+                                    unconfinedOf(source) ?? source,
+                                    host
+                                ),
+                      ];
+                  }
+              );
 
     /**
      * A function of the plugin itself, bound to the host. A value that is no function stays as it is: the check
@@ -422,17 +444,17 @@ const boundParts = (parts: PluginParts, host: PluginHost): Contribution => {
     const run = <Args extends ReadonlyArray<unknown>, A>(
         part: string,
         place: string,
-        given: (...args: Args) => Effect.Effect<A, unknown, Erased>,
+        asks: (...args: Args) => Effect.Effect<A, unknown, Erased>,
         most: number,
         own?: (...args: Args) => Context.Context<never>
     ): ((...args: Args) => Work<A>) => {
-        if (!Predicate.isFunction(given)) return unchecked(given);
+        if (!Predicate.isFunction(asks)) return unchecked(plain(asks));
 
-        const fault = functionFault(place, given, most);
+        const fault = functionFault(place, asks, most);
 
         if (fault !== undefined) faults.push(fault);
 
-        return lifted(host, part, place, given, own);
+        return lifted(host, part, place, asks, own);
     };
 
     if (notes !== undefined)
@@ -444,14 +466,23 @@ const boundParts = (parts: PluginParts, host: PluginHost): Contribution => {
 
     if (skills !== undefined)
         bound.skills = !Array.isArray(skills)
-            ? unchecked(skills)
-            : skills.map((skill): PluginSkill => {
-                  const { text } = skill;
+            ? unchecked(plain(skills))
+            : Array.from(skills).map((entry): PluginSkill => {
+                  const skill = written(entry);
+
+                  // An entry that is no object stays: the check of the parts says what it must be.
+                  if (typeof skill !== "object" || skill === null)
+                      return unchecked(skill);
+
+                  const { text, ...data } = skill;
+
+                  // SAFETY: the copy has the fields the author wrote; the check of the parts reads each one.
+                  const copy = plain(data) as Omit<PluginSkill, "text">;
 
                   return Predicate.isString(text)
-                      ? { ...skill, text }
+                      ? { ...copy, text }
                       : {
-                            ...skill,
+                            ...copy,
                             text: run(
                                 `skill.${skill.name}`,
                                 `\`text\` of the skill ${skill.name}`,
@@ -466,20 +497,30 @@ const boundParts = (parts: PluginParts, host: PluginHost): Contribution => {
 
     if (panels !== undefined)
         bound.panels = !Array.isArray(panels)
-            ? unchecked(panels)
-            : panels.map((panel): PluginPanel => ({
-                  ...panel,
-                  render: run(
-                      `panel.${panel.id}`,
-                      `\`render\` of the panel ${panel.id}`,
-                      panel.render,
-                      0
-                  ),
-              }));
+            ? unchecked(plain(panels))
+            : Array.from(panels).map((entry): PluginPanel => {
+                  const panel = written(entry);
+
+                  if (typeof panel !== "object" || panel === null)
+                      return unchecked(panel);
+
+                  const { render, ...data } = panel;
+
+                  return {
+                      // SAFETY: the copy has the fields the author wrote; the check of the parts reads each.
+                      ...(plain(data) as Omit<PluginPanel, "render">),
+                      render: run(
+                          `panel.${panel.id}`,
+                          `\`render\` of the panel ${panel.id}`,
+                          render,
+                          0
+                      ),
+                  };
+              });
 
     if (faults.length > 0) throw new PluginFaults(faults);
 
-    return definePlugin(bound);
+    return definePlugin(bound, host);
 };
 
 /** The parts of a plugin that the host itself puts together, such as one Source kind answered alone. */
@@ -492,19 +533,23 @@ export const hostPlugin = (parts: PluginParts): Contribution =>
  */
 export const declarePlugin = <const P extends PluginParts>(
     parts: P & AllProvided<P>
-): Contribution =>
-    boundParts(
-        parts,
+): Contribution => {
+    // Read one time: the host and the parts get the same Layer and the same start.
+    const given: PluginParts = written(parts);
+
+    return boundParts(
+        given,
         pluginHost({
-            layer: parts.layer,
-            start: Effect.isEffect(parts.start) ? parts.start : undefined,
+            layer: given.layer,
+            start: Effect.isEffect(given.start) ? given.start : undefined,
         })
     );
+};
 
+/** Whether `make` answered parts that `haumea.plugin` bound already, and not parts to bind. */
 const isContribution = (
     made: PluginParts | Contribution
-): made is Contribution =>
-    Predicate.hasProperty(made, "_tag") && made._tag === TAG;
+): made is Contribution => isBound(made);
 
 /** The parts of a plugin with settings: the settings class in place of a name. */
 export interface ConfiguredParts extends Omit<PluginParts, "name"> {
@@ -549,8 +594,8 @@ export const declareConfigured = <
             Made & { readonly settings: SettingsClass<Self, string, S> }
         >
 ): ConfiguredPlugin => {
-    const written: ConfiguredParts & WithSettings<Self, S, Made> = parts;
-    const { settings: tag, make, ...rest } = written;
+    const declared: ConfiguredParts & WithSettings<Self, S, Made> = parts;
+    const { settings: tag, make, ...rest } = declared;
 
     if (
         !Predicate.hasProperty(tag, "plugin") ||
@@ -584,7 +629,10 @@ export const declareConfigured = <
             if (answered !== undefined && isContribution(answered))
                 return answered;
 
-            const made: PluginParts = { ...answered, ...rest };
+            const given: PluginParts =
+                answered === undefined ? {} : written(answered);
+
+            const made: PluginParts = written({ ...given, ...rest });
 
             return boundParts(
                 made,

@@ -41,6 +41,11 @@ export interface Sessions {
     }>;
     /** End the Ticket's session: its run stops, and nothing shows it any more. */
     readonly drop: (ticketId: string) => Effect.Effect<void>;
+    /**
+     * Forget a session whose runs ended by themselves (`run-died.ts`), and stop showing it. Its run fiber is the
+     * caller, so it is not touched. A later Input binds a new session. A session that was replaced stays replaced.
+     */
+    readonly release: (session: Session) => Effect.Effect<void>;
 }
 
 /** The sessions of one agent runtime. They start empty: a restart binds each one again from the Journal. */
@@ -103,5 +108,15 @@ export const newSessions = (deps: {
             return { session, uncertain };
         });
 
-    return { get: (ticketId) => sessions.get(ticketId), bind, drop };
+    const release = (session: Session) =>
+        Effect.gen(function* () {
+            const ticketId = session.ticket.id;
+
+            if (sessions.get(ticketId) !== session) return;
+
+            sessions.delete(ticketId);
+            yield* activities.untrack(ticketId);
+        });
+
+    return { get: (ticketId) => sessions.get(ticketId), bind, drop, release };
 };

@@ -8,7 +8,10 @@ import type { Trigger } from "../src/core/models/trigger.ts";
 import type { AcceptMode, PolicyConfig } from "../src/core/policy/config.ts";
 import {
     attachRefusal,
+    attachStanding,
     judge,
+    openStanding,
+    standingsOf,
     type Judgement,
     stopRefusal,
 } from "../src/core/policy/judge.ts";
@@ -323,11 +326,131 @@ const ticket = (
 
 const facts = { handedBack: false, listening: true };
 
+/** A follow-up of a person the Policy does not obey, which the Tickets of its Thread admitted. */
+const stranger: Admitted = {
+    trigger: {
+        ...person,
+        id: "m2",
+        actor: { source: "teams", id: "bo", human: true },
+    },
+    strength: "inferred",
+    basis: { via: "followup", source: "teams", row: "ops" },
+    rules: [],
+    refusedAlone: { reason: "not_allowed" },
+};
+
+describe("the standing of each Trigger of a batch", () => {
+    it("gives the Ticket an accept opens the requests of people, and what nobody asked for as context", () => {
+        const asked = mandate("explicit");
+
+        expect(openStanding(explicit, asked)).toEqual({ _tag: "Request" });
+        expect(openStanding(inferred, asked)).toEqual({ _tag: "Context" });
+        // Whoever wrote beside it, a follow-up that may open no work alone is nothing to the new Ticket.
+        expect(openStanding(stranger, asked)).toEqual({
+            _tag: "Refused",
+            reason: "not_allowed",
+        });
+        expect(
+            openStanding(
+                {
+                    ...stranger,
+                    refusedAlone: { reason: "no_rule_matches", detail: "why" },
+                },
+                asked
+            )
+        ).toEqual({
+            _tag: "Refused",
+            reason: "no_rule_matches",
+            detail: "why",
+        });
+    });
+
+    it("lets an event be a request of an inferred Ticket only under rules its own gate result offers", () => {
+        const byRule = mandate("inferred");
+
+        expect(openStanding(inferred, byRule)).toEqual({ _tag: "Request" });
+        expect(openStanding({ ...inferred, rules: ["ci"] }, byRule)).toEqual({
+            _tag: "Request",
+        });
+        // Its `when` filters leave the Mandate's rule out: it informs the work and is no request of it.
+        expect(openStanding({ ...inferred, rules: ["other"] }, byRule)).toEqual(
+            { _tag: "Context" }
+        );
+        // A run of a schedule is accepted only under its one rule.
+        expect(
+            openStanding(
+                { ...inferred, trigger: { ...event, rule: "other" } },
+                byRule
+            )
+        ).toEqual({ _tag: "Context" });
+        expect(openStanding(stranger, byRule)._tag).toBe("Refused");
+    });
+
+    it("gives an attach target no request of a person the Policy does not obey, and an event only as context of a person's work", () => {
+        const open = ticket("explicit");
+
+        expect(attachStanding(explicit, explicit, open)).toEqual({
+            _tag: "Request",
+        });
+        expect(attachStanding(inferred, explicit, open)).toEqual({
+            _tag: "Context",
+        });
+        expect(attachStanding(inferred, inferred, open)).toEqual({
+            _tag: "Context",
+        });
+        expect(attachStanding(stranger, explicit, open)).toEqual({
+            _tag: "Refused",
+            reason: "its sender is not on the allowed list, and no admission row admits the message",
+        });
+
+        // An ended Ticket: an event that reopens it alone is its request; beside a person's request it informs.
+        const ended = ticket("explicit", "executor");
+
+        expect(attachStanding(inferred, inferred, ended)._tag).toBe("Request");
+        expect(attachStanding(inferred, explicit, ended)._tag).toBe("Context");
+        expect(attachStanding(stranger, explicit, ended)._tag).toBe("Refused");
+
+        // A Ticket nobody asked for takes an event as a request, and still nothing of the stranger.
+        const byRule = ticket("inferred");
+
+        expect(attachStanding(inferred, inferred, byRule)._tag).toBe("Request");
+        expect(attachStanding(stranger, inferred, byRule)._tag).toBe("Refused");
+        // A person whom an admission row admits, and whose message no rule matches, may still feed open work.
+        expect(
+            attachStanding(
+                { ...stranger, refusedAlone: { reason: "no_rule_matches" } },
+                inferred,
+                byRule
+            )._tag
+        ).toBe("Request");
+    });
+
+    it("sorts a batch in its order, and keeps each refusal with its Trigger", () => {
+        const sorted = standingsOf([stranger, inferred, explicit], (entry) =>
+            openStanding(entry, mandate("explicit"))
+        );
+
+        expect(
+            sorted.taken.map(({ entry, context }) => [
+                entry.trigger.id,
+                context,
+            ])
+        ).toEqual([
+            ["run1", true],
+            ["m1", false],
+        ]);
+        expect(sorted.refused).toEqual([
+            { entry: stranger, reason: "not_allowed" },
+        ]);
+    });
+});
+
 describe("attach and stop checks", () => {
     it("refuses a missing, stopped or handed-back target, and lets an open one take the batch", () => {
         expect(attachRefusal(undefined, explicit, facts, policy("auto"))).toBe(
             "no such Ticket"
         );
+
         expect(
             attachRefusal(
                 ticket("explicit", "person"),

@@ -1,12 +1,14 @@
 // Owns the parts of a plugin as the host holds them: `BoundParts`, each with its Effects bound to the plugin's
 // host (`declared/plugin.ts` is what an author writes), and what a plugin's default export may answer.
 // `validate.ts` checks an answer; `loaded.ts` collects it.
+import { Predicate } from "effect";
 import type { AgentTool } from "../agent/tool.ts";
 import type { SourceKind } from "../sources/kind.ts";
 import type { PluginAgent } from "./agent.ts";
 import type { PluginCommand } from "./command.ts";
 import type { PluginHost } from "./declared/host.ts";
 import type { DeclaredSource } from "./declared/parts.ts";
+import { frozen } from "./declared/plain.ts";
 import type { BaseServices } from "./declared/services.ts";
 import type { PluginHooks } from "./hooks.ts";
 import type { PluginModel } from "./models.ts";
@@ -52,8 +54,6 @@ export interface BoundParts {
     /** Named OpenAI-compatible endpoints. They grant no tool permission. */
     readonly models?: ReadonlyArray<PluginModel>;
     readonly agents?: ReadonlyArray<PluginAgent>;
-    /** Where the parts of this plugin run, with its Layer and its scoped start. `haumea.plugin` sets it. */
-    readonly host?: PluginHost;
 }
 
 /** The mark of the parts that `definePlugin` made: it tells them from a Source kind. */
@@ -64,24 +64,43 @@ export interface Contribution extends BoundParts {
     readonly _tag: typeof TAG;
 }
 
-/** The parts that haumea bound itself. An object that only looks like them is not in it. */
-const bound = new WeakSet<object>();
+/**
+ * The parts that haumea bound itself, each with the host its functions run in. An object that only looks like
+ * them is not in it: not one a plugin wrote, not a copy, not a Proxy and not an object that inherits from one.
+ */
+const bound = new WeakMap<object, PluginHost | undefined>();
 
 /**
  * Mark the bound parts of a plugin. Only haumea makes them (`haumea.plugin`, `haumea.configure`): the functions
- * of bound parts run in the host's own fiber, so each one must be work that a plugin's host confined.
+ * of bound parts are called by the host, so each one must be work that a plugin's host confined. The record is
+ * the host's own and is frozen all the way down, so the object that a plugin holds cannot be changed after
+ * `haumea.plugin` answered it. It has no prototype: a field that a plugin put on `Object.prototype` is no part.
+ * The host is kept here and is no field of the record: a plugin holds no reference to it.
  */
-export const definePlugin = (parts: BoundParts): Contribution => {
-    const made: Contribution = { ...parts, _tag: TAG };
+export const definePlugin = (
+    parts: BoundParts,
+    host?: PluginHost
+): Contribution => {
+    const made: Contribution = frozen(
+        Object.assign(Object.create(null), parts, { _tag: TAG })
+    );
 
-    bound.add(made);
+    bound.set(made, host);
 
     return made;
 };
 
 /** Whether haumea itself bound these parts, and not a plugin that wrote an object of their form. */
-export const isBound = <Part extends object>(part: Part): boolean =>
-    bound.has(part);
+export const isBound = <Part>(part: Part): part is Part & Contribution =>
+    Predicate.isObject(part) && bound.has(part);
+
+/** Where the functions of bound parts run: the host that `haumea.plugin` made for them. */
+export const hostOf = (part: Contribution): PluginHost | undefined =>
+    bound.get(part);
+
+/** The same bound parts under another name, on the same host. */
+export const renamed = (part: Contribution, name: string): Contribution =>
+    definePlugin({ ...part, name }, bound.get(part));
 
 /** One thing a plugin's default export answers: its parts, or a Source kind of either form. */
 export type AnsweredPart =

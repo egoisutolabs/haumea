@@ -1,9 +1,10 @@
 // Tests of the state ports. Each case runs on the memory adapters and on the SQLite adapters.
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Layer } from "effect";
+import { Effect, Exit, Layer } from "effect";
 import { Prompt } from "effect/ai";
 import { Journal, MemoryJournal } from "../src/agent/journal.ts";
 import { userMessage } from "../src/agent/loop.ts";
+import { textOutput } from "../src/agent/tool.ts";
 import type { Ticket } from "../src/core/models/ticket.ts";
 import type { Trigger } from "../src/core/models/trigger.ts";
 import { Store } from "../src/core/ports.ts";
@@ -155,6 +156,156 @@ for (const [name, layer] of Object.entries(adapters)) {
                             (item) => item.id
                         )
                     ).toEqual(["cut"]);
+                }).pipe(Effect.provide(layer))
+        );
+
+        it.effect(
+            "keeps the calls of two Tickets apart when a model provider gives both the same call id",
+            () =>
+                Effect.gen(function* () {
+                    const journal = yield* Journal;
+
+                    yield* journal.begin({
+                        id: "call_0",
+                        ticketId: "k-1",
+                        tool: "read_thing",
+                        args: {},
+                        replay: "safe",
+                        at: 1,
+                    });
+                    yield* journal.finish(
+                        "call_0",
+                        textOutput("read result"),
+                        "k-1"
+                    );
+                    yield* journal.begin({
+                        id: "call_0",
+                        ticketId: "k-2",
+                        tool: "delete_thing",
+                        args: {},
+                        replay: "unsafe",
+                        at: 2,
+                    });
+
+                    // The write of the second Ticket runs now and has no outcome: a crash here finds it.
+                    expect(yield* journal.unfinished("k-2")).toMatchObject([
+                        { id: "call_0", tool: "delete_thing" },
+                    ]);
+                    expect(
+                        yield* journal.outcome("k-2", "call_0")
+                    ).toBeUndefined();
+                    expect(
+                        yield* journal.intent("k-1", "call_0")
+                    ).toMatchObject({ tool: "read_thing", replay: "safe" });
+                    expect(
+                        (yield* journal.outcome("k-1", "call_0"))?.text
+                    ).toBe("read result");
+
+                    // Each call gets its own outcome, and the first one keeps its own.
+                    yield* journal.finish(
+                        "call_0",
+                        textOutput("deleted"),
+                        "k-2"
+                    );
+                    expect(
+                        (yield* journal.outcome("k-2", "call_0"))?.text
+                    ).toBe("deleted");
+                    expect(
+                        (yield* journal.outcome("k-1", "call_0"))?.text
+                    ).toBe("read result");
+                    expect(yield* journal.unfinished("k-2")).toEqual([]);
+
+                    // An outcome that names no Ticket cannot choose between them: it is a defect, not a guess.
+                    const blind = yield* Effect.exit(
+                        journal.finish("call_0", textOutput("whose?"))
+                    );
+
+                    expect(Exit.isFailure(blind)).toBe(true);
+                    expect(JSON.stringify(blind)).toContain("CallAmbiguous");
+                    expect(
+                        (yield* journal.outcome("k-1", "call_0"))?.text
+                    ).toBe("read result");
+
+                    // Clearing one Ticket leaves the other's call.
+                    yield* journal.clear("k-1");
+                    expect(
+                        yield* journal.intent("k-1", "call_0")
+                    ).toBeUndefined();
+                    expect(
+                        (yield* journal.outcome("k-2", "call_0"))?.text
+                    ).toBe("deleted");
+                }).pipe(Effect.provide(layer))
+        );
+
+        it.effect(
+            "refuses a second intent of a call that ended, and lets a cut call be begun again",
+            () =>
+                Effect.gen(function* () {
+                    const journal = yield* Journal;
+
+                    const read = {
+                        id: "call_0",
+                        ticketId: "k-1",
+                        tool: "read_thing",
+                        args: {},
+                        replay: "safe" as const,
+                        at: 1,
+                    };
+
+                    yield* journal.begin(read);
+                    // The replay of a cut read writes its intent again.
+                    yield* journal.begin({ ...read, at: 2 });
+                    expect((yield* journal.intent("k-1", "call_0"))?.at).toBe(
+                        2
+                    );
+                    expect(yield* journal.unfinished("k-1")).toHaveLength(1);
+
+                    // Another tool under the id of a call that still runs is another call: refused.
+                    const other = yield* Effect.exit(
+                        journal.begin({
+                            ...read,
+                            tool: "delete_thing",
+                            replay: "unsafe",
+                        })
+                    );
+
+                    expect(JSON.stringify(other)).toContain("CallBegunTwice");
+
+                    yield* journal.finish(
+                        "call_0",
+                        textOutput("read result"),
+                        "k-1"
+                    );
+
+                    // A later turn that uses the id again must not take the first call's record.
+                    const again = yield* Effect.exit(
+                        journal.begin({
+                            ...read,
+                            tool: "delete_thing",
+                            replay: "unsafe",
+                            at: 3,
+                        })
+                    );
+
+                    expect(Exit.isFailure(again)).toBe(true);
+                    expect(JSON.stringify(again)).toContain("CallBegunTwice");
+                    expect(
+                        yield* journal.intent("k-1", "call_0")
+                    ).toMatchObject({ tool: "read_thing", at: 2 });
+                    expect(
+                        (yield* journal.outcome("k-1", "call_0"))?.text
+                    ).toBe("read result");
+                    expect(yield* journal.unfinished("k-1")).toEqual([]);
+
+                    // An outcome for a call that was never begun is kept by neither adapter.
+                    yield* journal.finish(
+                        "ghost",
+                        textOutput("nothing"),
+                        "k-1"
+                    );
+                    expect(
+                        yield* journal.outcome("k-1", "ghost")
+                    ).toBeUndefined();
                 }).pipe(Effect.provide(layer))
         );
 

@@ -3,6 +3,7 @@
 // fiber: a deadline and a stop are interruptions, and the part's finalizers run. A function that answers a plain
 // value or a promise is refused with one sentence that says what to write.
 import { Cause, Effect, Predicate } from "effect";
+import { hostError } from "./declared/plain.ts";
 
 /** A function of a plugin failed: its Effect failed or died, or the function threw before it answered one. */
 export class PluginFailure extends Cause.UnknownError {}
@@ -25,7 +26,7 @@ export const hostWork = <A, E>(work: Effect.Effect<A, E>): Work<A> =>
             return Effect.fail(
                 found instanceof PluginFailure
                     ? found
-                    : new PluginFailure(realCause(found))
+                    : hostError(new PluginFailure(realCause(found)))
             );
         })
     );
@@ -79,7 +80,7 @@ export const asked = <A, E, R>(
 
         return Effect.isEffect(made)
             ? made
-            : Effect.die(new NotAnEffect(place, answered(made)));
+            : Effect.die(hostError(new NotAnEffect(place, answered(made))));
     });
 
 /** The work within a deadline in seconds. A late answer is a `PluginDeadline`; the work is interrupted. */
@@ -91,9 +92,11 @@ export const within = <A>(work: Work<A>, timeoutSeconds?: number): Work<A> =>
               Effect.mapError((error) =>
                   error instanceof PluginFailure
                       ? error
-                      : new PluginDeadline(
-                            new Error(
-                                `Deadline passed after ${timeoutSeconds} seconds.`
+                      : hostError(
+                            new PluginDeadline(
+                                new Error(
+                                    `Deadline passed after ${timeoutSeconds} seconds.`
+                                )
                             )
                         )
               )

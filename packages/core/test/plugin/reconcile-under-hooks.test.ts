@@ -113,7 +113,7 @@ for (const kind of RECORDS)
                     // The hook heard of the lookup, and can tell it from a new call.
                     expect(h.asked).toEqual(["deploys_start reconcile"]);
                     expect(
-                        yield* h.journal.outcome("cut-deploy")
+                        yield* h.journal.outcome(h.ticket.id, "cut-deploy")
                     ).toMatchObject({ isError: false, reconciled: "done" });
                     expect(yield* h.unchecked).toEqual([]);
                 })
@@ -132,7 +132,7 @@ for (const kind of RECORDS)
                     expect(h.writes).toEqual([]);
                     expect(yield* h.unchecked).toEqual(["cut-deploy"]);
                     expect(
-                        yield* h.journal.outcome("cut-deploy")
+                        yield* h.journal.outcome(h.ticket.id, "cut-deploy")
                     ).toMatchObject({ isError: true, unknownOutcome: true });
                 })
         );

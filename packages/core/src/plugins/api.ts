@@ -8,7 +8,8 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { ChannelError } from "../core/ports.ts";
 import { bodyLimited } from "../sources/body.ts";
 import { Inbox } from "../sources/inbox.ts";
-import { defineSource, routePath } from "../sources/kind.ts";
+import { routePath } from "../sources/kind.ts";
+import { declareFullSource } from "./declared/source.ts";
 import {
     sameSecret,
     UnusableEvent,
@@ -60,8 +61,11 @@ const PARTS = {
     model: declareModel,
     /** A Source kind in the simple form: `verify` and `receive` a request, `poll` a provider, `send` a message. */
     source: declareSource,
-    /** A Source kind with the full contract: its own routes, a socket or a loop of its own, and a sender. */
-    defineSource,
+    /**
+     * A Source kind with the full contract: its own routes, a socket or a loop of its own, and a sender. Its parts
+     * run confined, as every part of a plugin does (`declared/source.ts`).
+     */
+    defineSource: declareFullSource,
     /** Declare a plugin's settings as a service class. */
     Settings,
     // The services haumea hands to a part, and the two refusals of a `toolCall` hook.
@@ -83,7 +87,7 @@ const PARTS = {
     /** Where a route or an intake puts Triggers and reports a Thread that closed or came back. */
     Inbox,
     /** The HTTP modules of Effect that a route uses: the router, the request and the response. */
-    http: { HttpRouter, HttpServerRequest, HttpServerResponse },
+    http: Object.freeze({ HttpRouter, HttpServerRequest, HttpServerResponse }),
     /** A route handler with the body size limit. */
     bodyLimited,
     /** A path with one leading slash. */
@@ -97,7 +101,7 @@ const PARTS = {
     /** What the mapper of `webhookRoutes` answers for a body it cannot use: the sender gets 422. */
     UnusableEvent,
     /** A custom model's `generate` for a known wire format, from an address, a key and a model name. */
-    adapters: { anthropicMessages },
+    adapters: Object.freeze({ anthropicMessages }),
     Schema,
     Effect,
     Layer,
@@ -117,19 +121,22 @@ const REMOVED = {
 /**
  * The object a plugin is called with. A read of a name that was removed throws the sentence that says what to
  * write, so a plugin written for the old object stops at its load with that sentence, and not with "is not a
- * function".
+ * function". Every plugin gets this one object, so it is frozen: a plugin cannot put a constructor of its own in
+ * the place of one that the next plugin calls.
  */
-export const API: Api = Object.defineProperties(
-    { ...PARTS },
-    Object.fromEntries(
-        Object.entries(REMOVED).map(([name, sentence]) => [
-            name,
-            {
-                get: () => {
-                    throw new TypeError(sentence);
+export const API: Api = Object.freeze(
+    Object.defineProperties(
+        { ...PARTS },
+        Object.fromEntries(
+            Object.entries(REMOVED).map(([name, sentence]) => [
+                name,
+                {
+                    get: () => {
+                        throw new TypeError(sentence);
+                    },
                 },
-            },
-        ])
+            ])
+        )
     )
 );
 

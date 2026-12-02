@@ -6,9 +6,9 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { Schema } from "effect";
+import { Predicate, Schema } from "effect";
 import { Problem } from "../problem.ts";
-import { readSetup, writeSetup } from "../setup-file.ts";
+import { Fields, readSetup, writeSetup } from "../setup-file.ts";
 
 /** A package installed from a folder: where the folder is, and the hash of the files that were installed. */
 const Local = Schema.Struct({
@@ -122,6 +122,64 @@ const packageName = (folder: string): string => {
         );
 
     return read.value.name;
+};
+
+const isJsonObject = Schema.is(Fields);
+
+/** The code files that a part of `exports` or `main` names: each condition but `types`, which is for an editor. */
+const filesOf = (value: Schema.Json | undefined): ReadonlyArray<string> => {
+    if (Predicate.isString(value)) return [value];
+
+    if (Array.isArray(value)) return value.flatMap(filesOf);
+
+    if (!isJsonObject(value)) return [];
+
+    return Object.entries(value).flatMap(([key, inner]) =>
+        key === "types" ? [] : filesOf(inner)
+    );
+};
+
+/** The two fields of a package's manifest that name its main entry. */
+const Entry = Schema.Struct({
+    exports: Schema.optionalKey(Schema.Json),
+    main: Schema.optionalKey(Schema.Json),
+});
+
+/** The code files that the main entry of a package names: `exports` of `.` and `main`. */
+const entryFiles = (manifest: Fields | undefined): ReadonlyArray<string> => {
+    const read = Schema.decodeUnknownOption(Entry)(manifest);
+
+    if (read._tag === "None") return [];
+
+    const { exports, main } = read.value;
+
+    // `exports` with paths as keys names the main entry under ".", and other entries that haumea does not import.
+    const root =
+        isJsonObject(exports) &&
+        Object.keys(exports).some((key) => key.startsWith("."))
+            ? exports["."]
+            : exports;
+
+    return [...filesOf(root), ...filesOf(main)].filter(
+        (file) => file.startsWith("./") && !file.includes("*")
+    );
+};
+
+/**
+ * Refuse a folder whose package names an entry file that is not there, most often because it was not built: npm
+ * would install it, and haumea could not import it. One sentence says what to do.
+ */
+export const refuseUnbuilt = (folder: string): void => {
+    const manifest = join(folder, "package.json");
+
+    const missing = entryFiles(
+        existsSync(manifest) ? readSetup(manifest) : undefined
+    ).filter((file) => !existsSync(join(folder, file)));
+
+    if (missing.length > 0)
+        throw new Problem(
+            `The package in ${folder} names ${missing.join(", ")} as its entry, and the folder has no such file: build it first (such as \`npm run build\` there), then run this command again.`
+        );
 };
 
 /** Read what a person gave to `haumea plugin add`. A folder is told by its path, a repository by its address. */

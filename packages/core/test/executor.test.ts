@@ -415,7 +415,11 @@ describe("agent Executor", () => {
                         });
                     yield* executor.recover([ticket]);
                     yield* Queue.take(reports);
-                    const output = yield* journal.outcome("cut-write");
+
+                    const output = yield* journal.outcome(
+                        ticket.id,
+                        "cut-write"
+                    );
 
                     if (!orphan && output !== undefined)
                         expect(
@@ -460,7 +464,9 @@ describe("agent Executor", () => {
                     yield* Queue.take(reports);
                     expect(checks).toHaveLength(expected);
                     expect(writes).toEqual(safe ? ["run"] : []);
-                    expect(yield* journal.outcome("cut-write")).toEqual(output);
+                    expect(
+                        yield* journal.outcome(ticket.id, "cut-write")
+                    ).toEqual(output);
                 } finally {
                     livePolicy = policy;
                 }
@@ -697,9 +703,9 @@ describe("agent Executor", () => {
                     { callId: "c1", tool: "jira_create_issue" },
                 ]);
                 expect(yield* journal.unfinished(ticket.id)).toEqual([]);
-                expect(JSON.stringify(yield* journal.outcome("c1"))).toContain(
-                    "interrupted"
-                );
+                expect(
+                    JSON.stringify(yield* journal.outcome("k-1", "c1"))
+                ).toContain("interrupted");
                 // The stop itself starts no run.
                 expect(yield* Ref.get(prompts)).toEqual([]);
             })
@@ -1061,7 +1067,9 @@ describe("agent Executor", () => {
                 yield* Queue.take(reports);
 
                 expect(yield* Ref.get(runs)).toEqual([]);
-                expect((yield* journal.outcome("c1"))?.text).toBe(INTERRUPTED);
+                expect((yield* journal.outcome("k-1", "c1"))?.text).toBe(
+                    INTERRUPTED
+                );
             })
     );
 
@@ -1105,7 +1113,7 @@ describe("agent Executor", () => {
                 yield* Queue.take(reports);
 
                 expect(yield* Ref.get(runs)).toEqual([]);
-                expect(yield* journal.outcome("c1")).toMatchObject({
+                expect(yield* journal.outcome("k-1", "c1")).toMatchObject({
                     text: "change freeze",
                     isError: true,
                 });
@@ -1226,7 +1234,9 @@ describe("agent Executor", () => {
             );
             yield* Queue.take(reports);
 
-            expect((yield* journal.intent("c1"))?.approvalId).toBe("k-1:c1");
+            expect((yield* journal.intent("k-1", "c1"))?.approvalId).toBe(
+                "k-1:c1"
+            );
         })
     );
 

@@ -34,7 +34,7 @@ for (const answer of ["done", "not done"] as const) {
                             ) ?? []
                         ).toEqual([]);
                         expect(
-                            (yield* h.journal.outcome("cut"))?.text
+                            (yield* h.journal.outcome(h.ticket.id, "cut"))?.text
                         ).toContain("host confirmed");
                         expect(h.counts()).toEqual({ runs: 0, lookups: 1 });
                         yield* h.recover();
@@ -76,9 +76,9 @@ for (const answer of ["done", "not done"] as const) {
                         (yield* h.store.ticket(h.ticket.id))?.uncertain?.[0]
                             ?.checkedAt
                     ).toBeUndefined();
-                    expect((yield* h.journal.outcome("cut"))?.text).toContain(
-                        "host confirmed"
-                    );
+                    expect(
+                        (yield* h.journal.outcome(h.ticket.id, "cut"))?.text
+                    ).toContain("host confirmed");
                     yield* h.recover();
 
                     const checked = (yield* h.store.ticket(h.ticket.id))

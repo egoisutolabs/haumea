@@ -110,6 +110,7 @@ it("installs a package from a local folder as a copy, records the folder, and lo
     // npm copies the files (`--install-links`), so the home runs what was there at the install.
     expect(at.run.mock.calls[0]?.[1]).toEqual([
         "install",
+        "--legacy-peer-deps",
         "--save-exact",
         "--install-links",
         "--prefix",
@@ -158,8 +159,9 @@ it("says in `plugin check` when the installed files differ from recorded, and `p
         await at.cli("plugin", "update", "haumea-plugin-rota"),
         at.said.join("\n")
     ).toBe(0);
-    expect(at.run.mock.calls.at(-1)?.[1].slice(0, 3)).toEqual([
+    expect(at.run.mock.calls.at(-1)?.[1].slice(0, 4)).toEqual([
         "install",
+        "--legacy-peer-deps",
         "--save-exact",
         "--install-links",
     ]);

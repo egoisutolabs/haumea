@@ -2,9 +2,9 @@
 // changed nothing; of a write it is an unknown outcome, unless the tool lists the error's tag in `changedNothing`.
 // The records are checked on the memory Journal and on SQLite, and so is the lookup that follows an unknown one.
 import { expect, it } from "@effect/vitest";
-import { Data, Effect, Schema } from "effect";
+import { Data, Effect, Logger, Schema } from "effect";
 import { describe } from "vitest";
-import { loadPlugin } from "../../src/testing.ts";
+import { callTool, loadPlugin } from "../../src/testing.ts";
 import { RECORDS, toolRunFixture } from "../support/tool-run.ts";
 
 class NoSuchAccount extends Data.TaggedError("NoSuchAccount")<{
@@ -107,7 +107,8 @@ for (const kind of RECORDS)
                 });
                 expect(output.unknownOutcome).toBeUndefined();
                 expect(
-                    (yield* h.journal.outcome("c1"))?.unknownOutcome
+                    (yield* h.journal.outcome(h.ticket.id, "c1"))
+                        ?.unknownOutcome
                 ).toBeUndefined();
                 expect(yield* h.unchecked).toEqual([]);
             })
@@ -131,7 +132,9 @@ for (const kind of RECORDS)
                         text: "No account 7. The outcome of ledger_close is unknown: it may have taken effect. Check its effect before you call it again.",
                         data: { error: { tag: "NoSuchAccount" } },
                     });
-                    expect(yield* h.journal.outcome("c1")).toMatchObject({
+                    expect(
+                        yield* h.journal.outcome(h.ticket.id, "c1")
+                    ).toMatchObject({
                         isError: true,
                         unknownOutcome: true,
                     });
@@ -189,7 +192,9 @@ for (const kind of RECORDS)
 
                         expect(h.lookups).toEqual(["LedgerDown"]);
                         expect(yield* h.unchecked).toEqual([]);
-                        expect(yield* h.journal.outcome("c1")).toMatchObject({
+                        expect(
+                            yield* h.journal.outcome(h.ticket.id, "c1")
+                        ).toMatchObject({
                             reconciled: answer,
                             isError: answer === "not done",
                         });
@@ -200,3 +205,98 @@ for (const kind of RECORDS)
                     })
             );
     });
+
+describe("a failure without a `_tag`, as a plugin in JavaScript can fail", () => {
+    /** Each untagged value, the text the agent reads of it, and its name in the test. */
+    const untagged: ReadonlyArray<
+        readonly [string, string | number | object | undefined, string]
+    > = [
+        ["a plain text", "not found", "not found"],
+        ["a number", 404, "404"],
+        ["an object without a tag", { code: 7 }, '{"code":7}'],
+        ["undefined", undefined, "The tool failed and gave no reason."],
+        [
+            "an Error without a tag",
+            new Error("an Error without a tag"),
+            "an Error without a tag",
+        ],
+    ];
+
+    /** A tool of each kind that fails with what the test names, and the log of the host. */
+    const failing = <Value>(value: Value) =>
+        loadPlugin((haumea) =>
+            haumea.plugin({
+                name: "loose",
+                tools: [
+                    haumea.tool({
+                        name: "loose_read",
+                        description: "A read that fails without a tag.",
+                        parameters: Schema.Struct({}),
+                        readOnly: true,
+                        // SAFETY: a plugin in JavaScript fails with any value; the type says only tagged ones.
+                        run: () => Effect.fail(value) as never,
+                    }),
+                    haumea.tool({
+                        name: "loose_write",
+                        description: "A write that fails without a tag.",
+                        parameters: Schema.Struct({}),
+                        // SAFETY: as above.
+                        run: () => Effect.fail(value) as never,
+                    }),
+                ],
+            })
+        );
+
+    for (const [what, value, text] of untagged)
+        it.effect(
+            `a failure that is ${what} is a failed call with the plugin's own text, and has the tag Unknown in data`,
+            () =>
+                Effect.gen(function* () {
+                    const plugin = yield* failing(value);
+                    const lines: Array<string> = [];
+
+                    const logged = Logger.layer([
+                        Logger.make((options) =>
+                            lines.push(JSON.stringify(options.message))
+                        ),
+                    ]);
+
+                    const read = yield* callTool(plugin, "loose_read", {}).pipe(
+                        Effect.provide(logged)
+                    );
+
+                    // A tool that only reads changed nothing: a failed call, not an unknown outcome.
+                    expect(read).toMatchObject({
+                        isError: true,
+                        text,
+                        data: { error: { tag: "Unknown" } },
+                    });
+                    expect(read.unknownOutcome).toBeUndefined();
+
+                    const write = yield* callTool(
+                        plugin,
+                        "loose_write",
+                        {}
+                    ).pipe(Effect.provide(logged));
+
+                    // A write's failure without a tag is in no list of tags: its outcome is unknown (invariant 5).
+                    expect(write).toMatchObject({
+                        unknownOutcome: true,
+                        data: { error: { tag: "Unknown" } },
+                    });
+                    expect(write.text).toContain(text);
+                    expect(write.text).toContain(
+                        "The outcome of loose_write is unknown"
+                    );
+
+                    // The log holds the plugin's text and the tag, and no failure of the host's own code.
+                    expect(lines.join("\n")).toContain(
+                        JSON.stringify(text).slice(1, -1)
+                    );
+                    expect(lines.join("\n")).toContain('"tag":"Unknown"');
+                    expect(lines.join("\n")).not.toMatch(
+                        /TypeError|matchAll|it is not JSON/
+                    );
+                })
+        );
+});

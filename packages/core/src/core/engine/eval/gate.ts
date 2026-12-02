@@ -15,7 +15,14 @@ export interface Batch {
     readonly thread: Thread;
     readonly policy: PolicyConfig;
     readonly tickets: ReadonlyArray<Ticket>;
+    /** Every admitted Trigger of the batch, for the records of the Eval: its Decision names them. */
     readonly batch: ReadonlyArray<Trigger>;
+    /**
+     * The same Triggers, each with its own gate result. The primary gives the Eval its strength; what each
+     * Trigger is to the work is decided from its own result (`policy/judge.ts`, `openStanding` and
+     * `attachStanding`), never from the primary's.
+     */
+    readonly admitted: ReadonlyArray<Admitted>;
     readonly primary: Admitted;
 }
 

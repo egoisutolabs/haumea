@@ -126,7 +126,9 @@ for (const outer of ["auto", "confirm"] as const) {
                 const request = yield* pending(h.approvals, "script:publish");
 
                 expect(yield* Ref.get(h.runs)).toEqual([]);
-                expect(yield* h.journal.intent("c1")).toBeUndefined();
+                expect(
+                    yield* h.journal.intent("authority", "c1")
+                ).toBeUndefined();
                 expect(
                     yield* h.approvals.answer(
                         { approvalId: request.id, verdict: "approve" },
@@ -138,17 +140,17 @@ for (const outer of ["auto", "confirm"] as const) {
             yield* Queue.take(h.reports).pipe(Effect.timeout("5 seconds"));
             expect(yield* Ref.get(h.runs)).toEqual([]);
             expect(yield* h.approvals.pending).toEqual([]);
-            expect(yield* h.journal.intent("c1")).toMatchObject({
+            expect(yield* h.journal.intent("authority", "c1")).toMatchObject({
                 tool: "script:publish",
                 args: { script_hash: h.script.hash },
             });
-            expect(yield* h.journal.intent(INNER)).toBeUndefined();
-            expect(yield* h.journal.outcome("c1")).toMatchObject({
+            expect(yield* h.journal.intent("authority", INNER)).toBeUndefined();
+            expect(yield* h.journal.outcome("authority", "c1")).toMatchObject({
                 isError: true,
             });
-            expect((yield* h.journal.outcome("c1"))?.text).toContain(
-                "The Policy denies jira_create_issue"
-            );
+            expect(
+                (yield* h.journal.outcome("authority", "c1"))?.text
+            ).toContain("The Policy denies jira_create_issue");
         })
     );
 }
@@ -189,10 +191,14 @@ for (const inferred of [false, true]) {
 
                 expect(request.id).not.toBe(outerApproval);
                 expect(yield* Ref.get(h.runs)).toEqual([]);
-                expect(yield* h.journal.intent("c1")).toMatchObject({
+                expect(
+                    yield* h.journal.intent("authority", "c1")
+                ).toMatchObject({
                     tool: "script:publish",
                 });
-                expect(yield* h.journal.intent(INNER)).toBeUndefined();
+                expect(
+                    yield* h.journal.intent("authority", INNER)
+                ).toBeUndefined();
                 expect(
                     yield* h.approvals.answer(
                         { approvalId: request.id, verdict: "approve" },
@@ -217,16 +223,20 @@ for (const inferred of [false, true]) {
                 expect(yield* Ref.get(h.runs)).toEqual([
                     ["jira_create_issue", { project: "OPS" }],
                 ]);
-                expect(yield* h.journal.intent(INNER)).toMatchObject({
+                expect(
+                    yield* h.journal.intent("authority", INNER)
+                ).toMatchObject({
                     tool: "jira_create_issue",
                     approvalId: request.id,
                 });
-                expect(yield* h.journal.outcome(INNER)).toMatchObject({
+                expect(
+                    yield* h.journal.outcome("authority", INNER)
+                ).toMatchObject({
                     isError: false,
                 });
-                expect((yield* h.journal.intent("c1"))?.approvalId).toBe(
-                    outerApproval
-                );
+                expect(
+                    (yield* h.journal.intent("authority", "c1"))?.approvalId
+                ).toBe(outerApproval);
             })
     );
 }

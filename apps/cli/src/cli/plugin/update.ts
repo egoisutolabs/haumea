@@ -38,6 +38,7 @@ import {
     npmGitSpec,
     packageSources,
     recordSource,
+    refuseUnbuilt,
 } from "./sources.ts";
 
 /** The only home files a dependency publication may replace. */
@@ -301,7 +302,8 @@ const updateOne = async (
 
     try {
         // A package of a folder or of a git repository is installed from there again; any other from its registry.
-        if (source?.kind === "local")
+        if (source?.kind === "local") {
+            refuseUnbuilt(source.path);
             await pluginNpm(
                 context,
                 "install",
@@ -309,7 +311,7 @@ const updateOne = async (
                 stage,
                 LOCAL_OPTIONS
             );
-        else
+        } else
             await pluginNpm(
                 context,
                 "install",

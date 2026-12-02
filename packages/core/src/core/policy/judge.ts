@@ -20,22 +20,19 @@ export interface AttachFacts {
 
 /**
  * Why the batch may not go to the target Ticket, if it may not. An ended target reopens: its Mandate must still
- * hold, and an inferred batch (nobody asked) reopens it only where an inferred accept of its rules would be made.
+ * hold, and an inferred batch (nobody asked) reopens it only where an inferred
+ * accept of its rules would be made. `lead` is the Trigger that gives the attach its strength; what each Trigger
+ * of the batch is to the target is `attachStanding`.
  */
 export const attachRefusal = (
     target: Ticket | undefined,
-    admitted: Admitted,
+    lead: Admitted,
     facts: AttachFacts,
     policy: PolicyConfig
 ): string | undefined => {
     if (target === undefined) return "no such Ticket";
 
     if (stoppedByPerson(target)) return "a person stopped the Ticket";
-
-    // A person the Policy does not obey, and whom no admission row admits, adds no request to work and reopens
-    // none, whatever the assessment says. The agent of an open Ticket reads such a message as context (`reachOf`).
-    if (admitted.refusedAlone?.reason === "not_allowed")
-        return "its sender is not on the allowed list, and no admission row admits the message";
 
     if (facts.handedBack) return "the Ticket handed the message back";
 
@@ -45,12 +42,126 @@ export const attachRefusal = (
         return "the Ticket's Mandate no longer holds";
 
     if (
-        admitted.strength === "inferred" &&
+        lead.strength === "inferred" &&
         !admitsInferred(policy, target.mandate.rules)
     )
         return "an event cannot reopen this Ticket under the current Policy";
 
     return undefined;
+};
+
+/**
+ * What one Trigger of a batch is to the work that the batch's Eval opens or feeds. Each Trigger keeps its own
+ * gate result to the end of the Eval: the primary gives the Eval its strength, and lends its sender's authority
+ * to no other Trigger of the batch.
+ */
+export type Standing =
+    /** A request to the Ticket: its agent decides it, and the Ticket owns it. */
+    | { readonly _tag: "Request" }
+    /** Information: the agent reads it marked as context, the Ticket does not own it. */
+    | { readonly _tag: "Context" }
+    /** Nothing to the Ticket: it is no Input, and gets its own `ignore` Decision with this reason. */
+    | {
+          readonly _tag: "Refused";
+          readonly reason: string;
+          readonly detail?: string;
+      };
+
+const REQUEST: Standing = { _tag: "Request" };
+const CONTEXT: Standing = { _tag: "Context" };
+
+/** Why a follow-up of a person the Policy does not obey is no request of a Ticket an Eval routes it to. */
+export const NOT_ALLOWED_ATTACH =
+    "its sender is not on the allowed list, and no admission row admits the message";
+
+/**
+ * What a Trigger of the batch is to the Ticket that an accept opens under `mandate`:
+ * - a follow-up that the gate refuses on a Thread without Tickets (`refusedAlone`) is refused with that reason,
+ *   as its own accept is (`judge`): the Tickets of a Thread admit it to them, and to nothing new;
+ * - an explicit request is a request;
+ * - what nobody asked for (an inferred Trigger) is context for work that a person asked for;
+ * - beside an inferred Mandate, an inferred Trigger is a request where its own gate result lets it be accepted
+ *   under the Mandate's rules (its `when` filters, and the one rule it names), and context otherwise.
+ */
+export const openStanding = (entry: Admitted, mandate: Mandate): Standing => {
+    if (entry.refusedAlone !== undefined)
+        return { _tag: "Refused", ...entry.refusedAlone };
+
+    if (entry.strength === "explicit") return REQUEST;
+
+    if (mandate.strength === "explicit") return CONTEXT;
+
+    const only = entry.trigger.rule;
+    const offered = entry.rules;
+
+    const under =
+        mandate.rules.every((id) => only === undefined || id === only) &&
+        mandate.rules.every((id) => offered?.includes(id) ?? true);
+
+    return under ? REQUEST : CONTEXT;
+};
+
+/**
+ * What a Trigger of the batch is to the Ticket an attach routes the batch to:
+ * - a message of a person the Policy does not obey, and whom no admission row admits, adds no request to work
+ *   and reopens none, whatever the assessment says and whoever wrote beside it. The agent of an open Ticket on
+ *   the Thread read it as context when it came (`reachOf`);
+ * - what nobody asked for does not steer work that a person asked for: an inferred Trigger is context for a
+ *   Ticket with an explicit Mandate that is open, or that a person's request of the batch reopens;
+ * - anything else is a request.
+ */
+export const attachStanding = (
+    entry: Admitted,
+    lead: Admitted,
+    target: Ticket
+): Standing => {
+    if (entry.refusedAlone?.reason === "not_allowed")
+        return { _tag: "Refused", reason: NOT_ALLOWED_ATTACH };
+
+    const informs =
+        entry.strength === "inferred" &&
+        target.mandate.strength === "explicit" &&
+        (isOpen(target) || lead.strength === "explicit");
+
+    return informs ? CONTEXT : REQUEST;
+};
+
+/** The Triggers of a batch by their standing, each list in the order of the batch. */
+export interface Standings {
+    /** The Triggers that become Inputs of the Ticket: `context` marks the ones it does not own. */
+    readonly taken: ReadonlyArray<{
+        readonly entry: Admitted;
+        readonly context: boolean;
+    }>;
+    /** The Triggers that are nothing to the Ticket, each with the reason of its own `ignore` Decision. */
+    readonly refused: ReadonlyArray<{
+        readonly entry: Admitted;
+        readonly reason: string;
+        readonly detail?: string;
+    }>;
+}
+
+/** Sort a batch by the standing of each of its Triggers. */
+export const standingsOf = (
+    batch: ReadonlyArray<Admitted>,
+    standing: (entry: Admitted) => Standing
+): Standings => {
+    const all = batch.map((entry) => ({ entry, own: standing(entry) }));
+
+    return {
+        taken: all.flatMap(({ entry, own }) =>
+            own._tag === "Refused"
+                ? []
+                : [{ entry, context: own._tag === "Context" }]
+        ),
+        refused: all.flatMap(({ entry, own }) => {
+            if (own._tag !== "Refused") return [];
+
+            const { _tag: _refused, ...why } = own;
+
+            return [{ entry, ...why }];
+        }),
+    };
 };
 
 /**
@@ -164,7 +275,8 @@ export type Judgement =
       };
 
 /**
- * Judge an assessment of the batch's primary Trigger:
+ * Judge an assessment of the batch's primary Trigger. The judgement says what the Eval does; what each Trigger
+ * of the batch is to that work is its own standing (`openStanding`, `attachStanding`). The rules of a judgement:
  * - an inferred accept needs auto mode and enabled matched rules; in observe mode it counts as `wouldAccept`;
  * - an inferred accept that names no rule is under the one rule the gate let the event match, when it is one;
  * - a follow-up that the gate refuses on a Thread without Tickets opens no work: its accept is that refusal;

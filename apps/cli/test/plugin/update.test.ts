@@ -7,6 +7,10 @@ import { command } from "../../src/cli/main.ts";
 import { thisComputer } from "../../src/cli/system.ts";
 import { fieldsAt, readSetup, writeSetup } from "../../src/cli/setup-file.ts";
 
+/** The folder that an npm call of the test installed into. */
+const prefixOf = (args: ReadonlyArray<string> | undefined): string =>
+    args?.[args.indexOf("--prefix") + 1] ?? "";
+
 const home = (next = "export const api = 1;") => {
     const dir = fs.mkdtempSync(join(tmpdir(), "haumea-update-"));
     const file = join(dir, "haumea.json");
@@ -88,7 +92,7 @@ it.each([undefined, "@team/rota", "@team/rota@3.2.1"])(
             ),
             at.said.join("\n")
         ).toBe(0);
-        const prefix = at.run.mock.calls[0]?.[1][3] ?? "";
+        const prefix = prefixOf(at.run.mock.calls[0]?.[1]);
         expect(prefix).not.toBe(at.dir);
         expect(prefix.startsWith(at.dir + "/")).toBe(true);
         expect(fs.existsSync(prefix)).toBe(false);

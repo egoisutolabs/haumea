@@ -26,6 +26,7 @@ The parts are separate so that the Policy stays the one place that gives authori
 | A model endpoint, a custom model      | Give a tool tier. The tool calls it answers pass the same host checks.                                                                                                                                               |
 | A panel, a status                     | Call a tool or change the Policy. Their text is checked, redacted and cut. A frame runs in a sandboxed frame of its own origin and cannot call the dashboard's API ([014](014-plugin-reference.md), section 7.1).    |
 | A command                             | Act for an agent. It runs as the person at the terminal.                                                                                                                                                             |
+| A Source kind, simple or full         | Read or change a Ticket, the Policy or the state. It admits events through the Inbox of its own instance, only in its own Source's name; the Policy decides what each event may do (section 1.1).                    |
 | `haumea.store`                        | Reach the data of another plugin through this API.                                                                                                                                                                   |
 
 These are rules of the contract, and haumea's tests hold them. They do not bind code that goes around the
@@ -34,38 +35,76 @@ process. That is why a plugin is the operator's choice, and why the trust lock e
 
 ### 1.1 What a plugin's Effect can reach
 
-Every function of a part returns an Effect ([012](012-plugins.md), section 1.1), which runs in haumea's own fiber, so that a deadline
-and a stop interrupt it. It does not run with haumea's services. Before the host runs a plugin's Effect, it
-puts a new context in the place of its own, with only these:
+**This is not a sandbox.** A plugin is code that the operator chose to run in haumea's process. It can use
+Node's files, network and processes as any module can: read the state file or the secrets file, open a socket,
+start a program. Nothing below stops that. What the host does is keep the plugin contract itself from being a
+way to haumea's own authority and state: through the API a plugin is given, no part reaches the Engine, the
+Policy, the Store or a Ticket. That is why a plugin is the operator's choice, and why the trust lock exists.
 
-| In the context                                                           | Why it is there                                                                |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| The services of the plugin's own Layer, and its settings                 | They are the plugin's.                                                         |
-| `PluginData`                                                             | The plugin's own data directory and stores, and no other plugin's.             |
-| `ToolCall`, `CurrentTicket`, `CurrentCommand`, for the part that has one | Read-only facts of the run: ids, a title, a deadline, the words of a command.  |
-| `HttpClient`                                                             | A request is then a span of the run, and stops with it. `fetch` gives no less. |
-| The Clock, the loggers, the tracer and the current span                  | Observability and time. The loggers the plugin gets redact its secrets.        |
-| A scope of the run                                                       | So that what the run acquires is released when it ends.                        |
+Every function of a part returns an Effect ([012](012-plugins.md), section 1.1). The host runs it on a fiber of
+the plugin's own: a root fiber made with a new context, and no fiber of haumea's. The host waits for it in its
+own fiber, so a deadline and a stop interrupt it, and the plugin's finalizers run in the plugin's fiber too. A
+plain function of a plugin (the plugin's default export, `make` of its settings, a Source kind's `setup`,
+`secret`, `binds` and `scope`, a settings Schema's checks) runs inside a fiber that holds nothing. What a part
+answers or fails with is read one time, in the plugin's fiber, into values that the host owns; the host never
+reads an object of the plugin again, so a getter, a Proxy or a `toString` of the plugin runs no code on a fiber
+of the host. A fiber or a context that a plugin keeps, from any of these places, holds only what this section
+lists: it never becomes the host's later.
 
-The Engine, the Store, the Policy source, the Toolbox, the Journal, the Outbox and every other service of the
-runtime are left out. A plugin that imports one of their tags by a deep path, and asks for it, fails with a
-missing-service defect: for a tool that is a failed call, for a `toolCall` hook a refused call. It never gets
-the host's instance, and it cannot get another plugin's service either: two plugins that use one key each see
-only their own.
+The parts come from the constructors (`haumea.tool`, `haumea.hooks`, `haumea.command`, `haumea.model`,
+`haumea.source`, `haumea.defineSource`, `haumea.plugin`, `haumea.configure`). Each constructor reads the
+definition one time, when it is called, and the host keeps its own record of what it made; the record that
+`haumea.plugin` answers is frozen all the way down and has no prototype. The loader runs only what that record
+holds. A part that no constructor made (an object with the tag of one, a copy, a Proxy, a field on
+`Object.prototype`) does not load, and a change of the answered parts after `haumea.plugin` returned throws in
+the plugin's own function, so the plugin does not load (`haumea plugin check` prints `failed`).
 
-This is a rule of the contract, as the rows of the table in section 1 are, and tests hold it
-(`packages/core/test/plugin/effect-guard-rails.test.ts`). It is not a sandbox. The reason for it is the rule
-that never bends: only the Policy gives an agent authority. A part that could ask the Engine or the Policy
-through Effect would have a way around that rule inside the contract. Code that goes around the contract has
-the authority of the process, as before.
+The context of the plugin's fiber is made new for each run, with only these:
+
+| In the context                                                                       | Which parts                                                                                                                                                                                                                    | Why it is there                                                                                                        |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `PluginData`                                                                         | Every part, the Layer, `start`                                                                                                                                                                                                 | The plugin's own data directory and stores, and no other plugin's.                                                     |
+| The services of the plugin's own Layer, and its settings class                       | Every part (a command with `layer: false` gets no Layer)                                                                                                                                                                       | They are the plugin's.                                                                                                 |
+| `ToolCall`, `CurrentTicket`                                                          | A tool's `run` and `reconcile`                                                                                                                                                                                                 | Read-only facts of the call: its id, its deadline, the Ticket's id, title and Source.                                  |
+| `CurrentTicket`                                                                      | The `toolCall` and `toolResult` hooks, the `notes` function                                                                                                                                                                    | The Ticket's facts. No handle on the Ticket.                                                                           |
+| `CurrentCommand`                                                                     | A command                                                                                                                                                                                                                      | The words of the command line, `say`, and what the person at the terminal has.                                         |
+| Nothing more                                                                         | The `activity` hook, a model's `generate`, `status`, a panel's `render`, a skill's `text`, the Layer, `start`, a simple Source's `verify`, `receive`, `send` and `poll.run`, a full Source's `channel` and its sender's `send` | They need only the plugin's own services.                                                                              |
+| `Inbox`, of its own instance                                                         | A full Source's `routes`, each of its routes, `run` and `poll`                                                                                                                                                                 | To admit events. It admits only events whose `source` is the instance's id; the admission runs on a fiber of the host. |
+| `HttpRouter`, of its own routes                                                      | A full Source's `routes`                                                                                                                                                                                                       | A router of the Source's own: the host's router sends only the paths the Source added to it.                           |
+| `HttpServerRequest`, with its search and route parameters                            | A route of a full Source                                                                                                                                                                                                       | The request it answers. The response is copied into one of the host's.                                                 |
+| `HttpClient`                                                                         | Every part, the Layer, `start`                                                                                                                                                                                                 | The host's client, or `fetch`: a request is a span of the run, and stops with it.                                      |
+| The Clock, the scheduler, randomness, the log's and the tracer's settings            | Every part                                                                                                                                                                                                                     | Time and observability, as Effect itself has them. A test's `TestClock` is the time.                                   |
+| The loggers, the tracer, the current span and `Console`, behind wrappers that redact | Every part                                                                                                                                                                                                                     | A secret the host handed to the plugin leaves each log line, span and console line (section 5).                        |
+| A scope of the run                                                                   | Every part; for `start` and a full Source's `routes`, `run` and `channel`, the plugin's own scope that lives as long as the serving does                                                                                       | What the run acquires is released when it ends.                                                                        |
+
+A full Source (`haumea.defineSource`, or a kind written by hand with `load`) gets so exactly this: the Inbox of
+its instance to admit events, the router of its own routes and the request in a route, the HTTP client, the
+loggers, the clock, and its plugin's data. Nothing in it can read or change a Ticket, the Policy or the state.
+The four Source kinds that ship with haumea (`sources/`) are plugins too, and run with the same list.
+
+The Engine, the Store, the Policy source, the Policy's revisions, the Toolbox, Approvals, the Journal, the
+Outbox, the Channels, the Executor and every other service of the runtime are left out. A plugin that imports one
+of their tags by a deep path, and asks for it, fails with a missing-service defect: for a tool that is a failed
+call, for a `toolCall` hook a refused call. It never gets the host's instance, and it cannot get another
+plugin's service either: two plugins that use one key each see only their own.
+
+These are rules of the contract, as the rows of the table in section 1 are, and tests hold them, one for each
+kind of part, on a direct call and inside a real Ticket, and one for each way around them that was tried
+(`packages/core/test/plugin/confinement-parts.test.ts`, `confinement-attacks.test.ts`,
+`full-source-context.test.ts` and `effect-guard-rails.test.ts`). The reason for them is the rule that never
+bends: only the Policy gives an agent authority. A part that could ask the Engine or the Policy through Effect
+would have a way around that rule inside the contract. Code that goes around the contract (the files, the
+network, a change of a global of JavaScript such as `Array.prototype.flatMap`) has the authority of the process,
+as the first paragraph says.
 
 Three more rules hold for every part, each with a test:
 
 - A hook's Effect that fails, dies, is interrupted or is late refuses the call.
 - A fiber that a run left behind is interrupted when the run ends. One forked with `Effect.forkDetach` is not:
   the host cannot find it.
-- A secret that the host handed to the plugin is replaced in a typed error's message and in each line its
-  Effect logs (section 5).
+- A secret that the host handed to the plugin is replaced in a typed error's message, in each line its Effect
+  logs (its message, cause, annotations and log span labels), in the name, the attributes, the events and the
+  links of each span it makes or writes on, and in what it prints with `Console` of Effect (section 5).
 
 ## 2 The trust lock
 
@@ -251,8 +290,9 @@ The names of skills and helpers that held a secret of their plugin get an alias 
 name keeps its other text and gets a suffix. The suffix is keyed with a random value that the process makes at
 its start, so it is no hash a person could compare with guesses, and it changes with each start.
 
-A plugin must still keep secrets out of its own logs and its direct terminal or network writes: the host sees
-only what crosses into it.
+A plugin must still keep secrets out of what it writes past the host: `console` and `process.stdout` of Node,
+files and the network. The host redacts what crosses into it, and what a plugin's Effect writes through Effect's
+own log, tracer and `Console` (section 1.1).
 
 **What this does not do.**
 
@@ -266,12 +306,18 @@ only what crosses into it.
 [011](011-setup.md), section 4, has the commands. This section tells what each one does to the home.
 
 `haumea plugin add a-package@1.2.3` installs that version. Without a version, npm selects the current release.
-The command uses `npm install --save-exact --prefix <config directory> <package>[@version]` and reads the installed
-version from `node_modules/<package>/package.json`. The home’s `package.json` records the exact version in
+The command uses `npm install --legacy-peer-deps --save-exact --prefix <config directory> <package>[@version]` and
+reads the installed version from `node_modules/<package>/package.json`. `--legacy-peer-deps` is on every npm call
+of a home (`add`, `update`, `remove`): npm installs no peer dependency into the home and asks no registry for one.
+A plugin package names `@haumea/core` and `effect` as peers because the running haumea provides both: a plugin's
+import of either resolves to haumea's own copy, so a copy in the home would never run, and `@haumea/core` need not
+be in any registry. Name any other package a plugin needs in `dependencies`, not as a peer. The home’s `package.json` records the exact version in
 `dependencies`. The config's `plugins` list keeps the package name alone so the loader can resolve it.
 
 `haumea plugin add <folder>` installs a copy of a package on this computer, as its files are now, and records
-the folder and a hash of the installed files. `haumea plugin add git:<url>[@ref]` installs from a git repository
+the folder and a hash of the installed files. A folder whose `package.json` names an entry file that is not
+there, most often because it was not built, is refused with one sentence that says to build it first; npm does
+not run. `haumea plugin add git:<url>[@ref]` installs from a git repository
 through npm, at a branch, a tag or a commit, and records the commit. Both records are in `plugin-sources.json`
 in the home. `haumea plugin check` compares against the record: the version for a registry package, the hash of
 the installed files for a package of a folder, the commit for a package of a git repository. `haumea plugin
@@ -287,7 +333,7 @@ for name conflicts. It checks the remaining plugins after a failure, then ends w
 `haumea plugin update a-package` installs `a-package@latest` with `--save-exact`. Give `a-package@1.2.3` to select
 another version. With no name, it updates all configured packages, including disabled ones; local files stay in
 place. Each update copies the home's npm manifests into a temporary directory inside the config directory,
-then runs `npm install --save-exact --prefix <temporary directory> <package>@<version>` there. It resolves
+then runs `npm install --legacy-peer-deps --save-exact --prefix <temporary directory> <package>@<version>` there. It resolves
 `pluginSettings` and checks the new code and its `api` in a fresh worker, then checks all enabled plugins together
 for name conflicts. It does not start plugin clients during these checks.
 

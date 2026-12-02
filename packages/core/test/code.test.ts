@@ -133,14 +133,14 @@ return bad;`
                 ]);
 
                 // The inner call has its intent and outcome, with the script's call id: evidence for ready.
-                expect(yield* journal.intent("k-1/c1:1")).toMatchObject({
+                expect(yield* journal.intent("k-1", "k-1/c1:1")).toMatchObject({
                     ticketId: "k-1",
                     tool: "datadog_search_logs",
                     replay: "safe",
                 });
-                expect((yield* journal.outcome("k-1/c1:1"))?.isError).toBe(
-                    false
-                );
+                expect(
+                    (yield* journal.outcome("k-1", "k-1/c1:1"))?.isError
+                ).toBe(false);
 
                 const seen = resultOf((yield* Ref.get(prompts))[1]!, "c1");
 
@@ -267,9 +267,9 @@ return "never";`
                     method: "recordUncertain",
                     args: ["k-1", "k-1/c1:2"],
                 });
-                expect((yield* journal.outcome("k-1/c1:2"))?.text).toContain(
-                    "may or may not have taken effect"
-                );
+                expect(
+                    (yield* journal.outcome("k-1", "k-1/c1:2"))?.text
+                ).toContain("may or may not have taken effect");
                 expect(yield* journal.unfinished(ticket.id)).toEqual([]);
             })
     );
@@ -329,8 +329,10 @@ return "never";`
                 expect((yield* Ref.get(runs)).map(([name]) => name)).toEqual([
                     "slow_read",
                 ]);
-                expect(yield* journal.intent("k-1/c1:1")).toBeDefined();
-                expect(yield* journal.outcome("k-1/c1:1")).toBeUndefined();
+                expect(yield* journal.intent("k-1", "k-1/c1:1")).toBeDefined();
+                expect(
+                    yield* journal.outcome("k-1", "k-1/c1:1")
+                ).toBeUndefined();
 
                 const cut = yield* executor.stop(ticket.id);
 
@@ -338,13 +340,13 @@ return "never";`
                     Effect.timeout("500 millis")
                 );
                 expect(yield* journal.unfinished(ticket.id)).toEqual([]);
-                expect((yield* journal.outcome("k-1/c1:1"))?.isError).toBe(
-                    true
-                );
+                expect(
+                    (yield* journal.outcome("k-1", "k-1/c1:1"))?.isError
+                ).toBe(true);
                 expect(cut).toEqual([
                     { callId: "k-1/c1:1", tool: "slow_read" },
                 ]);
-                expect((yield* journal.outcome("k-1/c1:1"))?.text).toBe(
+                expect((yield* journal.outcome("k-1", "k-1/c1:1"))?.text).toBe(
                     INTERRUPTED
                 );
             })
