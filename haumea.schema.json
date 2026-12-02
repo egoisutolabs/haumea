@@ -1,0 +1,1435 @@
+{
+    "type": "object",
+    "properties": {
+        "$schema": {
+            "type": "string",
+            "description": "JSON Schema for editors."
+        },
+        "http": {
+            "type": "object",
+            "properties": {
+                "port": {
+                    "description": "Port of the Source routes, /health and /ready. The default is 3978.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                },
+                "host": {
+                    "description": "Address the port of the Sources listens on. Omitted, it listens on every address of this machine, which a container needs to publish the port. 127.0.0.1 takes requests from this computer only, such as from a proxy on it. The dashboard is always on 127.0.0.1.",
+                    "type": "string"
+                },
+                "adminPort": {
+                    "description": "Loopback dashboard port. The default is 3979. Zero turns it off.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65535
+                }
+            },
+            "additionalProperties": false,
+            "description": "The two ports haumea listens on, and the address of the Sources' port."
+        },
+        "observability": {
+            "type": "object",
+            "properties": {
+                "otlp": {
+                    "type": "object",
+                    "properties": {
+                        "url": {
+                            "type": "string",
+                            "description": "Base URL of the collector, such as http://localhost:4318."
+                        },
+                        "headers": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            },
+                            "description": "Headers sent with each export, such as an API key."
+                        }
+                    },
+                    "required": ["url"],
+                    "additionalProperties": false,
+                    "description": "The OTLP collector that gets traces, logs and metrics. Omit to export nothing."
+                }
+            },
+            "additionalProperties": false,
+            "description": "OpenTelemetry collector base URL and headers for traces, logs and metrics."
+        },
+        "state": {
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": "File of the state database, relative to the config file. The default is state/haumea.db."
+                },
+                "keepDays": {
+                    "description": "Remove ended Tickets' journals after this many days. Omit to keep forever.",
+                    "type": "number",
+                    "minimum": 1
+                }
+            },
+            "required": ["path"],
+            "additionalProperties": false,
+            "description": "Where haumea keeps its Tickets, Decisions and queues."
+        },
+        "models": {
+            "type": "object",
+            "properties": {
+                "url": {
+                    "type": "string",
+                    "description": "Address of the model endpoint that speaks the OpenAI chat completions API, such as https://litellm.example/v1."
+                },
+                "apiKey": {
+                    "type": "string",
+                    "description": "Key for the model endpoint. Use env:NAME to read it from the secrets file."
+                },
+                "worker": {
+                    "type": "string",
+                    "description": "Worker model id on the main endpoint, or plugin:<name>."
+                },
+                "assessor": {
+                    "type": "string",
+                    "description": "Assessor model id on the main endpoint, or plugin:<name>."
+                }
+            },
+            "required": ["url", "apiKey", "worker", "assessor"],
+            "additionalProperties": false,
+            "description": "The model endpoint, its key, and the model of each role."
+        },
+        "assessment": {
+            "type": "object",
+            "properties": {
+                "implementation": {
+                    "type": "string",
+                    "enum": ["orchestrator", "model"],
+                    "description": "Orchestrator remembers conversations; model makes one stateless call."
+                },
+                "model": {
+                    "type": "string",
+                    "description": "Override models.assessor: a main-endpoint model id or plugin:<name>."
+                },
+                "prompt": {
+                    "type": "string",
+                    "description": "The assessment prompt file."
+                },
+                "timeoutSeconds": {
+                    "type": "integer",
+                    "minimum": 30,
+                    "maximum": 600,
+                    "description": "Batch timeout in seconds."
+                },
+                "retries": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Invalid model answer retries. Zero disables."
+                },
+                "maxTurns": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "The orchestrator turn limit."
+                },
+                "maxMessages": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "Compact above this message count."
+                },
+                "keepMessages": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "Recent messages kept in compaction."
+                }
+            },
+            "additionalProperties": false,
+            "description": "How haumea judges each message before any work starts."
+        },
+        "agents": {
+            "type": "object",
+            "properties": {
+                "maxWorkers": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 16,
+                    "description": "Most agents that work at one time, up to 16. The default is 3."
+                },
+                "maxTurns": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "Most model turns of one agent run. The default is 30."
+                },
+                "maxResultChars": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "Tool result character limit."
+                },
+                "compactAtTokens": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "Token compaction threshold."
+                },
+                "keepTokens": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "Tokens kept in compaction."
+                },
+                "prompt": {
+                    "type": "string",
+                    "description": "The agents' prompt file. The default is the bundled worker prompt."
+                },
+                "code": {
+                    "type": "object",
+                    "properties": {
+                        "timeoutSeconds": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991,
+                            "description": "Seconds one script may run when the agent names no time. The default is 120."
+                        },
+                        "maxTimeoutSeconds": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991,
+                            "description": "Most seconds an agent may ask for one script. The default is 1800."
+                        },
+                        "maxCalls": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991,
+                            "description": "Most tool calls one script may make. The default is 50."
+                        },
+                        "maxOutputChars": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991,
+                            "description": "Most characters of a script's output the agent gets. The default is 40000."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "description": "Limits of haumea_code scripts."
+                },
+                "delegate": {
+                    "type": "object",
+                    "properties": {
+                        "maxTurns": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991,
+                            "description": "Most model turns of one helper. The default is 12."
+                        },
+                        "timeoutSeconds": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991,
+                            "description": "Most seconds one helper may run. The default is 600."
+                        },
+                        "maxOutputChars": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991,
+                            "description": "Most characters of a helper's answer the agent gets. The default is 12000."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "description": "Limits of a haumea_delegate helper."
+                }
+            },
+            "additionalProperties": false,
+            "description": "Limits of the agents that do the work of a Ticket."
+        },
+        "sources": {
+            "type": "object",
+            "additionalProperties": {
+                "oneOf": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "kind": {
+                                "const": "console",
+                                "description": "The conversation in the operator's dashboard. Its messages come in on the loopback listener only."
+                            },
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Whether this Source runs."
+                            },
+                            "settings": {
+                                "$ref": "#/$defs/source_0",
+                                "description": "The settings of a console Source."
+                            }
+                        },
+                        "required": ["kind"],
+                        "additionalProperties": false
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "kind": {
+                                "const": "teams",
+                                "description": "Microsoft Teams through an Azure Bot: channel mentions and direct chats in, replies and approval cards out."
+                            },
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Whether this Source runs."
+                            },
+                            "settings": {
+                                "$ref": "#/$defs/source_1",
+                                "description": "The settings of a teams Source."
+                            }
+                        },
+                        "required": ["kind"],
+                        "additionalProperties": false
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "kind": {
+                                "const": "datadog",
+                                "description": "Datadog monitor alerts through a webhook. Replies go to the Channel in `notify`."
+                            },
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Whether this Source runs."
+                            },
+                            "settings": {
+                                "$ref": "#/$defs/source_2",
+                                "description": "The settings of a datadog Source."
+                            }
+                        },
+                        "required": ["kind"],
+                        "additionalProperties": false
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "kind": {
+                                "const": "webhook",
+                                "description": "Any JSON POST with a shared secret, mapped to a Trigger through templates. For Jenkins, GitHub and others."
+                            },
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Whether this Source runs."
+                            },
+                            "settings": {
+                                "$ref": "#/$defs/source_3",
+                                "description": "The settings of a webhook Source."
+                            }
+                        },
+                        "required": ["kind"],
+                        "additionalProperties": false
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "kind": {
+                                "const": "github",
+                                "description": "GitHub through a repository or App webhook: issue and pull request comments in and out, workflow runs as events."
+                            },
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Whether this Source runs."
+                            },
+                            "settings": {
+                                "$ref": "#/$defs/source_4",
+                                "description": "The settings of a github Source."
+                            }
+                        },
+                        "required": ["kind"],
+                        "additionalProperties": false
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "kind": {
+                                "type": "string",
+                                "not": {
+                                    "enum": [
+                                        "console",
+                                        "teams",
+                                        "datadog",
+                                        "webhook",
+                                        "github"
+                                    ]
+                                },
+                                "description": "A Source kind of a plugin whose settings this schema does not know."
+                            },
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Whether this Source runs."
+                            },
+                            "settings": {
+                                "type": "object",
+                                "description": "The settings of this Source. Its kind says which settings exist."
+                            }
+                        },
+                        "required": ["kind"],
+                        "additionalProperties": false
+                    }
+                ]
+            },
+            "description": "The Sources, by an id you choose. A Source is one place events come from, such as a Teams bot."
+        },
+        "plugins": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "Plugin files or packages relative to the config. Files in plugins/ load automatically."
+        },
+        "pluginSettings": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "object"
+            },
+            "description": "Settings by plugin name. env:NAME references resolve before each plugin decodes its entry."
+        },
+        "disabledPlugins": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "The plugin's name, for lists."
+                    },
+                    "origin": {
+                        "type": "string",
+                        "description": "The plugin's file or package, which is not loaded."
+                    }
+                },
+                "required": ["name", "origin"],
+                "additionalProperties": false
+            },
+            "description": "Plugins that are installed and switched off. haumea plugin disable writes this list."
+        },
+        "pluginTrust": {
+            "type": "string",
+            "enum": ["off", "warn", "required"],
+            "description": "Plugin lock checks: off (default), warn, or required before import."
+        },
+        "policy": {
+            "type": "object",
+            "properties": {
+                "mode": {
+                    "type": "string",
+                    "enum": ["off", "observe", "auto"],
+                    "description": "What a matched rule may do: off (nothing), observe (record what it would do) or auto (open a Ticket)."
+                },
+                "rules": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "description": "The rule's id: lower-case letters, digits, _ and -. Each Mandate records it."
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100,
+                                "description": "A short name for people to read."
+                            },
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Whether events can match this rule."
+                            },
+                            "instruction": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000,
+                                "description": "Which events the rule is for and what the agent does about them, in plain words."
+                            },
+                            "when": {
+                                "type": "object",
+                                "properties": {
+                                    "source": {
+                                        "anyOf": [
+                                            {
+                                                "type": "string"
+                                            },
+                                            {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        ],
+                                        "description": "The Source id, or a list of them. A glob such as ops-* matches."
+                                    },
+                                    "row": {
+                                        "anyOf": [
+                                            {
+                                                "type": "string"
+                                            },
+                                            {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        ],
+                                        "description": "The admission row the event came in on, or a list of them."
+                                    },
+                                    "signal": {
+                                        "type": "string",
+                                        "enum": [
+                                            "failing",
+                                            "recovered",
+                                            "none"
+                                        ],
+                                        "description": "What the event says of the state it reports. none is an event with no signal."
+                                    },
+                                    "meta": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        },
+                                        "description": "Facts of the event that must hold, by key, such as { \"branch\": \"main\" }. The Source kind names the keys."
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "description": "Which events can match, from the fields of the event. Without it the model alone decides."
+                            },
+                            "tools": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "description": "Globs of the auto-tier tools that work under this rule runs without a question."
+                            }
+                        },
+                        "required": ["id", "name", "enabled", "instruction"],
+                        "additionalProperties": false
+                    },
+                    "description": "The kinds of work haumea may start by itself, such as a failed build of main."
+                },
+                "sources": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                            "allowed": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 200,
+                                            "description": "The id the Source gives the sender, such as a Teams user id or a GitHub login."
+                                        },
+                                        "name": {
+                                            "type": "string",
+                                            "maxLength": 100,
+                                            "description": "A name for people to read. It decides nothing."
+                                        }
+                                    },
+                                    "required": ["id"],
+                                    "additionalProperties": false
+                                },
+                                "description": "The people who may ask haumea for work on this Source and approve its tool calls."
+                            },
+                            "bots": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 200,
+                                            "description": "The id the Source gives the sender, such as a Teams user id or a GitHub login."
+                                        },
+                                        "name": {
+                                            "type": "string",
+                                            "maxLength": 100,
+                                            "description": "A name for people to read. It decides nothing."
+                                        }
+                                    },
+                                    "required": ["id"],
+                                    "additionalProperties": false
+                                },
+                                "description": "The bots of this Source whose messages count as events without a person."
+                            },
+                            "admission": {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "object",
+                                    "properties": {
+                                        "listedUnaddressed": {
+                                            "type": "string",
+                                            "enum": ["inferred", "ignore"],
+                                            "description": "A message of an allowed person that does not address haumea: inferred (a rule may match it) or ignore."
+                                        },
+                                        "unlistedAddressed": {
+                                            "type": "string",
+                                            "enum": [
+                                                "explicit",
+                                                "inferred",
+                                                "ignore"
+                                            ],
+                                            "description": "A message that addresses haumea from a person who is not allowed: explicit, inferred or ignore."
+                                        },
+                                        "unlistedUnaddressed": {
+                                            "type": "string",
+                                            "enum": ["inferred", "ignore"],
+                                            "description": "A message of anyone else, or an event without a sender, such as an alert: inferred or ignore."
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "description": "What a message may become, by the row it came in on, such as one Teams channel."
+                            }
+                        },
+                        "required": ["allowed", "bots", "admission"],
+                        "additionalProperties": false
+                    },
+                    "description": "Who may start work through each Source, by the Source's id."
+                },
+                "tools": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "tool": {
+                                "type": "string",
+                                "description": "A tool name, or a glob where * matches any text, such as jenkins_*."
+                            },
+                            "args": {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "string"
+                                },
+                                "description": "Globs that the call's arguments must match, by argument name."
+                            },
+                            "tier": {
+                                "type": "string",
+                                "enum": ["read", "auto", "confirm", "deny"],
+                                "description": "How a matching call runs: read (it runs), auto (it writes without a question for work a person asked for), confirm (a person approves it), deny (never)."
+                            }
+                        },
+                        "required": ["tool", "tier"],
+                        "additionalProperties": false
+                    },
+                    "description": "The tool rules. The first rule that matches a call decides it; a tool no rule matches cannot run."
+                }
+            },
+            "required": ["mode", "rules", "sources", "tools"],
+            "additionalProperties": false,
+            "description": "The first Policy: who may start work, the rules, the accept mode and the tool tiers. After the first start the stored Policy holds."
+        },
+        "mcp": {
+            "type": "array",
+            "items": {
+                "anyOf": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "description": "The server's name: lower-case letters and digits. Each of its tools is named <name>_<tool>."
+                            },
+                            "url": {
+                                "type": "string",
+                                "description": "The address of a server reached over HTTP."
+                            },
+                            "protocol": {
+                                "type": "string",
+                                "enum": ["2025-11-25", "2026-07-28"],
+                                "description": "The MCP revision the server speaks. The default is 2025-11-25."
+                            },
+                            "headers": {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "string"
+                                },
+                                "description": "Headers sent with each request. A value env:NAME reads the secret NAME."
+                            }
+                        },
+                        "required": ["name", "url"],
+                        "additionalProperties": false
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "description": "The server's name: lower-case letters and digits. Each of its tools is named <name>_<tool>."
+                            },
+                            "command": {
+                                "type": "string",
+                                "description": "The program haumea starts as a child process."
+                            },
+                            "protocol": {
+                                "type": "string",
+                                "enum": ["2025-11-25", "2026-07-28"],
+                                "description": "The MCP revision the server speaks. The default is 2025-11-25."
+                            },
+                            "args": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "description": "The arguments of the command."
+                            },
+                            "env": {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "string"
+                                },
+                                "description": "Environment variables of the child process. A value env:NAME reads the secret NAME."
+                            }
+                        },
+                        "required": ["name", "command"],
+                        "additionalProperties": false
+                    }
+                ]
+            },
+            "description": "The tool servers (MCP) whose tools the agents may call when the Policy allows."
+        },
+        "services": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "The name of the service, as the team says it."
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "What the service does, in one line."
+                    },
+                    "repo": {
+                        "type": "string",
+                        "description": "The GitHub repository of the service's code, owner/name."
+                    },
+                    "datadogService": {
+                        "type": "string",
+                        "description": "The Datadog service name, for logs and monitors."
+                    },
+                    "jenkinsJobs": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "The Jenkins jobs of the service."
+                    },
+                    "owners": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "The people who own it, as the team names them."
+                    },
+                    "channel": {
+                        "type": "string",
+                        "description": "The conversation of the service's team, such as its Teams channel."
+                    }
+                },
+                "required": ["name"],
+                "additionalProperties": false
+            },
+            "description": "The team service catalog."
+        },
+        "destinations": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "The name the agent and the tool rule outreach:<id> use: lower-case letters, digits and -."
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "Who is there and when to write to them. The agent decides from this line."
+                    },
+                    "channel": {
+                        "type": "object",
+                        "properties": {
+                            "source": {
+                                "type": "string",
+                                "description": "The id of a configured Source."
+                            },
+                            "address": {
+                                "type": "string",
+                                "description": "The conversation on that Source, in the Source's own address format."
+                            }
+                        },
+                        "required": ["source", "address"],
+                        "additionalProperties": false,
+                        "description": "Where the message goes: a Source and an address of it."
+                    },
+                    "thread": {
+                        "type": "string",
+                        "description": "The Thread key of that conversation, when all its messages have one key, as in a group chat."
+                    }
+                },
+                "required": ["id", "description", "channel"],
+                "additionalProperties": false
+            },
+            "description": "Conversations for help outside a Ticket. Require a Policy tool rule for outreach:<id>."
+        },
+        "scripts": {
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": "The directory, relative to the config file."
+                }
+            },
+            "required": ["path"],
+            "additionalProperties": false,
+            "description": "Directory of reviewed scripts for haumea_run_script."
+        },
+        "schedules": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "A name of its own. It is also the row of the schedule Source in the admission table."
+                    },
+                    "cron": {
+                        "type": "string",
+                        "description": "A cron expression: minute, hour, day of month, month, day of week."
+                    },
+                    "tz": {
+                        "type": "string",
+                        "description": "An IANA time zone, such as Europe/Berlin. The default is UTC."
+                    },
+                    "text": {
+                        "type": "string",
+                        "description": "What each run asks for."
+                    },
+                    "post": {
+                        "type": "object",
+                        "properties": {
+                            "source": {
+                                "type": "string",
+                                "description": "The id of a configured Source."
+                            },
+                            "address": {
+                                "type": "string",
+                                "description": "The conversation on that Source, in the Source's own address format."
+                            }
+                        },
+                        "required": ["source", "address"],
+                        "additionalProperties": false,
+                        "description": "Where the runs' results go: a conversation of a configured Source."
+                    },
+                    "rule": {
+                        "type": "string",
+                        "description": "The id of the one Policy rule a run may be accepted under."
+                    }
+                },
+                "required": ["id", "cron", "text", "post", "rule"],
+                "additionalProperties": false
+            },
+            "description": "Crons for schedule Triggers."
+        }
+    },
+    "required": ["models", "sources", "policy"],
+    "additionalProperties": false,
+    "title": "Haumea configuration",
+    "description": "The configuration of a team's haumea instance.",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$defs": {
+        "source_0": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "The name the conversation shows for the person."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "The name the conversation shows for the person."
+                }
+            },
+            "additionalProperties": false,
+            "$defs": {}
+        },
+        "source_1": {
+            "type": "object",
+            "properties": {
+                "appId": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "The Microsoft App ID of the bot, from its Azure Bot resource."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "The Microsoft App ID of the bot, from its Azure Bot resource."
+                },
+                "appPassword": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "The client secret of the bot's app registration. Use env:NAME."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "The client secret of the bot's app registration. Use env:NAME."
+                },
+                "tenantId": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "The id of your Microsoft Entra tenant. Messages of another tenant are refused."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "The id of your Microsoft Entra tenant. Messages of another tenant are refused."
+                },
+                "observedRows": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "string",
+                                "pattern": "^env\\??:"
+                            }
+                        ]
+                    },
+                    "description": "The channels where the bot gets every message, not only the ones that mention it. Each is a row of the admission table."
+                },
+                "path": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "The path of the bot's messaging endpoint. The default is /sources/<id>."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "The path of the bot's messaging endpoint. The default is /sources/<id>."
+                }
+            },
+            "required": ["appId", "appPassword", "tenantId"],
+            "additionalProperties": false,
+            "$defs": {}
+        },
+        "source_2": {
+            "type": "object",
+            "properties": {
+                "secret": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "The shared secret. The Datadog webhook sends it in the header x-haumea-token. Use env:NAME."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "The shared secret. The Datadog webhook sends it in the header x-haumea-token. Use env:NAME."
+                },
+                "notify": {
+                    "type": "object",
+                    "properties": {
+                        "source": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "description": "The id of a configured Source."
+                                },
+                                {
+                                    "type": "string",
+                                    "pattern": "^env\\??:"
+                                }
+                            ],
+                            "description": "The id of a configured Source."
+                        },
+                        "address": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "description": "The conversation on that Source, in the Source's own address format."
+                                },
+                                {
+                                    "type": "string",
+                                    "pattern": "^env\\??:"
+                                }
+                            ],
+                            "description": "The conversation on that Source, in the Source's own address format."
+                        }
+                    },
+                    "required": ["source", "address"],
+                    "additionalProperties": false,
+                    "description": "Where replies about an alert go: a conversation of another Source, such as a Teams channel."
+                },
+                "path": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "The webhook path. The default is /sources/<id>."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "The webhook path. The default is /sources/<id>."
+                }
+            },
+            "required": ["secret"],
+            "additionalProperties": false,
+            "$defs": {}
+        },
+        "source_3": {
+            "type": "object",
+            "properties": {
+                "secret": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "The shared secret. Each request must send it as the value of the header. Use env:NAME."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "The shared secret. Each request must send it as the value of the header. Use env:NAME."
+                },
+                "header": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "The name of the header that carries the secret. The default is x-haumea-token."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "The name of the header that carries the secret. The default is x-haumea-token."
+                },
+                "path": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "The route path. The default is /sources/<id>."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "The route path. The default is /sources/<id>."
+                },
+                "id": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "Template of the event's id, so that a second copy of an event has no effect. The default is a hash of the body."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "Template of the event's id, so that a second copy of an event has no effect. The default is a hash of the body."
+                },
+                "thread": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "Template of the Thread an event belongs to, such as jenkins:{job.name}. Events of one Thread are one conversation."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "Template of the Thread an event belongs to, such as jenkins:{job.name}. Events of one Thread are one conversation."
+                },
+                "text": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "Template of the event's text, which haumea judges, such as {job.name} #{build.number}: {build.status}."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "Template of the event's text, which haumea judges, such as {job.name} #{build.number}: {build.status}."
+                },
+                "row": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "The admission-table row of every event of this Source. The default is events."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "The admission-table row of every event of this Source. The default is events."
+                },
+                "sender": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "Template of the sender's id, which the Policy's bots list names (haumea policy bot <source> <id>). Without it each event has no sender, as an alert."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "Template of the sender's id, which the Policy's bots list names (haumea policy bot <source> <id>). Without it each event has no sender, as an alert."
+                },
+                "meta": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "string",
+                                "pattern": "^env\\??:"
+                            }
+                        ]
+                    },
+                    "description": "Templates of facts for rules and agents, by key, such as { \"pr\": \"{pull_request.number}\" }."
+                },
+                "notify": {
+                    "type": "object",
+                    "properties": {
+                        "source": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "description": "The id of a configured Source."
+                                },
+                                {
+                                    "type": "string",
+                                    "pattern": "^env\\??:"
+                                }
+                            ],
+                            "description": "The id of a configured Source."
+                        },
+                        "address": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "description": "The conversation on that Source, in the Source's own address format."
+                                },
+                                {
+                                    "type": "string",
+                                    "pattern": "^env\\??:"
+                                }
+                            ],
+                            "description": "The conversation on that Source, in the Source's own address format."
+                        }
+                    },
+                    "required": ["source", "address"],
+                    "additionalProperties": false,
+                    "description": "Where replies about these events go, such as a Teams conversation of another Source."
+                },
+                "signal": {
+                    "type": "object",
+                    "properties": {
+                        "value": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "description": "Template of the value that is compared, such as {build.status}."
+                                },
+                                {
+                                    "type": "string",
+                                    "pattern": "^env\\??:"
+                                }
+                            ],
+                            "description": "Template of the value that is compared, such as {build.status}."
+                        },
+                        "recovered": {
+                            "type": "array",
+                            "items": {
+                                "anyOf": [
+                                    {
+                                        "type": "string"
+                                    },
+                                    {
+                                        "type": "string",
+                                        "pattern": "^env\\??:"
+                                    }
+                                ]
+                            },
+                            "description": "The values that say the state is good again, such as [\"SUCCESS\"]."
+                        },
+                        "failing": {
+                            "type": "array",
+                            "items": {
+                                "anyOf": [
+                                    {
+                                        "type": "string"
+                                    },
+                                    {
+                                        "type": "string",
+                                        "pattern": "^env\\??:"
+                                    }
+                                ]
+                            },
+                            "description": "The values that say the state is bad, such as [\"FAILURE\"]."
+                        }
+                    },
+                    "required": ["value", "recovered", "failing"],
+                    "additionalProperties": false,
+                    "description": "How an event says that the state it reports is good or bad, for rules and for Tickets that wait for a recovery."
+                }
+            },
+            "required": ["secret", "thread", "text"],
+            "additionalProperties": false,
+            "$defs": {}
+        },
+        "source_4": {
+            "type": "object",
+            "properties": {
+                "webhookSecret": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "The secret of the GitHub webhook. GitHub signs each delivery with it. Use env:NAME."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "The secret of the GitHub webhook. GitHub signs each delivery with it. Use env:NAME."
+                },
+                "auth": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "anyOf": [
+                                        {
+                                            "type": "string",
+                                            "enum": ["token"],
+                                            "description": "token: haumea writes as the user of a personal access token."
+                                        },
+                                        {
+                                            "type": "string",
+                                            "pattern": "^env\\??:"
+                                        }
+                                    ],
+                                    "description": "token: haumea writes as the user of a personal access token."
+                                },
+                                "token": {
+                                    "anyOf": [
+                                        {
+                                            "type": "string",
+                                            "description": "The personal access token. Use env:NAME."
+                                        },
+                                        {
+                                            "type": "string",
+                                            "pattern": "^env\\??:"
+                                        }
+                                    ],
+                                    "description": "The personal access token. Use env:NAME."
+                                }
+                            },
+                            "required": ["type", "token"],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "anyOf": [
+                                        {
+                                            "type": "string",
+                                            "enum": ["app"],
+                                            "description": "app: haumea writes as <app>[bot], through a GitHub App installation."
+                                        },
+                                        {
+                                            "type": "string",
+                                            "pattern": "^env\\??:"
+                                        }
+                                    ],
+                                    "description": "app: haumea writes as <app>[bot], through a GitHub App installation."
+                                },
+                                "appId": {
+                                    "anyOf": [
+                                        {
+                                            "type": "string",
+                                            "description": "The App ID, from the GitHub App's settings page."
+                                        },
+                                        {
+                                            "type": "string",
+                                            "pattern": "^env\\??:"
+                                        }
+                                    ],
+                                    "description": "The App ID, from the GitHub App's settings page."
+                                },
+                                "privateKey": {
+                                    "anyOf": [
+                                        {
+                                            "type": "string",
+                                            "description": "The App's private key, PEM. In one line, write each line break as \\n. Use env:NAME."
+                                        },
+                                        {
+                                            "type": "string",
+                                            "pattern": "^env\\??:"
+                                        }
+                                    ],
+                                    "description": "The App's private key, PEM. In one line, write each line break as \\n. Use env:NAME."
+                                },
+                                "installationId": {
+                                    "anyOf": [
+                                        {
+                                            "type": "string",
+                                            "description": "The id of the App's installation: the number at the end of the installation's settings URL."
+                                        },
+                                        {
+                                            "type": "string",
+                                            "pattern": "^env\\??:"
+                                        }
+                                    ],
+                                    "description": "The id of the App's installation: the number at the end of the installation's settings URL."
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "appId",
+                                "privateKey",
+                                "installationId"
+                            ],
+                            "additionalProperties": false
+                        }
+                    ],
+                    "description": "How haumea writes to GitHub: as a user with a token, or as a GitHub App."
+                },
+                "login": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "haumea's own GitHub login: the token's user, or <app slug>[bot]. A comment with @<login> addresses haumea."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "haumea's own GitHub login: the token's user, or <app slug>[bot]. A comment with @<login> addresses haumea."
+                },
+                "repos": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "string",
+                                "pattern": "^env\\??:"
+                            }
+                        ]
+                    },
+                    "description": "The repositories (owner/name) haumea takes events from. The default is every repository that sends."
+                },
+                "notify": {
+                    "type": "object",
+                    "properties": {
+                        "source": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "description": "The id of a configured Source."
+                                },
+                                {
+                                    "type": "string",
+                                    "pattern": "^env\\??:"
+                                }
+                            ],
+                            "description": "The id of a configured Source."
+                        },
+                        "address": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "description": "The conversation on that Source, in the Source's own address format."
+                                },
+                                {
+                                    "type": "string",
+                                    "pattern": "^env\\??:"
+                                }
+                            ],
+                            "description": "The conversation on that Source, in the Source's own address format."
+                        }
+                    },
+                    "required": ["source", "address"],
+                    "additionalProperties": false,
+                    "description": "Where replies about a workflow run without a pull request go: a conversation of any Source, or an issue of this one (\"address\": \"owner/name#1\")."
+                },
+                "apiUrl": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "The API URL. The default is https://api.github.com. GitHub Enterprise Server has its own."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "The API URL. The default is https://api.github.com. GitHub Enterprise Server has its own."
+                },
+                "path": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "description": "The webhook path. The default is /sources/<id>."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^env\\??:"
+                        }
+                    ],
+                    "description": "The webhook path. The default is /sources/<id>."
+                }
+            },
+            "required": ["webhookSecret", "auth", "login"],
+            "additionalProperties": false,
+            "$defs": {}
+        }
+    }
+}

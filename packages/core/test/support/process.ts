@@ -3,8 +3,8 @@
 import { prompt } from "./prompts.ts";
 import { Services } from "../../src/app/catalog.ts";
 import { StoredScripts } from "../../src/executor/stored-scripts.ts";
-import { DEFAULT_CODE_SETTINGS } from "../../src/executor/code-sandbox.ts";
-import { DEFAULT_DELEGATE_SETTINGS } from "../../src/executor/delegate-tool.ts";
+import { DEFAULT_CODE_SETTINGS } from "../../src/executor/code/sandbox.ts";
+import { DEFAULT_DELEGATE_SETTINGS } from "../../src/executor/delegate.ts";
 import { ChatSchedules } from "../../src/app/chat-schedules.ts";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -86,6 +86,8 @@ export const process = (
     script: ReadonlyArray<Turn>,
     tools: ReadonlyArray<AgentTool> = [],
     options: {
+        /** The current Policy for a recovery test. */
+        readonly policy?: PolicyConfig;
         /** The state, when it is not plain SQLite on `file`: such as one that stops at a commit. */
         readonly storage?: ReturnType<typeof sqliteAt>;
         /** The worker's answer from what it was sent, in place of the script: for a run that can start anywhere. */
@@ -134,7 +136,9 @@ export const process = (
                 code: DEFAULT_CODE_SETTINGS,
                 delegate: DEFAULT_DELEGATE_SETTINGS,
             }),
-            Layer.succeed(PolicySource, { current: Effect.succeed(policy) }),
+            Layer.succeed(PolicySource, {
+                current: Effect.succeed(options.policy ?? policy),
+            }),
             Layer.succeed(Assessor, { assess: () => Effect.succeed(accept) }),
             // The real outbox; only the Source senders are fake, so a message goes out through the reply effect.
             Layer.provideMerge(

@@ -13,8 +13,13 @@ export type ActorRef = typeof ActorRef.Type;
 
 /** A write address on a Source, such as one Teams conversation thread. The Source owns the address format. */
 export const ChannelRef = Schema.Struct({
-    source: Schema.String,
-    address: Schema.String,
+    source: Schema.String.annotate({
+        description: "The id of a configured Source.",
+    }),
+    address: Schema.String.annotate({
+        description:
+            "The conversation on that Source, in the Source's own address format.",
+    }),
 });
 
 export type ChannelRef = typeof ChannelRef.Type;

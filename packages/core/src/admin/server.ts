@@ -13,6 +13,7 @@ import { adminRoutes } from "./api.ts";
 import { askRoutes } from "./ask.ts";
 import { lessonRoutes } from "./lessons.ts";
 import { policyRoutes } from "./policy.ts";
+import { pluginRoutes } from "./plugins.ts";
 import { settingsRoutes } from "./settings.ts";
 
 /** The dashboard's default port. The Sources' port is 3978. */
@@ -65,17 +66,14 @@ const built = (dist: string | undefined) => {
     return { page: readFileSync(join(dist, "index.html"), "utf8"), assets };
 };
 
-/** The page, its assets and the API, as routes for a listener on `port`. */
-export const dashboard = (port: number, dist?: string) => {
+/**
+ * The page and its assets, as routes: `/` and `/assets/<name>`. The page's icon is one of the assets, so a
+ * browser's request for it is answered and not a 404.
+ */
+export const pageRoutes = (dist?: string) => {
     const app = built(dist);
 
     return Layer.mergeAll(
-        adminRoutes(port),
-        activityRoutes(port),
-        askRoutes(port),
-        settingsRoutes(port),
-        policyRoutes(port),
-        lessonRoutes(port),
         HttpRouter.add(
             "GET",
             "/",
@@ -107,6 +105,19 @@ export const dashboard = (port: number, dist?: string) => {
         )
     );
 };
+
+/** The page, its assets and the API, as routes for a listener on `port`. */
+export const dashboard = (port: number, dist?: string) =>
+    Layer.mergeAll(
+        adminRoutes(port),
+        activityRoutes(port),
+        askRoutes(port),
+        settingsRoutes(port),
+        pluginRoutes(port),
+        policyRoutes(port),
+        lessonRoutes(port),
+        pageRoutes(dist)
+    );
 
 /** The dashboard's listener, from the config. It binds 127.0.0.1 and nothing else. */
 export const AdminServer = Layer.unwrap(

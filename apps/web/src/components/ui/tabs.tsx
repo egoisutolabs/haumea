@@ -1,79 +1,114 @@
-import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+// Owns the dashboard's tabs over ui-sdk's Tabs: a row of names with a line under the chosen one, that scrolls
+// sideways inside itself on a narrow screen, and a segmented control for two to four choices of one value.
+import * as Segment from "@ui-sdk/react/segmented-control";
+import * as Part from "@ui-sdk/react/tabs";
+import type { ComponentProps, ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import type { StyledProps } from "./props";
 
-function Tabs({
-  className,
-  orientation = "horizontal",
-  ...props
-}: TabsPrimitive.Root.Props) {
-  return (
-    <TabsPrimitive.Root
-      data-slot="tabs"
-      data-orientation={orientation}
-      className={cn(
-        "group/tabs flex gap-2 data-horizontal:flex-col",
-        className
-      )}
-      {...props}
+/** Holds the chosen tab. Keep `value` in the URL (`useUrlState`), so a reload shows the same tab. */
+export const Tabs = ({
+    className,
+    ...props
+}: StyledProps<ComponentProps<typeof Part.Tabs>>) => (
+    <Part.Tabs className={cn("flex min-w-0 flex-col", className)} {...props} />
+);
+
+/** The row of tabs. It scrolls sideways alone: the page under it never moves. Give it an `aria-label`. */
+export const TabsList = ({
+    className,
+    children,
+    ...props
+}: StyledProps<ComponentProps<typeof Part.TabsList>>) => (
+    <div className="max-w-full overflow-x-auto border-b border-line [scrollbar-width:none]">
+        <Part.TabsList
+            className={cn("relative flex w-max gap-5", className)}
+            {...props}
+        >
+            {children}
+            <Part.TabsIndicator className="absolute bottom-0 left-(--active-tab-left) h-0.5 w-(--active-tab-width) bg-ink transition-[left,width] duration-(--base)" />
+        </Part.TabsList>
+    </div>
+);
+
+export const Tab = ({
+    className,
+    ...props
+}: StyledProps<ComponentProps<typeof Part.TabsTab>>) => (
+    <Part.TabsTab
+        className={cn(
+            "h-9 text-base whitespace-nowrap text-ink-3 transition-colors hover:text-ink data-selected:font-medium data-selected:text-ink",
+            className
+        )}
+        {...props}
     />
-  )
-}
+);
 
-const tabsListVariants = cva(
-  "group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[3px] text-muted-foreground group-data-horizontal/tabs:h-8 group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col data-[variant=line]:rounded-none",
-  {
-    variants: {
-      variant: {
-        default: "bg-muted",
-        line: "gap-1 bg-transparent",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  }
-)
-
-function TabsList({
-  className,
-  variant = "default",
-  ...props
-}: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>) {
-  return (
-    <TabsPrimitive.List
-      data-slot="tabs-list"
-      data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
-      {...props}
+export const TabPanel = ({
+    className,
+    ...props
+}: StyledProps<ComponentProps<typeof Part.TabsPanel>>) => (
+    <Part.TabsPanel
+        className={cn("min-w-0 pt-6 outline-none", className)}
+        {...props}
     />
-  )
-}
+);
 
-function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
-  return (
-    <TabsPrimitive.Tab
-      data-slot="tabs-trigger"
-      className={cn(
-        "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-1.5 py-0.5 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:text-muted-foreground dark:hover:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        "group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent",
-        "data-active:bg-background data-active:text-foreground dark:data-active:border-input dark:data-active:bg-input/30 dark:data-active:text-foreground",
-        "after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100",
-        className
-      )}
-      {...props}
-    />
-  )
-}
+/**
+ * How many things a tab or a choice holds, beside its name: small, quiet digits, never brackets. A count is a
+ * detail of the name, so a screen reader hears "Sources 2".
+ */
+export const Count = ({ children }: { children: number }) => (
+    <>
+        {/* A space in the text, so the name reads "Sources 2" and not "Sources2". */}{" "}
+        <span
+            data-slot="count"
+            className="ml-0.5 text-xs font-normal text-ink-3 tabular-nums"
+        >
+            {children}
+        </span>
+    </>
+);
 
-function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
-  return (
-    <TabsPrimitive.Panel
-      data-slot="tabs-content"
-      className={cn("flex-1 text-sm outline-none", className)}
-      {...props}
-    />
-  )
-}
+/**
+ * One value out of a few, as a row of buttons with a marker that slides to the choice. For a filter of a list or
+ * a mode. Arrow keys move the choice.
+ */
+export const Segmented = <Value extends string>({
+    value,
+    onValueChange,
+    options,
+    className,
+    "aria-label": label,
+}: {
+    value: Value;
+    onValueChange: (value: Value) => void;
+    options: readonly { value: Value; label: ReactNode }[];
+    className?: string;
+    "aria-label": string;
+}) => (
+    <Segment.SegmentedControl
+        aria-label={label}
+        value={value}
+        onValueChange={(next) => {
+            const chosen = options.find((option) => option.value === next);
 
-export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants }
+            if (chosen !== undefined) onValueChange(chosen.value);
+        }}
+        className={cn(
+            "relative isolate inline-flex h-8 max-w-full items-center overflow-x-auto rounded-md bg-sunken p-0.5 [scrollbar-width:none]",
+            className
+        )}
+    >
+        <Segment.SegmentedControlIndicator className="absolute top-0.5 bottom-0.5 left-(--segmented-control-indicator-left,0) -z-10 w-(--segmented-control-indicator-width,0) rounded-[4px] bg-surface shadow-[0_0_0_1px_var(--line)] transition-[left,width] duration-(--base)" />
+        {options.map((option) => (
+            <Segment.SegmentedControlItem
+                key={option.value}
+                value={option.value}
+                className="h-7 rounded-[4px] px-2.5 text-sm whitespace-nowrap text-ink-2 transition-colors hover:text-ink data-checked:text-ink"
+            >
+                {option.label}
+            </Segment.SegmentedControlItem>
+        ))}
+    </Segment.SegmentedControl>
+);

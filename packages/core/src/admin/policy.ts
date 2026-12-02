@@ -2,19 +2,51 @@
 // the gate, the judge and the tool guard; no running work is stopped, and each open Ticket accepted under another
 // version gets a note (dsh `PUT settings/:block` and `policyChanged`).
 import { Effect, Layer, Schema } from "effect";
-import { HaumeaConfig, policyProblem } from "../app/config.ts";
+import {
+    configMistakes,
+    HaumeaConfig,
+    mistakesText,
+    policyProblem,
+} from "../app/config.ts";
 import { Engine } from "../core/engine.ts";
 import { PolicyConfig, policyVersion } from "../core/policy/config.ts";
 import { PolicyStore } from "../core/policy/store.ts";
 import { Store } from "../core/ports.ts";
 import { OPERATOR } from "../sources/console.ts";
-import { routesOn } from "./route.ts";
+import { badRequest, bodyOf, routesOn } from "./route.ts";
 
 const Save = Schema.Struct({
-    policy: PolicyConfig,
+    /** The Policy to save. It is checked apart, so that each of its mistakes is named. */
+    policy: Schema.Json,
     /** The revision the person changed. */
     base: Schema.Number,
 });
+
+/** What a save must hold. */
+export const SAVE_NEEDED =
+    'The body needs "policy": the Policy to save, and "base": the number of the revision that was changed.';
+
+/**
+ * The Policy of a save, decoded. One that does not fit is a bad request with each mistake as a plain line, as the
+ * config check says them (`configMistakes`).
+ */
+export const policyOf = (written: Schema.Json) =>
+    Schema.decodeUnknownEffect(PolicyConfig, {
+        onExcessProperty: "error",
+        errors: "all",
+    })(written).pipe(
+        Effect.mapError((error) =>
+            badRequest(
+                mistakesText(
+                    "The Policy",
+                    configMistakes(error.issue, written, [], {
+                        name: "the Policy",
+                        part: "key",
+                    })
+                )
+            )
+        )
+    );
 
 const refused = (why: string) => ({ done: false, why });
 
@@ -39,11 +71,15 @@ export const policyRoutes = (port: number) =>
                 };
             });
 
-            const save = ({ policy, base }: typeof Save.Type) =>
+            const save = (written: typeof Save.Type) =>
                 Effect.gen(function* () {
+                    const policy = yield* policyOf(written.policy);
+                    const base = written.base;
                     const problem = policyProblem(config, policy);
 
-                    if (problem !== undefined) return refused(problem);
+                    // It names a Source or a schedule the config does not have: it does not fit this haumea.
+                    if (problem !== undefined)
+                        return yield* badRequest(problem);
 
                     const before = yield* policies.current;
 
@@ -83,22 +119,7 @@ export const policyRoutes = (port: number) =>
             return Layer.mergeAll(
                 route("GET", "/api/policy", () => shown),
                 route("POST", "/api/policy", (_query, request) =>
-                    request.json.pipe(
-                        Effect.flatMap(
-                            Schema.decodeUnknownEffect(Save, {
-                                onExcessProperty: "error",
-                            })
-                        ),
-                        Effect.matchEffect({
-                            onFailure: () =>
-                                Effect.succeed(
-                                    refused(
-                                        "This is not a Policy: a field is missing, unknown or has a wrong value."
-                                    )
-                                ),
-                            onSuccess: save,
-                        })
-                    )
+                    Effect.flatMap(bodyOf(request, Save, SAVE_NEEDED), save)
                 )
             );
         })

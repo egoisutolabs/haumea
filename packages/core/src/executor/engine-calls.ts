@@ -51,6 +51,11 @@ export class EngineCalls extends Context.Service<
                 readonly tool: string;
             }>
         ) => Effect.Effect<void>;
+        /** Close an uncertain entry after the host journals a confirmed reconciliation. */
+        readonly checkUncertain: (
+            ticketId: string,
+            callId: string
+        ) => Effect.Effect<boolean>;
         /**
          * Run a host tool's write only while the run's Assignment is the Ticket's live one, the check and the
          * write in one transaction; else answer `stale`.
@@ -95,6 +100,8 @@ export class EngineCalls extends Context.Service<
                 Effect.uninterruptible(engine.cancelWatch(ticketId, watchId)),
             recordUncertain: (ticketId, calls) =>
                 Effect.uninterruptible(engine.recordUncertain(ticketId, calls)),
+            checkUncertain: (ticketId, callId) =>
+                Effect.uninterruptible(engine.checkUncertain(ticketId, callId)),
             owned: (ticketId, assignmentId, stale, work) =>
                 Effect.uninterruptible(
                     engine.asAssignment(ticketId, assignmentId, stale, work)

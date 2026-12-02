@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { readConfig } from "@haumea/core/app/config.ts";
 import type { Context } from "../src/cli/context.ts";
 import { command } from "../src/cli/main.ts";
-import { plist, unit } from "../src/cli/service-files.ts";
+import { plist, unit } from "../src/cli/service.ts";
 
 /** A new home directory and a computer that records what the command asks of it. */
 const home = (
@@ -115,6 +115,8 @@ describe("haumea service", () => {
         expect(text).toContain("<string>/opt/haumea/bin/haumea.mjs</string>");
         expect(text).toContain("<string>serve</string>");
         expect(text).toContain(join(at.directory, "haumea.json"));
+        // Nobody reads a service's terminal: its log gets every line, not only the banner and the warnings.
+        expect(text).toMatch(/<key>HAUMEA_LOG<\/key>\s*<string>info<\/string>/);
         // The secrets stay in the secrets file: the service file names none.
         expect(text).not.toContain("LITELLM");
         expect(at.ran).toEqual([

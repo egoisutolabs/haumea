@@ -1,0 +1,93 @@
+{
+    "note": "Bodies of the anthropic-messages wire format (POST <url>/v1/messages), written from the public API description. No network produced them.",
+    "request": {
+        "model": "example-model",
+        "max_tokens": 16000,
+        "system": "You maintain services.",
+        "messages": [
+            { "role": "user", "content": "Who is on call for payments?" },
+            {
+                "role": "assistant",
+                "content": [
+                    { "type": "text", "text": "Let me look." },
+                    {
+                        "type": "tool_use",
+                        "id": "toolu_01",
+                        "name": "rota_on_call",
+                        "input": { "team": "payments" }
+                    }
+                ]
+            },
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": "toolu_01",
+                        "content": "payments: Alice",
+                        "is_error": false
+                    }
+                ]
+            }
+        ],
+        "tools": [
+            {
+                "name": "rota_on_call",
+                "description": "Who is on call for a team.",
+                "input_schema": {
+                    "type": "object",
+                    "properties": { "team": { "type": "string" } },
+                    "required": ["team"]
+                }
+            }
+        ]
+    },
+    "textResponse": {
+        "id": "msg_01",
+        "type": "message",
+        "role": "assistant",
+        "model": "example-model",
+        "content": [
+            { "type": "thinking", "thinking": "", "signature": "sig" },
+            { "type": "text", "text": "Alice is on call " },
+            { "type": "text", "text": "for payments." }
+        ],
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "usage": { "input_tokens": 42, "output_tokens": 9 }
+    },
+    "toolResponse": {
+        "id": "msg_02",
+        "type": "message",
+        "role": "assistant",
+        "model": "example-model",
+        "content": [
+            { "type": "text", "text": "Let me look." },
+            {
+                "type": "tool_use",
+                "id": "toolu_01",
+                "name": "rota_on_call",
+                "input": { "team": "payments" }
+            }
+        ],
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "usage": { "input_tokens": 30, "output_tokens": 18 }
+    },
+    "refusal": {
+        "id": "msg_03",
+        "type": "message",
+        "role": "assistant",
+        "content": [],
+        "stop_reason": "refusal",
+        "usage": { "input_tokens": 5, "output_tokens": 0 }
+    },
+    "error": {
+        "type": "error",
+        "error": {
+            "type": "authentication_error",
+            "message": "invalid x-api-key"
+        },
+        "request_id": "req_01"
+    }
+}

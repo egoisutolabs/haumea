@@ -11,15 +11,19 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.base.js
 COPY apps/cli/package.json apps/cli/
 COPY apps/web/package.json apps/web/
 COPY packages/core/package.json packages/core/
-COPY plugins/datadog/package.json plugins/datadog/
-COPY plugins/github/package.json plugins/github/
-COPY plugins/teams/package.json plugins/teams/
-COPY plugins/webhook/package.json plugins/webhook/
+COPY sources/datadog/package.json sources/datadog/
+COPY sources/github/package.json sources/github/
+COPY sources/teams/package.json sources/teams/
+COPY sources/webhook/package.json sources/webhook/
+# The examples are a project of the workspace (pnpm-workspace.yaml) and an importer of the lockfile: their manifest
+# is here so that the frozen install sees every project the lockfile names. Their files are not in the image, and
+# they have no build.
+COPY examples/package.json examples/
 RUN pnpm install --frozen-lockfile
 COPY tools ./tools
 COPY apps ./apps
 COPY packages ./packages
-COPY plugins ./plugins
+COPY sources ./sources
 RUN pnpm release
 
 FROM node:22-slim

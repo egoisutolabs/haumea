@@ -13,6 +13,7 @@ export interface Live {
         | undefined;
 }
 
+/** The live sessions of this process, by Ticket. It is not durable. */
 export class Activities extends Context.Service<
     Activities,
     {

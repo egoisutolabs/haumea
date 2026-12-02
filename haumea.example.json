@@ -1,9 +1,20 @@
 {
+    "$schema": "./haumea.schema.json",
     "http": {
-        "port": 3978
+        "port": 3978,
+        "adminPort": 3979
     },
     "state": {
-        "path": ".haumea/haumea.db"
+        "path": ".haumea/haumea.db",
+        "keepDays": 90
+    },
+    "observability": {
+        "otlp": {
+            "url": "http://localhost:4318",
+            "headers": {
+                "Authorization": "env?:OTLP_AUTHORIZATION"
+            }
+        }
     },
     "models": {
         "url": "env:LITELLM_URL",
@@ -13,7 +24,8 @@
     },
     "assessment": {
         "implementation": "orchestrator",
-        "timeoutSeconds": 120
+        "timeoutSeconds": 120,
+        "retries": 1
     },
     "agents": {
         "maxWorkers": 3,
@@ -23,7 +35,14 @@
         "keepTokens": 20000,
         "code": {
             "timeoutSeconds": 120,
-            "maxCalls": 50
+            "maxTimeoutSeconds": 1800,
+            "maxCalls": 50,
+            "maxOutputChars": 40000
+        },
+        "delegate": {
+            "maxTurns": 12,
+            "timeoutSeconds": 600,
+            "maxOutputChars": 12000
         }
     },
     "scripts": {
@@ -50,6 +69,28 @@
             }
         }
     ],
+    "schedules": [
+        {
+            "id": "monday-alerts",
+            "cron": "0 9 * * 1",
+            "tz": "Europe/Berlin",
+            "text": "Summarize the alerts of last week that are still open.",
+            "post": {
+                "source": "ops",
+                "address": "https://smba.trafficmanager.net/amer/\n19:alerts-channel@thread.tacv2"
+            },
+            "rule": "alert-summary"
+        }
+    ],
+    "plugins": [],
+    "pluginSettings": {
+        "pager": {
+            "url": "https://pager.example/reply",
+            "token": "env?:PAGER_TOKEN"
+        }
+    },
+    "disabledPlugins": [],
+    "pluginTrust": "off",
     "sources": {
         "ops": {
             "kind": "teams",
@@ -145,6 +186,12 @@
                 },
                 "enabled": false,
                 "instruction": "A GitHub Actions run failed. Read the failed job's log and the pull request in meta.pr, if any, find the probable cause, and post a short triage. Do not rerun workflows."
+            },
+            {
+                "id": "alert-summary",
+                "name": "Weekly alert summary",
+                "enabled": false,
+                "instruction": "A scheduled run. List the monitors that alerted last week and are still failing, each with its last state. Change nothing."
             }
         ],
         "sources": {
@@ -203,6 +250,15 @@
                 ],
                 "bots": [],
                 "admission": {}
+            },
+            "schedule": {
+                "allowed": [],
+                "bots": [],
+                "admission": {
+                    "monday-alerts": {
+                        "unlistedUnaddressed": "inferred"
+                    }
+                }
             }
         },
         "tools": [

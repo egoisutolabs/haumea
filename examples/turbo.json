@@ -1,0 +1,7 @@
+{
+    "extends": ["//"],
+    "tasks": {
+        "typecheck": { "inputs": ["$TURBO_DEFAULT$", "../tsconfig.base.json"] },
+        "test": { "inputs": ["$TURBO_DEFAULT$", "../tools/workspace-alias.ts"] }
+    }
+}

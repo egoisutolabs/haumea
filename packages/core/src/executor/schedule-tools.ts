@@ -9,7 +9,7 @@ import {
     SCHEDULE_TOOL,
     SCHEDULES_TOOL,
     type HostSession,
-} from "./host-tool.ts";
+} from "./host/tool.ts";
 
 const ScheduleArgs = Schema.Struct({
     cron: Schema.String,

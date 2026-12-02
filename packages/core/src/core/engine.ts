@@ -32,7 +32,7 @@ export type { Received } from "./engine/part.ts";
 
 export { NOTICE, type ReportOutcome } from "./engine/reports.ts";
 
-export { UNAVAILABLE_REPLY } from "./engine/eval-verdicts.ts";
+export { UNAVAILABLE_REPLY } from "./engine/eval/judgements.ts";
 
 export { ACKNOWLEDGE_DELAY } from "./engine/replies.ts";
 
@@ -43,7 +43,7 @@ export type {
     EngineForPeople,
     EngineForRuntime,
     EngineForSources,
-} from "./engine/roles.ts";
+} from "./engine/service.ts";
 
 export type { EngineService } from "./engine/service.ts";
 

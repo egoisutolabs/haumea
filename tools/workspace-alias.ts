@@ -18,10 +18,10 @@ export const alias = [
     },
     {
         find: /^@haumea\/(teams|github|datadog|webhook)$/,
-        replacement: `${root}plugins/$1/src/index.ts`,
+        replacement: `${root}sources/$1/src/index.ts`,
     },
     {
         find: /^@haumea\/(teams|github|datadog|webhook)\/(.+)$/,
-        replacement: `${root}plugins/$1/src/$2`,
+        replacement: `${root}sources/$1/src/$2`,
     },
 ];

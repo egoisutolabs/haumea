@@ -2,7 +2,7 @@
 import { Context, type Effect, Layer } from "effect";
 import type { Prompt } from "effect/ai";
 import type { Input } from "../core/ports.ts";
-import { memoryJournal } from "./journal-memory.ts";
+import { memoryJournal } from "./journal/memory.ts";
 import type { ToolArgs, ToolOutput } from "./tool.ts";
 
 /**
@@ -22,6 +22,19 @@ export interface CallIntent {
     readonly approvalId?: string;
     /** When the call started, in epoch milliseconds: how old a fact read from its result is. */
     readonly at?: number;
+}
+
+/**
+ * The outcome of one tool call as the Journal keeps it: the result, and when the call ended. With the intent's
+ * `at`, it gives how long the call took.
+ */
+export interface CallOutcome extends ToolOutput {
+    /**
+     * When the call ended, in epoch milliseconds of the host's Clock. Absent when nobody knows it: a call that a
+     * restart or a stop cut gets its outcome from recovery, long after it ended or without having ended. Also
+     * absent in a record written before 2026-12-01.
+     */
+    readonly endedAt?: number;
 }
 
 /** An Input that waits in a Ticket's inbox. */
@@ -60,15 +73,15 @@ export class Journal extends Context.Service<
         ) => Effect.Effect<void>;
         /** Write the intent of a tool call before the call runs. */
         readonly begin: (intent: CallIntent) => Effect.Effect<void>;
-        /** Write the outcome of a tool call. */
+        /** Write the outcome of a tool call: its result, with the time it ended when the writer saw it end. */
         readonly finish: (
             callId: string,
-            output: ToolOutput
+            outcome: CallOutcome
         ) => Effect.Effect<void>;
         /** The outcome of a tool call, when one is written. */
         readonly outcome: (
             callId: string
-        ) => Effect.Effect<ToolOutput | undefined>;
+        ) => Effect.Effect<CallOutcome | undefined>;
         /** The intent of a tool call, when one is written. */
         readonly intent: (
             callId: string

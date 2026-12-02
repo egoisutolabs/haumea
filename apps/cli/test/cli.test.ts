@@ -130,7 +130,7 @@ describe("haumea init and secret", () => {
 });
 
 describe("haumea mcp and source", () => {
-    it("adds a tool server by URL or by command, replaces one of the same name, and removes it", async () => {
+    it("adds a tool server by URL or by command, refuses a second one of the same name, and removes it", async () => {
         const at = home();
 
         await at.run("init");
@@ -142,8 +142,14 @@ describe("haumea mcp and source", () => {
             "--header",
             "Authorization=env:JIRA_AUTH"
         );
-        await at.run("mcp", "add", "demo", "--", "node", SERVER);
         await at.run("mcp", "add", "demo", "--env", "A=b", "--", "node", "x");
+
+        // A second server of a name would replace one that works, with no word: it is refused.
+        expect(await at.run("mcp", "add", "demo", "--", "node", SERVER)).toBe(
+            1
+        );
+        expect(at.said()).toContain("There is a tool server demo already");
+        expect(at.said()).toContain("haumea mcp remove demo");
 
         expect(at.config().mcp).toEqual([
             {
@@ -279,7 +285,8 @@ describe("what the command shows, and what it refuses", () => {
         ])
             expect(await at.run(...words)).toBe(1);
 
-        expect(at.said()).toContain("Usage: haumea secret set NAME");
+        expect(at.said()).toContain("haumea secret set NAME");
+        expect(at.said()).toContain("Usage:");
     });
 
     it("says its version, its paths and its help", async () => {
@@ -335,11 +342,13 @@ describe("haumea doctor", () => {
         await at.run("policy", "tool", "demo_echo", "read");
         await at.run("policy", "tool", "jira_*", "read");
 
-        expect(await at.run("doctor")).toBe(0);
+        expect(await at.run("doctor", "--offline")).toBe(0);
         expect(at.said()).toContain("tool server demo: 4 tools");
         expect(at.said()).toContain("no tool rule names 3 of 4 tools");
         expect(at.said()).toContain("tool rules that match no tool: jira_*");
-        expect(at.said()).toContain("Ready: haumea serve");
+        expect(at.said()).toContain(
+            "Ready as far as checked without the network: haumea serve"
+        );
     });
 
     it("says that the dashboard is off when its port is 0, and names no address", async () => {
@@ -357,7 +366,7 @@ describe("haumea doctor", () => {
             JSON.stringify({ ...config, http: { adminPort: 0 } })
         );
 
-        expect(await at.run("doctor")).toBe(0);
+        expect(await at.run("doctor", "--offline")).toBe(0);
         expect(at.said()).toContain("the dashboard is off");
         expect(at.said()).not.toContain("127.0.0.1:0");
     });

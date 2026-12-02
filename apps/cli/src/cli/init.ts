@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { CONFIG_FILE, homeDir } from "@haumea/core/app/home.ts";
 import { OPERATOR } from "@haumea/core/sources/console.ts";
 import { Problem, type Context } from "./context.ts";
+import { SCHEMA_REFERENCE, writeSchema } from "./schema.ts";
+import { kindsOf } from "./source/kinds.ts";
 import { fieldsAt, setSecrets, writeSetup, type Fields } from "./setup-file.ts";
 
 /**
@@ -94,6 +96,7 @@ const BY_HAND = [
     "  haumea secret set LITELLM_API_KEY    its key",
 ];
 
+/** Make the home directory, its first config and its secrets file. */
 export const init = async (
     context: Context,
     words: ReadonlyArray<string>
@@ -113,7 +116,15 @@ export const init = async (
             ? undefined
             : await asked(context, context.ask, home);
 
-    writeSetup(file, answers ?? STARTER);
+    // The config names the schema next to it, so an editor completes and checks the file from the first edit.
+    writeSetup(file, { $schema: SCHEMA_REFERENCE, ...(answers ?? STARTER) });
+
+    const inHome = {
+        ...context,
+        env: { ...context.env, HAUMEA_CONFIG: file },
+    };
+
+    await writeSchema(home, inHome);
 
     // The home is a package of its own: a plugin file is an ES module, and a plugin package installs into it.
     if (!existsSync(join(home, "package.json")))
@@ -122,6 +133,15 @@ export const init = async (
             `${JSON.stringify({ name: "haumea-home", private: true, type: "module" }, null, 4)}\n`
         );
 
+    // The kinds this setup can add, so that the person sees more than the one of the example.
+    const kinds = await kindsOf(inHome)
+        .then((all) => all.map((entry) => entry.kind))
+        .catch(() => []);
+
+    const others = kinds.filter(
+        (kind) => kind !== "teams" && kind !== "console"
+    );
+
     context.say(
         [
             `Made ${file}.`,
@@ -129,10 +149,17 @@ export const init = async (
             "Next:",
             ...(answers === undefined ? BY_HAND : []),
             "  haumea doctor                        check the setup",
+            "  haumea ask --offline                 try it with no model",
             "  haumea serve                         start it here, and talk to it in the dashboard it names",
             "  haumea service install               or run it in the background, from each login on",
             "  haumea mcp add <name> <url>          give it tools",
             "  haumea source add teams ops          let a team reach it",
+            "  haumea plugin new <name>             write a plugin of your own: a tool, a hook, a command",
+            ...(others.length === 0
+                ? []
+                : [
+                      `                                       other kinds: ${others.join(", ")}`,
+                  ]),
         ].join("\n")
     );
 };

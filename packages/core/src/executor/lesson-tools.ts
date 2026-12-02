@@ -1,20 +1,20 @@
-// `haumea_remember` and `haumea_forget`: the agent keeps a fact for later Tickets, or removes one that is wrong.
-// The host keeps the rules: only work a person asked for changes the Lessons, and each change is a tool call of its
-// own (`lesson:<source>`) for the tool guard, as an outreach is: with no tool rule it does not run, and `confirm`
-// asks a person first. The change is not a call of a system, so the Journal does not get it: the Lesson is its own
-// record (who, which Ticket, when), and a change that runs again changes nothing.
-import { Clock, Effect, Hash, Option, Schema } from "effect";
+// `haumea_remember` and `haumea_forget`: the agent keeps a fact for later Tickets, or removes one that is wrong. The
+// host keeps the rules: only work a person asked for changes the Lessons, and each change is a tool call of its own
+// (`lesson:<source>`) for the tool guard, as an outreach is: with no tool rule it does not run, and `confirm` asks a
+// person first. The change is not a call of a system, so the Journal does not get it: the Lesson is its own record
+// (who, which Ticket, when), and a change that runs again changes nothing.
+import { Effect, Clock, Hash, Option, Schema } from "effect";
 import type { LoopHooks, ToolCall } from "../agent/loop.ts";
 import {
     errorOutput,
-    textOutput,
     type AgentTool,
     type ToolOutput,
+    textOutput,
 } from "../agent/tool.ts";
 import {
+    lessonToolName,
     LESSON_CHARS,
     lessonLine,
-    lessonToolName,
     type Lessons,
 } from "../core/lessons.ts";
 import type { Ticket } from "../core/models/ticket.ts";
@@ -22,15 +22,11 @@ import type { PolicyConfig } from "../core/policy/config.ts";
 import { toolRule } from "../core/policy/tools.ts";
 import type { EngineCalls } from "./engine-calls.ts";
 import {
-    FORGET_TOOL,
     NOT_OWNER,
-    REMEMBER_TOOL,
     type HostSession,
-} from "./host-tool.ts";
-
-const RememberArgs = Schema.Struct({ text: Schema.String });
-
-const ForgetArgs = Schema.Struct({ id: Schema.String });
+    FORGET_TOOL,
+    REMEMBER_TOOL,
+} from "./host/tool.ts";
 
 /** Whether a person asked for the Ticket's work. Work that an event started reads the Lessons and changes none. */
 export const personAsked = (ticket: Ticket): boolean =>
@@ -49,21 +45,17 @@ export const mayLearn = (policy: PolicyConfig, ticket: Ticket): boolean => {
     return personAsked(ticket) && rule !== undefined && rule.tier !== "deny";
 };
 
-const NOT_ASKED =
+/** Why work started by an event cannot change Lessons. */
+export const NOT_ASKED =
     "Only work that a person asked for can change the Lessons. An event started this Ticket.";
 
-/** The id of the Lesson a call saves: the same call saves the same Lesson. */
-const lessonId = (callId: string): string =>
-    `l-${(Hash.string(callId) >>> 0).toString(36)}`;
-
-/** The Lesson tools of a session. */
-export const lessonTools = (deps: {
+/** Check the tool guard, then change Lessons while the session still owns the Ticket. */
+export const lessonPermission = (deps: {
     readonly session: HostSession;
     readonly hooks: LoopHooks;
-    readonly lessons: Lessons["Service"];
     readonly owned: EngineCalls["Service"]["owned"];
-}): ReadonlyArray<AgentTool> => {
-    const { session, hooks, lessons } = deps;
+}) => {
+    const { session, hooks } = deps;
     const { ticket } = session;
     const name = lessonToolName(ticket.mandate.actor.source);
 
@@ -85,18 +77,41 @@ export const lessonTools = (deps: {
                 run: () => change,
             };
 
-            const verdict = yield* hooks.beforeToolCall(asCall, asTool);
+            const permission = yield* hooks.beforeToolCall(asCall, asTool);
 
             // The change is made only while this run still owns the Ticket, in one transaction with that check.
-            return verdict.allowed
+            return permission.allowed
                 ? yield* deps.owned(
                       ticket.id,
                       deps.session.assignmentId,
                       errorOutput(`Not done: ${NOT_OWNER}`),
                       change
                   )
-                : errorOutput(`Not done: ${verdict.reason}`);
+                : errorOutput(`Not done: ${permission.reason}`);
         });
+
+    return under;
+};
+
+const RememberArgs = Schema.Struct({ text: Schema.String });
+
+const ForgetArgs = Schema.Struct({ id: Schema.String });
+
+/** The id of the Lesson a call saves: the same call saves the same Lesson. */
+const lessonId = (callId: string): string =>
+    `l-${(Hash.string(callId) >>> 0).toString(36)}`;
+
+/** The Lesson tools of a session. */
+export const lessonTools = (deps: {
+    readonly session: HostSession;
+    readonly hooks: LoopHooks;
+    readonly lessons: Lessons["Service"];
+    readonly owned: EngineCalls["Service"]["owned"];
+}): ReadonlyArray<AgentTool> => {
+    const { session, lessons } = deps;
+    const { ticket } = session;
+
+    const under = lessonPermission(deps);
 
     return [
         {

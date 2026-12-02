@@ -8,6 +8,7 @@ import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { Duration, Effect, Layer, Schedule } from "effect";
 import { FetchHttpClient } from "effect/http";
+import { textOutput, type AgentTool } from "../src/agent/tool.ts";
 import { HealthBoard } from "../src/core/health.ts";
 import { Toolbox, ToolServerWaits, type McpServers } from "../src/tools/mcp.ts";
 
@@ -23,10 +24,10 @@ const builds: McpServers[number] = {
 };
 
 /** The Toolbox on real child processes. They run until the test's scope closes. */
-const toolbox = (servers: McpServers) =>
+const toolbox = (servers: McpServers, own: ReadonlyArray<AgentTool> = []) =>
     Effect.gen(function* () {
         const context = yield* Layer.build(
-            Toolbox.layer(servers).pipe(
+            Toolbox.layer(servers, own).pipe(
                 Layer.provide(
                     Layer.succeed(ToolServerWaits, {
                         reconnectAfter: Duration.millis(50),
@@ -69,6 +70,45 @@ describe("the Toolbox on a real MCP server", () => {
                     "builds_fail",
                     "builds_exit",
                 ]);
+            })
+    );
+
+    it.live(
+        "leaves out every tool of a server whose names would be haumea's own, such as a server named haumea",
+        () =>
+            Effect.gen(function* () {
+                // `haumea_echo` would run as a host tool, outside the tool guard and the Journal.
+                const { tools } = yield* toolbox([
+                    { ...builds, name: "haumea" },
+                ]);
+
+                expect(tools).toEqual([]);
+            })
+    );
+
+    it.live(
+        "keeps a plugin's tool under its name, and leaves out a server's tool of the same name",
+        () =>
+            Effect.gen(function* () {
+                const own: AgentTool = {
+                    name: "builds_echo",
+                    description: "The plugin's echo.",
+                    parameters: { type: "object" },
+                    readOnlyHint: true,
+                    run: () => Effect.succeed(textOutput("from the plugin")),
+                };
+
+                const { tools, run } = yield* toolbox([builds], [own]);
+
+                expect(tools.map((tool) => tool.name)).toEqual([
+                    "builds_echo",
+                    "builds_env",
+                    "builds_fail",
+                    "builds_exit",
+                ]);
+                expect((yield* run("builds_echo")).text).toBe(
+                    "from the plugin"
+                );
             })
     );
 

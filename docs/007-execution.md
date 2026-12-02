@@ -3,7 +3,6 @@
 This document tells how haumea keeps work through a crash: commands and durable effects, Assignments,
 the restart rule, self-repair, timers, the outbox and the stored state.
 It builds on [003 Architecture](003-architecture.md).
-Language: ASD-STE100 (Simplified Technical English).
 
 ## 1 Commands, effects and Assignments
 
@@ -27,7 +26,7 @@ A handler that fails with `Later` runs again later without counting a failure. A
 
 ## 2 Intake
 
-1. `Engine.admit` is one transaction: it stores the Trigger only if no Trigger has its id (a unique write), and routes it. It answers an Approval, gives the Trigger to the subscribed Tickets as an Input, or queues it on its Thread for an Eval.
+1. `Engine.admit` is one transaction: it stores the Trigger only if no Trigger has its id (a unique write), and routes it. It answers an Approval, gives the Trigger to the open Tickets on its Thread as an Input, or queues it on its Thread for an Eval.
 2. The Source answers its sender (202) only after `admit`. A queued Thread is durable, so a restart runs its Eval.
 
 ## 3 Assignments
@@ -44,7 +43,7 @@ Every change of a Ticket and its Assignments is a pure step of the **Ticket life
 | Host Report (self-repair `blocked`)                 | current and live                                                    | `report.ts`    |
 | Replace (restart, self-repair)                      | current and live                                                    | `ticket.ts`    |
 
-- An `accept` is one transaction: the Ticket, its first Assignment (pending), its Inputs (`undelivered`), the `launch` effect, its subscription, the Decision, the held acknowledgement, the ownership of the batch's messages from people ([006 Evals and routing](006-routing.md), section 3), and the settled batch.
+- An `accept` is one transaction: the Ticket, its first Assignment (pending), its Inputs (`undelivered`), the `launch` effect, its Membership of the Thread, the Decision, the held acknowledgement, the ownership of the batch's messages from people ([006 Evals and routing](006-routing.md), section 3), and the settled batch.
 - The `launch` effect binds the agent session to the Assignment and repairs its transcript ([008 Agents at work](008-agents.md), section 2.2). Then `assignmentStarted` marks it `running` and queues the `delivery` of its Inputs.
 - The `delivery` effect gives the `undelivered` Inputs to the session, then `inputsDelivered` records them. The session keeps each Input one time, so a second delivery has no effect.
 - A Report is an Engine command (`EngineCalls.report`), so `haumea_report` returns only after the Report is stored. A delivery is recorded before the agent can take its Inputs, so no Report comes before the delivery it answers. Only the current Assignment of an open Ticket can report, take Inputs or start, in the state the table above names; any other gets `stale`.
@@ -94,7 +93,41 @@ At start, `Engine.recover` decides each open Ticket by dsh's rule (`interrupted`
 | `running`          | anything else                                                                    | End it (`host restarted`). A new Assignment gets the recovery note first. |
 
 The decision is stored, so a second restart finds a pending Assignment and does not make a third one. Recovery never reads the transcript to guess what ran.
-The list of open Tickets only picks which Tickets to look at: each one is read again and decided in its own transaction (`restartCase`), so a Ticket that ended meanwhile is left alone. The self-repair pass finds its finding again in the transaction that repairs it, and a stop decided by an Eval reads its target there too.
+The list of open Tickets only picks which Tickets to look at: each one is read again and decided in its own transaction (`restartCase`), so a Ticket that ended meanwhile is left alone. The self-repair pass reads the Ticket again inside the transaction that repairs it. A stop from an Eval does the same. So neither acts on a Ticket that changed in the meantime.
+
+Before the next model turn, the Executor gives each cut call a result. A saved result goes into the transcript
+without running the tool again. A replay-safe read runs again only if the current Policy and Mandate still
+allow it as `read`, and no before-call hook refuses it. The host checks authority again after those hooks,
+immediately before the replay. Watch polls also recheck that their Ticket is open and their watch still exists.
+The host never repeats a write.
+
+The replacement Assignment owns all unfinished calls of its Ticket as soon as the restart decision commits.
+This includes calls inside a script or helper that have no transcript entry. Its launch recovers those calls.
+The old Assignment's halt stops its old session, but cannot mark the replacement's calls interrupted or uncertain.
+Halt checks the current Assignment in the same transaction that accounts for cut calls. The per-Ticket recovery
+lock prevents halt and launch from writing outcomes at the same time; the stored Assignment decides ownership.
+Thus either order gives the same result: an eligible read runs again and adds no uncertain entry; a write is
+reconciled or recorded uncertain once. Another restart keeps saved outcomes and does not repeat completed calls.
+
+A person's STOP ends the current Assignment without a replacement. Its halt still records every call with an
+intent and no outcome as interrupted and uncertain, including reads. If the person stops a replacement before
+its launch, that replacement's halt accounts for the inherited calls. A cancelled call can still have changed the other system.
+
+For a cut write with an intent, an optional plugin `reconcile` reads whether it happened when no result was
+saved, or a stop left an unchecked interrupted outcome. It uses the original arguments and call id ([014 Plugin reference](014-plugin-reference.md), section 9). This read requires a current
+tier other than `deny`, a valid Mandate, and permission from the before-call hooks. The host rechecks the tier
+and Mandate after the hooks, immediately before the lookup. `done` gives the call a
+success text confirming its effect after a restart. `not done` gives it an error text saying it did not happen
+and the agent may call again. No callback, no permission, no answer, a failure, or a timeout leaves the outcome
+unknown and recorded for a person. A hook that asks for confirmation also blocks the read after a restart.
+The author must keep this callback read-only; the host cannot prove that.
+The host journals a confirmed answer first, then asks the Engine to mark any uncertain entry for that call
+checked on the Ticket. The Journal text says the tool's `reconcile` confirmed it. If a crash cuts this pair of
+writes, the next recovery uses the saved answer to close the entry without another lookup. This repair also
+covers script calls with no transcript entry. A cut read remains uncertain when a person's stop records it.
+Recovery can check an interrupted write left by an earlier stop. It preserves a confirmed answer and uses it
+in the transcript.
+A crash before the Journal write can repeat the read.
 
 ## 5 Ending a Ticket
 
@@ -135,6 +168,7 @@ The state is in one SQLite file (`state.path`). The migrations of `packages/core
 | `approvals`                                   | Each Approval request and its state (migration `0008_approvals`).                                                  |
 | `transcript_checkpoint`                       | The summary and the kept messages that a transcript starts from after a compaction (`0003_transcript_checkpoint`). |
 | `policy_revision`                             | Each saved Policy as a full snapshot (`0011_policy`). The newest one is the Policy in force.                       |
+| `lesson`                                      | The Lessons that haumea keeps for later Tickets (`0014_lessons`; [008 Agents at work](008-agents.md), section 11). |
 
 ### 8.1 What keeps the state small
 
@@ -151,7 +185,7 @@ The dashboard reads bounded sets too: the open Tickets, the 100 Tickets that end
 ### 8.2 Timers
 
 `runTimers` fires each due timer, then removes it with `complete`. A crash while a handler runs leaves the timer stored, so it fires again after the restart.
-A timer whose kind has no handler stays stored and fires once a handler exists; the runner logs the kind one time. A timer whose handler failed stays stored, and fires again after 5 seconds, then after a wait that doubles to at most 5 minutes; a restart fires it at once. The waits are in the runner's memory only: the stored timer is the record (invariant 8). The health board names a failing timer (see `docs/adr/0001-timers-apart-from-effects.md`).
+A timer whose kind has no handler stays stored and fires once a handler exists; the runner logs the kind one time. A timer whose handler failed stays stored, and fires again after 5 seconds, then after a wait that doubles to at most 5 minutes; a restart fires it at once. The waits are in the runner's memory only: the stored timer is the record (invariant 8). The health board names a failing timer ([ADR 0001](adr/0001-timers-apart-from-effects.md)).
 
 `complete` does not remove a timer that its handler set again. Each handler is idempotent:
 

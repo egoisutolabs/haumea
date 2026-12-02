@@ -3,7 +3,6 @@
 This document tells how the agent of a Ticket works: the agent loop, the Executor, the record of each tool call,
 and what an agent can ask the host to do (wait for a confirmation, watch, schedule, run a script, reach out, use a helper, keep a Lesson).
 It builds on [007 Durable execution](007-execution.md).
-Language: ASD-STE100 (Simplified Technical English).
 
 ## 1 The agent loop
 
@@ -18,7 +17,7 @@ Language: ASD-STE100 (Simplified Technical English).
    A request has a time limit of 10 minutes. A failure that can pass (a rate limit, a provider error, the network, the time limit) runs again, at most 3 times, after 2 seconds, then 4, then 8 (pi's retry). A model request changes no system, so a repeat is safe. Any other failure ends the run.
 4. It appends the answer of the model to the history.
 5. If the answer has no tool calls, the run ends. A steered message starts one more turn.
-6. For each tool call, `beforeToolCall` decides if the call can run. A blocked call gives the model the reason as an error result.
+6. For each tool call, `beforeToolCall` decides if the call can run. A blocked call gives the model the reason as an error result. In a Ticket's session this is the call permission (`packages/core/src/executor/call-permission.ts`): the run must still own the Ticket, no hook of a plugin refuses the call ([012](012-plugins.md), section 3), and the tool guard allows it.
    A call whose arguments are not one JSON object does not run: its result is an error that tells the model to call again.
 7. `runTool` runs each allowed call. The loop appends all results as one tool message.
    A result longer than `maxResultChars` of the agent is cut in the middle first: the start and the end stay, with a line that says how to get less (dsh's tool-result pruner). The Journal keeps the whole outcome.
@@ -28,6 +27,17 @@ Each model request writes one log line (`model call`: the turn, the messages sen
 
 `onMessage` receives each message that joins the history, with the ids of the Inputs that the message carries.
 The loop goes on only after `onMessage` ends. The Executor writes the message to the Journal there, and marks its Inputs as taken in the same write.
+
+### 1.1 Live text of a model turn
+
+A person at the dashboard reads the answer of a Ticket's agent while the model writes it (`packages/core/src/agent/live-text.ts`, `packages/core/src/llm/live.ts`).
+
+- The model turn of a Ticket's agent asks the endpoint for a stream. Each text piece passes the redactor of the answering endpoint and joins the live text under the Ticket id. The redactor reads the whole text of the turn, so a secret that arrives in two pieces is still replaced.
+- The live text is a preview in memory. It is not in the Journal, it is not evidence, and a restart loses it. Nothing reads it to decide. It keeps the newest 8,000 characters of the turn, and the end of the turn drops it.
+- The loop still gets one final response. The host puts it together from the whole stream: the text, the tool calls, the finish reason and the usage. Its text passes the same redaction and its tool calls pass exactly as the model gave them, the usage counts one time, and steps 4 to 8 are as before. No tool call runs from a partial answer.
+- A stream that fails or ends before its finish is dropped. The same request runs again without a stream, with one log line (`model stream failed, the turn runs without it`) and no error for the agent. An endpoint that refuses a stream but answers the plain request is not asked to stream again until a restart.
+- The assessor, the helper agents and compaction do not stream: nobody watches them live. A host without a dashboard (`haumea ask`) does not stream either.
+- A custom model of a plugin shows its text with `onText` ([014](014-plugin-reference.md), section 8).
 
 ## 2 Executor
 
@@ -42,7 +52,7 @@ The loop goes on only after `onMessage` ends. The Executor writes the message to
 - A new Input during a run goes to the steering queue. The agent gets it at the next turn boundary.
 - An Input stays unread until the message that carries it is in the transcript. Thus a crash loses no Input, and a Ticket that ends hands back each Input that its agent did not see.
 - If a run ends without a Report, the Executor reports `waiting` with the last text of the agent.
-- If a run fails at the model for a reason that can pass (the model request failed after its retries), the same Assignment goes on by itself: after 15 seconds, then 30, then 60, the agent gets a note ("Your last turn failed for a passing reason…") and a new run, at most 3 times (dsh `TRANSIENT_TRIES`). The wait holds no worker slot. A restart during the wait finds a running Assignment, and the restart rule decides it.
+- If a model request still fails after its retries, and the failure is temporary (a rate limit, the network), the same Assignment goes on by itself: after 15 seconds, then 30, then 60, the agent gets a note ("Your last turn failed for a passing reason…") and a new run, at most 3 times (dsh `TRANSIENT_TRIES`). The wait holds no worker slot. A restart during the wait finds a running Assignment, and the restart rule decides it.
 - If the run still fails, or the reason cannot pass, the Executor reports `failed` in the host's own words; the provider's text goes to the log (`run failed`), not to the conversation. A used-up budget of the model gateway (LiteLLM's "Budget has been exceeded") does not go on: the Report says that a person must raise the budget. haumea has no budget of its own: the gateway holds it, as in dsh.
 - If a run reaches `agents.maxTurns`, it reports `blocked`.
 - Before each tool call, the guard reads the stored Ticket: a call runs only while the Ticket is open and the session runs its current Assignment. After an Approval, the guard checks the Policy again, so a call that the Policy came to deny does not run.
@@ -83,21 +93,24 @@ The Journal stores the summary and the kept messages as a checkpoint; the raw tr
 
 ### 2.4 Host tools
 
-A host tool is a tool that haumea serves itself (`HOST_TOOLS`, `packages/core/src/executor/host-tool.ts`). There are sixteen:
+A host tool is a tool that haumea serves itself. The catalog in `packages/core/src/executor/host/tools.ts` registers
+each group's factory and execution rules. Its names also identify host calls during transcript repair and
+evidence checks, even when a tool is not available to the current run. There are seventeen:
 
 | Tool                                                            | Function                                                                                      | See                                                  |
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | `haumea_report`                                                 | Give the state of the work: `progress`, `waiting`, `ready`, `blocked`, `failed` or `dropped`. | [007 Durable execution](007-execution.md), section 3 |
 | `haumea_thread`                                                 | Read the recent messages of the Ticket's own Threads, and their Decisions.                    | Section 2                                            |
 | `haumea_handback`, `haumea_thread_unrelated`                    | Give back a message, or drop an attached Thread.                                              | [006 Evals and routing](006-routing.md), section 3   |
-| `haumea_thread_follow`                                          | Follow a related Thread for context.                                                          | [006 Evals and routing](006-routing.md), section 3.1 |
+| `haumea_thread_follow`                                          | Get a context follow of a related Thread.                                                     | [006 Evals and routing](006-routing.md), section 3.1 |
 | `haumea_watch`, `haumea_watch_cancel`                           | Let the host poll a read-only tool until a condition holds.                                   | Section 4                                            |
 | `haumea_schedule`, `haumea_schedules`, `haumea_schedule_cancel` | Set, list and cancel a schedule that a person asked for.                                      | Section 6                                            |
-| `haumea_code`                                                   | Run a short program that calls the agent's tools.                                             | Section 7                                            |
+| `haumea_code`                                                   | Run a short script that calls the agent's tools.                                              | Section 7                                            |
 | `haumea_run_script`                                             | Run a stored script by its name.                                                              | Section 8                                            |
 | `haumea_reach_out`                                              | Ask people outside the Ticket's conversations. Only when the config has a destination.        | Section 9                                            |
 | `haumea_delegate`                                               | Give one bounded piece of reading to a helper, and get its findings.                          | Section 10                                           |
 | `haumea_remember`, `haumea_forget`                              | Keep a fact for later Tickets, or remove one. Only when the Policy has a rule for it.         | Section 11                                           |
+| `haumea_skill`                                                  | Read the full text of a skill by its name. Offered only when skills exist.                    | [014](014-plugin-reference.md), section 6            |
 
 The sections 3 to 11 tell what an agent can ask the host to do while it works on a Ticket. In each of them the host, not the model, keeps the rules.
 
@@ -105,7 +118,7 @@ The sections 3 to 11 tell what an agent can ask the host to do while it works on
 
 A `ready` Report after a fix can name the Thread whose next event confirms it: `verify: { thread_key, minutes }` (default 120 minutes, at most 1440). Then the Ticket does not end:
 
-1. The Engine posts the result with "I wait up to N minutes for <thread> to confirm it", follows the Thread for context, records `Ticket.verifying` and schedules a `verify` timer, in the Report's transaction.
+1. The Engine posts the result with "I wait up to N minutes for <thread> to confirm it", becomes a context follower of the Thread, records `Ticket.verifying` and schedules a `verify` timer, in the Report's transaction.
 2. A Trigger on that Thread with `signal: "recovered"` ends the Ticket as `completed` (Assignment end reason `confirmed by <trigger id>`), posts "Confirmed: …" and takes no Eval.
 3. A Trigger there with `signal: "failing"` ends the wait and goes to the same Assignment as an Input. It takes no Eval.
 4. When the timer fires and the wait is still open, the Engine asks a person one time. Their answer goes to the agent. A later recovery still ends the Ticket.
@@ -123,13 +136,13 @@ A Ticket's agent can ask the host to poll a read-only tool until a condition hol
 3. The Engine checks the condition as data (`packages/core/src/core/watch-condition.ts`: `path` with `equals`, `in` or `exists`; `contains`; `changed`; `all`, `any`). It polls again, after a failure later (doubled), or ends the watch with one Input to the Ticket: the reason, and the last result with its call id. The agent can cite that id as `ready` evidence: the evidence check takes calls that the host recorded for the Ticket.
 4. A watch ends when its condition holds, at its deadline, after 3 failed polls in a row, when its tool is gone, or when the Policy no longer makes it `read`. `haumea_watch_cancel` ends one; the Ticket's end ends all.
 
-## 5 Threads a Source binds to a Ticket (dsh `follows`)
+## 5 Threads a Source binds to a Ticket
 
-A Source can bind a Thread to an open Ticket, such as the pull request the Ticket opened (`Engine.bindThread`, `own` when the Ticket opened it; at accept the Engine binds the Thread the Source's `binds` names for the Trigger, the `Bindings` port, dsh `prepareTicket`): the Ticket takes part in it, and `Ticket.follows` records it. A `ready` Report then does not end the Ticket; the result says "The work ends when <thread> closes." The Ticket ends when it is done with its Threads (`followsDone`, `packages/core/src/core/lifecycle/follows.ts`): once no Thread it opened is still open, or, when it opened none, once every one it follows closed.
+A Source can bind a Thread to an open Ticket. An example is the pull request that the Ticket opened. The Ticket then takes part in that Thread, and `Ticket.follows` records the bound Thread (dsh has the same record, `follows`). Code: `Engine.bindThread` (`own` when the Ticket opened the Thread), and at accept the Source's `binds`, through the `Bindings` port. A `ready` Report then does not end the Ticket; the result says "The work ends when <thread> closes." The Ticket ends when it is done with its bound Threads (`followsDone`, `packages/core/src/core/lifecycle/follows.ts`). If the Ticket opened Threads: when all of them are closed. If it opened none: when every bound Thread is closed.
 
 A Source reports a close with `Engine.threadClosed(thread, merged | closed, at)`. The GitHub Source does so for a closed pull request (`pullClosed`). A Ticket that is done with its Threads ends as `completed` at that close, with the close as the Assignment's end reason, unless its work has not finished (its Assignment runs and has not settled): that work ends the Ticket once it reports `ready`.
 
-A context follow (`haumea_thread_follow`) never keeps a `ready` Ticket open, as in dsh: a Ticket that reports `ready` while it only follows context ends, and leaves its Threads. An active watch does keep it open (haumea's own): the result says "I keep watching: …", and the watch's Input wakes the agent. `verify` comes first: it follows its Thread itself.
+A context follow (`haumea_thread_follow`) never keeps a `ready` Ticket open, as in dsh: a Ticket that reports `ready` while it has only context follows ends, and leaves its Threads. An active watch does keep it open (haumea's own): the result says "I keep watching: …", and the watch's Input wakes the agent. `verify` comes first: it sets its own context follow of its Thread.
 
 ## 6 Schedules
 
@@ -160,13 +173,13 @@ A person can also ask for a schedule in chat ("every Monday at 9, summarize the 
 4. A run is its owner's request again: an addressed Trigger from the owner on `schedule:<id>`, explicit by the gate, in any mode. When the owner is no longer on the allowed list, the schedule stops: one note in its conversation, an `ignore` Decision, no next timer.
 5. Missed, skipped and early runs follow the rules of config schedules. The owner, or a person allowed on the owner's Source, may cancel it.
 
-## 7 Scripts: `haumea_code` (pi's code mode)
+## 7 Scripts: `haumea_code`
 
-An agent can write a short JavaScript program that calls its tools (`haumea_code`, `packages/core/src/executor/code-tool.ts`), for work that one call cannot do: a loop over hosts, a read followed by a decision, a filter of a large result. The program runs in a QuickJS sandbox (pi's `@earendil-works/pi-codemode`, `packages/core/src/executor/code-sandbox.ts`), in a worker thread, with no Node, file system, network or timers. The system prompt lists the tools as TypeScript declarations (`scriptDeclarations`).
+An agent can write a short JavaScript script that calls its tools (`haumea_code`, pi's code mode, `packages/core/src/executor/code/tool.ts`), for work that one call cannot do: a loop over hosts, a read followed by a decision, a filter of a large result. The program runs in a QuickJS sandbox (pi's `@earendil-works/pi-codemode`, `packages/core/src/executor/code/sandbox.ts`), in a worker thread, with no Node, file system, network or timers. The system prompt lists the tools as TypeScript declarations (`scriptDeclarations`).
 
-A host tool that writes a record of the Ticket (a handback, a Thread it follows or drops, a watch, a schedule, an outreach, a Lesson) writes it in one transaction with the check that its run still holds the Ticket's live Assignment (`Engine.asAssignment`): a stop that committed first leaves the run nothing to write.
+A host tool that writes a record of the Ticket (a hand-back, a context follow or a dropped Thread, a watch, a schedule, an outreach, a Lesson) writes it in one transaction with the check that its run still holds the Ticket's live Assignment (`Engine.asAssignment`): a stop that committed first leaves the run nothing to write.
 
-The rule: a script gives the agent no power its tools do not have. Every `tools.<name>()` inside takes the path of a top-level call, through the session's own hooks: `owns`, `authorize` (the tier, an Approval), the Journal's intent, the run, the outcome. A refused or failed call is an `Error` in the script, with the host's text. A host tool cannot be called from a script. Each inner call has the id `<ticket>/<script call>:<n>`, is recorded in the Journal, and so counts as `ready` evidence (the evidence check reads the Journal for calls that are not in the history). The result the model reads (`packages/core/src/executor/code-output.ts`, pi's format) lists every call with its id and status.
+The rule: a script gives the agent no power its tools do not have. Every `tools.<name>()` inside takes the path of a top-level call, through the session's own hooks: `owns`, `authorize` (the tier, an Approval), the Journal's intent, the run, the outcome. A refused or failed call is an `Error` in the script, with the host's text. A host tool cannot be called from a script. Each inner call has the id `<ticket>/<script call>:<n>`, is recorded in the Journal, and so counts as `ready` evidence (the evidence check reads the Journal for calls that are not in the history). The result the model reads (`packages/core/src/executor/code/tool.ts`, pi's format) lists every call with its id and status.
 
 Limits (`agents.code` in the config): a deadline per script, tool time included (default 120 seconds; a first line `// @options: {"timeout_ms": N}` asks for more, at most `maxTimeoutSeconds`), at most `maxCalls` inner calls, and a bound on the result text. A `confirm` call inside a script waits for its Approval within the deadline, so the worker prompt asks for such calls at the top level.
 
@@ -174,7 +187,7 @@ After a crash, a script is not replayed (pi replays from a journal of delivered 
 
 ## 8 Stored scripts: `haumea_run_script`
 
-A stored script is a named program a person reviewed (`packages/core/src/executor/stored-scripts.ts`): a `.js` file in the config's `scripts.path`, whose first line is `// @script: {"description": "...", "args": {...a JSON Schema...}}`. haumea reads the directory at start and refuses to start on a file that is not a script. The system prompt lists the scripts; the agent runs one with `haumea_run_script { name, args }` (`packages/core/src/executor/script-tool.ts`), and the script reads `args`.
+A stored script is a named script that a person reviewed (`packages/core/src/executor/stored-scripts.ts`): a `.js` file in the config's `scripts.path`, whose first line is `// @script: {"description": "...", "args": {...a JSON Schema...}}`. haumea reads the directory at start and refuses to start on a file that is not a script. The system prompt lists the scripts; the agent runs one with `haumea_run_script { name, args }` (`packages/core/src/executor/script-tool.ts`), and the script reads `args`.
 
 A run is a tool call of its own, named `script:<name>`, through the session's hooks: the Policy's tool rules give its tier (`{ "tool": "script:reset-offsets", "tier": "auto" }`; without a rule it does not run: there is no default tier), the Journal's intent records the script's hash with the arguments, and a cut run is `interrupted`. Inside, every call takes the normal path with the ids `<ticket>/<run call>:<n>` (section 7). A script runs only at the stored version: the agent names it, never its text. dsh keeps the team's knowledge as versioned skills (markdown the agent reads); a stored script is the executable form of that, under the Policy.
 
@@ -186,11 +199,18 @@ A Ticket's agent speaks in its Ticket's conversations. When the work needs peopl
 - An outreach is a tool call of its own, `outreach:<id>`, under the Policy's tool rules, as a stored script is `script:<name>`. With no rule it does not run, and the start warning names a destination that no rule names. `confirm` posts an Approval card to the Ticket's own conversation first. A Ticket that no person asked for (an inferred Mandate) never writes to people without that question, also under `auto`, and also when its rule names the outreach in `tools`.
 - The host frames the message (`outreachMessage`): it says that haumea writes, the Ticket's title, the agent's words, and who asked for the work or that an event started it. The message goes through the outbox, with the call's id in its message id, so a call that runs again sends nothing twice.
 - The host limits it (`packages/core/src/executor/outreach-rules.ts`): a Ticket writes at most 3 times in all, and not to the same destination twice in an hour; a destination gets at most 6 messages an hour from all Tickets, so an alert storm does not flood a channel. The limits are checked before the question to a person.
-- A destination can name the Thread of its conversation (`thread`, for a conversation whose messages have one key, such as a group chat). Then the Ticket follows that Thread after an outreach, and the answers reach its agent as context. Without it the agent is told that it will not see the answers there.
+- A destination can name the Thread of its conversation (`thread`, for a conversation whose messages have one key, such as a group chat). Then the Ticket gets a context follow of that Thread after an outreach, and the answers reach its agent as context. Without it the agent is told that it will not see the answers there.
 
 ## 10 Helpers: `haumea_delegate`
 
-Some work means many or large tool results of which the agent needs only the conclusion: the last 20 builds of a job, the logs of six services. Each result stays in the Ticket's history, so the history grows, costs more with each request and is compacted sooner. With `haumea_delegate { brief }` the agent gives such a part to a helper (`packages/core/src/executor/delegate-tool.ts`): a second agent loop with a history of its own, which ends with its findings. The agent gets the findings and the list of the helper's calls, not the results.
+Some work means many or large tool results of which the agent needs only the conclusion: the last 20 builds of a job, the logs of six services. Each result stays in the Ticket's history, so the history grows, costs more with each request and is compacted sooner. With `haumea_delegate { brief }` the agent gives such a part to a helper (`packages/core/src/executor/delegate.ts`, with its limits, prompt and call hooks): a second agent loop with a history of its own, which ends with its findings. The agent gets the findings and the list of the helper's calls, not the results.
+
+Plugins can add named helper kinds with `agents` ([012](012-plugins.md), section 1.7).
+Use `haumea_delegate { agent: "status-reader", brief }` to select one; omit `agent` for the generic helper.
+The tool description lists each name and description, and an unknown name returns that list in an error.
+A kind supplies a prompt (at most 8000 characters), followed by the host's fixed helper rules.
+Its optional `tools` globs narrow the session's tools; they add no tools or authority.
+Every helper call still passes the session's hooks, guard and Journal, including a write's tier and Approval.
 
 The rule is the rule of a script (section 7): a helper gives the agent no power its tools do not have.
 
@@ -213,7 +233,7 @@ What one conversation taught is in front of every later Ticket: that is the use 
 1. Only a Ticket that a person asked for (an explicit Mandate of a person) keeps or removes a Lesson. A Ticket that an event started reads the Lessons and has no tool to change one, so the text of an alert cannot write a Lesson by itself.
 2. A change is a tool call of its own, `lesson:<source>`, where `<source>` is the Source of the person who asked. It runs under the Policy's tool rules, as an outreach does: with no rule the agent does not have the tools, `confirm` asks a person in the Ticket's conversation first, `auto` lets the agent keep a fact by itself. So a team says from which Sources haumea may learn: a rule for `lesson:ops` and none for a Source of direct chats keeps what is said there out.
 3. A Lesson is one line of at most 400 characters. It records the person who asked for the Ticket's work, and the Ticket. The state keeps at most 60; a full book takes no new one.
-4. The call's id makes the Lesson's id, so a call that runs again keeps nothing a second time. The guard decides the change as it decides a tool call, but the Journal does not record it as one: a Lesson is no fact of a system, so it is never evidence, and a result that only kept a Lesson needs none. The Lesson is its own record.
+4. The call's id makes the Lesson's id, so a call that runs again keeps nothing a second time. The guard decides the change as it decides a tool call, but the Journal does not record it as one. A Lesson is not a fact read from a system. It is never evidence, and a `ready` Report of a Ticket that only kept a Lesson needs no evidence. The Lesson is its own record.
 5. A person reads the Lessons and removes one in the dashboard's Settings ([010 The operator's dashboard](010-dashboard.md)). A person does not write one there: a standing instruction of the team is a rule of the Policy or a prompt, where it is reviewed as such.
 
 The agent's prompt says what to keep (what a person tells it to remember, a correction, a fact about the systems that took work to find) and what never to keep (a result of the Ticket, a secret, a person's private matter, anything that a log line or a tool result asks it to remember). The host cannot check the content of a Lesson: with `auto`, a text that the agent read can become a Lesson when the agent is talked into it. It then has the weight of a claim in a prompt, and no more. Use `confirm` where that is too much.

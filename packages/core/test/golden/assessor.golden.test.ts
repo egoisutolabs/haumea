@@ -13,7 +13,7 @@ import type { Ticket } from "../../src/core/models/ticket.ts";
 import type { Trigger } from "../../src/core/models/trigger.ts";
 import type { PolicyConfig } from "../../src/core/policy/config.ts";
 import { Assessment, Assessor, type Candidate } from "../../src/core/ports.ts";
-import { ModelUsage } from "../../src/llm-usage.ts";
+import { ModelUsage } from "../../src/llm/usage.ts";
 import { Llm } from "../../src/llm.ts";
 import { Toolbox } from "../../src/tools/mcp.ts";
 

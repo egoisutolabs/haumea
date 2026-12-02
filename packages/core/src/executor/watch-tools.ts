@@ -3,21 +3,19 @@
 import { Effect, Schema } from "effect";
 import { errorOutput, textOutput, type AgentTool } from "../agent/tool.ts";
 import { Condition } from "../core/models/watch.ts";
-import type { Channels, PolicySource } from "../core/ports.ts";
 import {
     MAX_MINUTES,
     MAX_WATCHES,
     MIN_EVERY,
 } from "../core/lifecycle/watches.ts";
 import type { EngineCalls } from "./engine-calls.ts";
-import { tierOf } from "./guard.ts";
+import type { Guard } from "./guard.ts";
 import {
     hostTool,
-    isHostTool,
     WATCH_CANCEL_TOOL,
     WATCH_TOOL,
     type HostSession,
-} from "./host-tool.ts";
+} from "./host/tool.ts";
 
 const WatchArgs = Schema.Struct({
     tool: Schema.String,
@@ -44,10 +42,8 @@ export const watchTools = (
     session: HostSession,
     calls: EngineCalls["Service"],
     tools: ReadonlyMap<string, AgentTool>,
-    /** Gives the Policy to the tier check. */
-    withPolicy: <A>(
-        effect: Effect.Effect<A, never, PolicySource | Channels>
-    ) => Effect.Effect<A>
+    guard: Pick<Guard, "tierOf">,
+    hostTools: ReadonlySet<string>
 ): ReadonlyArray<AgentTool> => [
     hostTool({
         name: WATCH_TOOL,
@@ -82,13 +78,15 @@ export const watchTools = (
             Effect.gen(function* () {
                 const tool = tools.get(args.tool);
 
-                if (tool === undefined || isHostTool(args.tool))
+                if (tool === undefined || hostTools.has(args.tool))
                     return errorOutput(
                         `Not set: ${args.tool} is not a tool you can watch.`
                     );
 
-                const tier = yield* withPolicy(
-                    tierOf(session.ticket, tool.name, args.args ?? {})
+                const tier = yield* guard.tierOf(
+                    session.ticket,
+                    tool.name,
+                    args.args ?? {}
                 );
 
                 if (tier !== "read")

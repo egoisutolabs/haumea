@@ -1,7 +1,9 @@
 // One model request with the rules of every model call: a time limit, a retry of a failure that can pass, a log line.
-import { Clock, Effect, Schedule } from "effect";
+import { Clock, Context, Effect, Schedule } from "effect";
 import { AiError, LanguageModel, Prompt, Tool, Toolkit } from "effect/ai";
-import type { AgentSpec } from "./run-types.ts";
+import { plainFailure } from "../llm/health.ts";
+import { LiveTurn } from "./live-text.ts";
+import type { AgentSpec } from "./loop.ts";
 import type { AgentTool } from "./tool.ts";
 
 /** How long one model request may take. A request that takes longer counts as a failure that can pass. */
@@ -11,6 +13,15 @@ export const MODEL_TIMEOUT = "10 minutes";
 export const MODEL_RETRIES = 3;
 
 const RETRY_WAITS = ["2 seconds", "1 minute"] as const;
+
+/**
+ * What to do when a model request got no answer within the time limit, before the request fails. The model service
+ * sets it for its models (`withModel` in `llm.ts`), to mark the role on the health board. Nothing by default.
+ */
+export const ModelSilence = Context.Reference<Effect.Effect<void>>(
+    "haumea/ModelSilence",
+    { defaultValue: () => Effect.void }
+);
 
 const timedOut = () =>
     new AiError.AiError({
@@ -39,7 +50,11 @@ const request = <A, R>(
         const answer = yield* call.pipe(
             Effect.timeoutOrElse({
                 duration: MODEL_TIMEOUT,
-                orElse: () => Effect.fail(timedOut()),
+                orElse: () =>
+                    ModelSilence.pipe(
+                        Effect.flatMap((silence) => silence),
+                        Effect.andThen(Effect.fail(timedOut()))
+                    ),
             }),
             Effect.withSpan("agent.model")
         );
@@ -51,11 +66,18 @@ const request = <A, R>(
 
         return answer;
     }).pipe(
+        // A person reads the warning: it is the plain sentence. The error's own text is for a debug session.
         Effect.tapError((error) =>
             Effect.logWarning("model call failed", {
-                error: error.message.slice(0, 500),
+                error: plainFailure(error),
                 retryable: error.isRetryable,
-            })
+            }).pipe(
+                Effect.andThen(
+                    Effect.logDebug("model call failed: the error", {
+                        error: error.message.slice(0, 500),
+                    })
+                )
+            )
         ),
         Effect.retry({
             times: MODEL_RETRIES,
@@ -78,7 +100,10 @@ export const toolkitOf = (tools: ReadonlyArray<AgentTool>) =>
         )
     );
 
-/** The model request of one turn of a run: the history under the agent's system prompt, with its tools advertised. */
+/**
+ * The model request of one turn of a run: the history under the agent's system prompt, with its tools advertised.
+ * An agent with a live target shows the text of the turn while the model writes it; the answer is the same.
+ */
 export const modelTurn = (
     spec: AgentSpec,
     toolkit: ReturnType<typeof toolkitOf>,
@@ -90,7 +115,7 @@ export const modelTurn = (
             prompt: Prompt.setSystem(Prompt.fromMessages(history), spec.system),
             toolkit,
             disableToolCallResolution: true,
-        }),
+        }).pipe(Effect.provideService(LiveTurn, spec.live)),
         (answer) => ({
             turn,
             messages: history.length,

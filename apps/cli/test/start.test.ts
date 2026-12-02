@@ -43,7 +43,10 @@ interface Started {
 const running: Array<ChildProcess> = [];
 
 /** Start haumea on `config`, written to a new directory with its state file. No model is ever called. */
-const start = (config: Record<string, Schema.Json>): Started => {
+const start = (
+    config: Record<string, Schema.Json>,
+    env: Readonly<Record<string, string>> = {}
+): Started => {
     const dir = mkdtempSync(join(tmpdir(), "haumea-start-"));
     const file = join(dir, "haumea.json");
 
@@ -58,6 +61,7 @@ const start = (config: Record<string, Schema.Json>): Started => {
             PATH: process.env["PATH"] ?? "",
             HAUMEA_CONFIG: file,
             HOOK_SECRET: "s3cret",
+            ...env,
         },
     });
 
@@ -139,7 +143,18 @@ describe("the start of haumea", () => {
 
         const health = await answered(`${base}/health`, started);
 
-        expect(await health.text()).toBe("ok");
+        // The model endpoint of this config does not answer. haumea starts, and says so from its first answer.
+        expect(await health.text()).toBe(
+            "degraded: model: worker, model: assessor"
+        );
+
+        const ready = await fetch(`${base}/ready`);
+
+        expect(ready.status).toBe(503);
+        expect(await ready.json()).toMatchObject({
+            ready: false,
+            degraded: ["model: worker", "model: assessor"],
+        });
 
         const post = (token: string) =>
             fetch(`${base}/sources/jenkins`, {
@@ -266,10 +281,98 @@ describe("the start of haumea", () => {
             expect(sent("/v1/traces")[0]?.body).toContain('"haumea"');
             // The secret of the header came from the environment, as every secret of the config does.
             expect(sent("/v1/traces")[0]?.key).toBe("s3cret");
-            // The log is still on stdout: a collector that is down must not take it away.
-            expect(started.output()).toContain("mcp server connected");
+            // The collector gets every line, also those the terminal does not show by default.
+            expect(
+                sent("/v1/logs")
+                    .map((entry) => entry.body)
+                    .join("")
+            ).toContain("mcp server connected");
+            expect(started.output()).not.toContain("mcp server connected");
         } finally {
             collector.close();
         }
     }, 40_000);
+
+    it("prints a start banner in plain words, the dead model as a problem, no raw log line, and one line when it stops", async () => {
+        const [port, adminPort] = [await freePort(), await freePort()];
+        const started = start(config(port, adminPort));
+
+        await answered(`http://127.0.0.1:${port}/health`, started);
+
+        for (let tries = 0; tries < 200; tries++) {
+            if (started.output().includes("Stop with Ctrl-C.")) break;
+
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+
+        const text = started.output();
+
+        expect(text).toMatch(/haumea \S+ serves the home /);
+        expect(text).toContain(
+            `Sources and /health on every address of this machine, port ${port}, the dashboard on http://127.0.0.1:${adminPort}.`
+        );
+        expect(text).toContain(
+            "The Policy's mode is observe: it says what it would do, and starts no work by itself."
+        );
+        expect(text).toContain("1 Source, 4 tools, 0 plugins of this setup.");
+        expect(text).toContain(
+            "! The model that does the work and the model that judges requests do not work: the model endpoint http://127.0.0.1:9/v1 does not answer"
+        );
+        expect(text).toContain("Stop with Ctrl-C.");
+        expect(text).toContain("HAUMEA_LOG=info prints every log line");
+        // No raw log line: no level, no fiber number, no "Listening on".
+        expect(text).not.toMatch(/INFO|\(#\d+\)|Listening on/);
+
+        started.process.kill("SIGINT");
+        await started.exited;
+        expect(started.output()).toContain(
+            "haumea stopped. Its work is in the state: the next `haumea serve` goes on with it."
+        );
+    }, 30_000);
+
+    it("listens on the one address `http.host` names, and its banner says that address", async () => {
+        const [port, adminPort] = [await freePort(), await freePort()];
+        const setup = config(port, adminPort);
+
+        const started = start(
+            { ...setup, http: { ...setup.http, host: "127.0.0.1" } },
+            { HAUMEA_LOG: "info" }
+        );
+
+        await answered(`http://127.0.0.1:${port}/health`, started);
+
+        for (let tries = 0; tries < 200; tries++) {
+            if (started.output().includes("Stop with Ctrl-C.")) break;
+
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+
+        expect(started.output()).toContain(
+            `Sources and /health on 127.0.0.1:${port}, the dashboard on http://127.0.0.1:${adminPort}.`
+        );
+        // The listener's own line names the address it bound: not every address.
+        expect(started.output()).toContain(
+            `Listening on http://127.0.0.1:${port}`
+        );
+        expect(started.output()).not.toContain("every address");
+    }, 30_000);
+
+    it("prints every raw log line with HAUMEA_LOG=info", async () => {
+        const [port, adminPort] = [await freePort(), await freePort()];
+
+        const started = start(config(port, adminPort), {
+            HAUMEA_LOG: "info",
+        });
+
+        await answered(`http://127.0.0.1:${port}/health`, started);
+
+        for (let tries = 0; tries < 200; tries++) {
+            if (started.output().includes("Stop with Ctrl-C.")) break;
+
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+
+        expect(started.output()).toContain("mcp server connected");
+        expect(started.output()).toMatch(/INFO/);
+    }, 30_000);
 });

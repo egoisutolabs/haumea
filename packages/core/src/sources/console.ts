@@ -15,8 +15,11 @@ export const OPERATOR = "operator";
 const ROW = "direct";
 
 const ConsoleSettings = Schema.Struct({
-    /** The name the conversation shows for the person. */
-    name: Schema.optionalKey(Schema.String),
+    name: Schema.optionalKey(
+        Schema.String.annotate({
+            description: "The name the conversation shows for the person.",
+        })
+    ),
 });
 
 /** What the dashboard knows about a message a person sent, or about an answer to an Approval. */
@@ -65,6 +68,16 @@ export const ConsoleKind = defineSource({
     description:
         "The conversation in the operator's dashboard. Its messages come in on the loopback listener only.",
     settings: ConsoleSettings,
+    setup: () => ({
+        settings: {},
+        policy: {
+            bots: [],
+            admission: {},
+            allowed: [{ id: OPERATOR, name: "The person at the dashboard" }],
+        },
+        people: false,
+        next: "Talk to haumea in the dashboard (Ask).",
+    }),
     make: (instance) => ({
         // A reply needs no transport: the outbox's stored message is what the dashboard shows.
         channel: Effect.succeed({

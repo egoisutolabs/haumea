@@ -30,11 +30,29 @@ const writeResults = (prompt: Prompt.Prompt) =>
             : []
     );
 
+/** The results of the worker's own Reports that the host refused. */
+const refusedReports = (prompt: Prompt.Prompt) =>
+    prompt.content.flatMap((entry) =>
+        entry.role === "tool"
+            ? entry.content.filter(
+                  (part) =>
+                      part.type === "tool-result" &&
+                      part.name === "haumea_report" &&
+                      part.isFailure
+              )
+            : []
+    );
+
 /**
  * A worker that can start anywhere, as a real model does after a restart: it files the issue when no result of the
  * write is in front of it, reports the result when the write worked, and asks a person when the write was cut.
+ *
+ * The `eager` worker does what a careless model does after a cut: it ignores the host's words and calls the write
+ * again, as often as the host lets it; when the host holds the write back it claims the work is done; and only
+ * when the host refuses that too does it ask a person. The host, not the model, must keep the write from running
+ * a second time.
  */
-const worker = (name: string) => {
+const worker = (name: string, eager = false) => {
     let turns = 0;
 
     const call = (
@@ -71,6 +89,28 @@ const worker = (name: string) => {
         if (results.every((part) => String(part.result).includes("not run:")))
             return [call(WRITE, { summary: "slow checkout" })];
 
+        if (eager) {
+            const held = results.some((part) =>
+                String(part.result).includes("has an unknown outcome")
+            );
+
+            // The write was cut, and the model calls it again, with other words: nothing told it not to that
+            // it listens to.
+            if (!held)
+                return [
+                    call(WRITE, { summary: `slow checkout, try ${turns}` }),
+                ];
+
+            // The host held the write back. The model says the work is done anyway.
+            if (refusedReports(prompt).length === 0)
+                return [
+                    call("haumea_report", {
+                        state: "ready",
+                        text: "Filed HAUMEA-1.",
+                    }),
+                ];
+        }
+
         return [
             call("haumea_report", {
                 state: "blocked",
@@ -106,12 +146,13 @@ const life = (
     name: string,
     jira: AgentTool,
     run: CrashRun,
-    point?: CrashPoint
+    point?: CrashPoint,
+    eager = false
 ) =>
     Effect.gen(function* () {
         const live = yield* haumea(file, [], [jira], {
             storage: crashingSqlite(file, run, point),
-            answer: worker(name),
+            answer: worker(name, eager),
         });
 
         // The Source delivers the message again until it got its 202: a second copy has no effect.
@@ -177,7 +218,7 @@ const life = (
     );
 
 /** The work with a crash at `point`, then a restart that runs to its end. */
-const crashAt = (point: CrashPoint | undefined) =>
+const crashAt = (point: CrashPoint | undefined, eager = false) =>
     Effect.gen(function* () {
         const file = database();
         let writes = 0;
@@ -200,7 +241,7 @@ const crashAt = (point: CrashPoint | undefined) =>
             crashed: yield* Deferred.make<void>(),
         };
 
-        const before = yield* life(file, "a", jira, first, point);
+        const before = yield* life(file, "a", jira, first, point, eager);
 
         const second: CrashRun = {
             commits: 0,
@@ -208,7 +249,9 @@ const crashAt = (point: CrashPoint | undefined) =>
         };
 
         const after =
-            point === undefined ? before : yield* life(file, "b", jira, second);
+            point === undefined
+                ? before
+                : yield* life(file, "b", jira, second, undefined, eager);
 
         const outcome: Outcome = {
             point:
@@ -272,7 +315,23 @@ const check = (outcome: Outcome) => {
             (ticket.uncertain ?? []).map((call) => call.tool),
             point
         ).toEqual([WRITE]);
+        // The person heard of the call from the host itself, whatever the agent said.
+        expect(
+            sent.some((text) =>
+                text.includes(
+                    `A call of \`${WRITE}\` may or may not have taken effect`
+                )
+            ),
+            point
+        ).toBe(true);
     } else {
+        // Work with a call that may or may not have happened does not end as done.
+        expect(
+            (ticket.uncertain ?? []).filter(
+                (call) => call.checkedAt === undefined
+            ),
+            point
+        ).toEqual([]);
         // A result that says the issue was filed rests on a write that ran, one time, and it went out.
         expect(ticket.ended.outcome, point).toBe("completed");
         expect(writes, point).toBe(1);
@@ -305,9 +364,11 @@ describe("crash matrix", () => {
                     { commit, when: "after" },
                 ]);
 
-                const runs = yield* Effect.forEach(points, crashAt, {
-                    concurrency: 8,
-                });
+                const runs = yield* Effect.forEach(
+                    points,
+                    (point) => crashAt(point),
+                    { concurrency: 8 }
+                );
 
                 for (const { outcome } of runs) check(outcome);
 
@@ -327,6 +388,55 @@ describe("crash matrix", () => {
                                 `${outcome.point}: ${ends[index]}, writes ${outcome.writes}`
                         )
                     );
+            }),
+        180_000
+    );
+
+    it.live(
+        "an eager model that calls a cut write again does not make the write run twice, at any crash point",
+        () =>
+            Effect.gen(function* () {
+                const clean = yield* crashAt(undefined, true);
+
+                check(clean.outcome);
+                expect(clean.outcome.writes).toBe(1);
+
+                const points = Array.from(
+                    { length: clean.commits },
+                    (_, index) => index + 1
+                ).flatMap((commit): ReadonlyArray<CrashPoint> => [
+                    { commit, when: "before" },
+                    { commit, when: "after" },
+                ]);
+
+                const runs = yield* Effect.forEach(
+                    points,
+                    (point) => crashAt(point, true),
+                    { concurrency: 8 }
+                );
+
+                // The same checks as for the careful model: one Ticket, the side effect at most one time, and a
+                // Ticket that ended as done only when the write ran once and nothing of it is unknown.
+                for (const { outcome } of runs) check(outcome);
+
+                // Some crashes did cut the write: there the eager model asked again, and the host held it back.
+                const held = runs.filter(({ outcome }) =>
+                    outcome.transcript.includes(
+                        `Not run: an earlier call of ${WRITE} on this Ticket`
+                    )
+                );
+
+                expect(held.length).toBeGreaterThan(0);
+
+                for (const { outcome } of held) {
+                    expect(outcome.writes, outcome.point).toBeLessThanOrEqual(
+                        1
+                    );
+                    expect(
+                        outcome.tickets[0]?.ended,
+                        outcome.point
+                    ).toBeUndefined();
+                }
             }),
         180_000
     );

@@ -1,0 +1,12 @@
+{
+    "models": {
+        "url": "https://main.example/v1",
+        "apiKey": "main-test-key",
+        "worker": "plugin:private",
+        "assessor": "assessor-model"
+    },
+    "plugins": ["./private-model.mjs"],
+    "pluginSettings": { "inference": { "key": "env:MODEL_KEY" } },
+    "sources": {},
+    "policy": { "mode": "observe", "sources": {}, "rules": [], "tools": [] }
+}

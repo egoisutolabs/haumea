@@ -29,8 +29,29 @@ const runs = (pid: number): boolean => {
 const write = (file: string, flag: "wx" | "w") =>
     writeFileSync(file, `${process.pid}\n`, { flag, mode: 0o600 });
 
+/** The id of another haumea that holds the lock and still runs. Nothing when the state is free. */
+export const lockHolder = (statePath: string): number | undefined => {
+    try {
+        const holder = Number(readFileSync(lockFile(statePath), "utf8").trim());
+
+        return Number.isInteger(holder) &&
+            holder !== process.pid &&
+            runs(holder)
+            ? holder
+            : undefined;
+    } catch {
+        return undefined;
+    }
+};
+
+/** What a person reads when another haumea holds the lock: who, which file, and the ways out. */
+export const lockedText = (statePath: string, holder: number): string =>
+    `Another haumea (process ${holder}) serves this home: it holds the lock ${lockFile(statePath)}. One haumea serves one home. Stop that one first (Ctrl-C in its terminal, or \`haumea service uninstall\` when \`haumea service status\` shows it), or give this one another home directory with HAUMEA_HOME.`;
+
 /** Take the lock, or answer the id of the haumea that holds it. A lock of a process that is gone is taken over. */
-const take = (file: string): number | undefined => {
+const take = (statePath: string): number | undefined => {
+    const file = lockFile(statePath);
+
     mkdirSync(dirname(file), { recursive: true });
 
     try {
@@ -38,10 +59,9 @@ const take = (file: string): number | undefined => {
 
         return undefined;
     } catch {
-        const holder = Number(readFileSync(file, "utf8").trim());
+        const holder = lockHolder(statePath);
 
-        if (Number.isInteger(holder) && holder !== process.pid && runs(holder))
-            return holder;
+        if (holder !== undefined) return holder;
 
         // The holder ended without its release (a kill, a power cut): the state is free.
         write(file, "w");
@@ -59,13 +79,13 @@ export const stateLock = (statePath: string) =>
         ? Effect.void
         : Effect.acquireRelease(
               Effect.suspend(() => {
-                  const holder = take(lockFile(statePath));
+                  const holder = take(statePath);
 
                   return holder === undefined
                       ? Effect.void
                       : Effect.fail(
                             new StateLocked({
-                                message: `Another haumea (process ${holder}) serves the state ${statePath}. Stop it first (\`haumea service status\`), or give this one another home directory.`,
+                                message: lockedText(statePath, holder),
                             })
                         );
               }),

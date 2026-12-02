@@ -52,14 +52,25 @@ describe("config", () => {
         })
     );
 
-    it.effect("names the environment variables that are not set", () =>
-        Effect.gen(function* () {
-            const result = yield* decode(base, { LITELLM_URL: "u" });
+    it.effect(
+        "names each secret that is not set with the setting that uses it, and how to store it",
+        () =>
+            Effect.gen(function* () {
+                const result = yield* decode(base, { LITELLM_URL: "u" });
 
-            expect(JSON.stringify(result)).toContain(
-                "LITELLM_API_KEY, TEAMS_PASSWORD"
-            );
-        })
+                expect(JSON.stringify(result)).toContain(
+                    "These secrets are not set, or are empty: LITELLM_API_KEY (for `models.apiKey`), TEAMS_PASSWORD (for `sources.ops.settings.appPassword`). Store each with `haumea secret set NAME`, or set it in the environment."
+                );
+
+                const one = yield* decode(base, {
+                    LITELLM_URL: "u",
+                    LITELLM_API_KEY: "k",
+                });
+
+                expect(JSON.stringify(one)).toContain(
+                    "The secret TEAMS_PASSWORD (for `sources.ops.settings.appPassword`) is not set, or is empty. Store it with `haumea secret set TEAMS_PASSWORD`, or set it in the environment."
+                );
+            })
     );
 
     it.effect("refuses a key that the schema does not know", () =>

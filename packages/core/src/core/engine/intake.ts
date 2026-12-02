@@ -13,8 +13,16 @@ import { reachPart } from "./reach.ts";
 import type { Replies } from "./replies.ts";
 import type { Tickets } from "./tickets.ts";
 
-/** Where `admit` put a Trigger. `queued` means its Thread has an Eval to run. */
-export type Admission = "duplicate" | "approval" | "followup" | "queued";
+/**
+ * Where `admit` put a Trigger. `queued` means its Thread has an Eval to run. `ignored`: an answer to an Approval
+ * from someone who may not answer one, recorded as refused and read by nobody.
+ */
+export type Admission =
+    | "duplicate"
+    | "approval"
+    | "ignored"
+    | "followup"
+    | "queued";
 
 /** The answer to a person who answers an Approval that no longer waits. */
 const closedApproval = (id: string, state: string): string =>
@@ -40,28 +48,50 @@ export const intakePart = (
 
     const { fanOut } = reachPart(part, tickets);
 
-    /** Only an allowed person answers an Approval, and only in a conversation where it was asked. */
+    /**
+     * Only an allowed person answers an Approval, and only in a conversation where it was asked. An answer of
+     * anybody else is refused with a Decision that says so, and ends there: it is not a message. Read as one, a
+     * click of a person the Policy does not obey would go to an Eval as the text `approve <id>`, and an assessor
+     * could start work from it.
+     */
     const answerApproval = (trigger: Trigger, policy: PolicyConfig) =>
         Effect.gen(function* () {
             const answer = trigger.approval ?? approvalFromText(trigger.text);
 
-            if (answer === undefined || !trigger.actor.human) return false;
+            if (answer === undefined) return undefined;
 
-            if (listedPerson(policy, trigger.actor) === undefined) return false;
+            // The text of a machine's event is its own: only a click names an Approval for a machine.
+            if (!trigger.actor.human && trigger.approval === undefined)
+                return undefined;
 
-            if (yield* approvals.answer(answer, trigger.channels)) return true;
+            if (
+                !trigger.actor.human ||
+                listedPerson(policy, trigger.actor) === undefined
+            ) {
+                yield* decide(
+                    trigger,
+                    yield* threadOf(trigger.threads[0]),
+                    policy,
+                    { kind: "ignore", reason: "approval_not_allowed" }
+                );
+
+                return "ignored" as const;
+            }
+
+            if (yield* approvals.answer(answer, trigger.channels))
+                return "approval" as const;
 
             // An answer to a card that no longer waits is answered, not taken for a new request.
             const closed = yield* approvals.closed(answer, trigger.channels);
 
-            if (closed === undefined) return false;
+            if (closed === undefined) return undefined;
 
             yield* replies.replyTo(
                 trigger,
                 closedApproval(closed.request.id, closed.state)
             );
 
-            return true;
+            return "approval" as const;
         });
 
     /**
@@ -81,8 +111,9 @@ export const intakePart = (
 
                 const policy = yield* policies.current;
 
-                if (yield* answerApproval(trigger, policy))
-                    return "approval" as const;
+                const answered = yield* answerApproval(trigger, policy);
+
+                if (answered !== undefined) return answered;
 
                 if (yield* fanOut(trigger, policy, after))
                     return "followup" as const;

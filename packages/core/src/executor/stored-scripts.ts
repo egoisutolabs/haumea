@@ -20,6 +20,7 @@ const Header = Schema.fromJsonString(
 
 const SCRIPT_NAME = /^[a-z][a-z0-9-]*$/;
 
+/** One stored script: a named script a person reviewed. */
 export interface StoredScript {
     readonly name: string;
     readonly description: string;
@@ -30,6 +31,7 @@ export interface StoredScript {
     readonly hash: string;
 }
 
+/** The stored scripts could not be read. The message names the file and the fault. */
 export class ScriptsError extends Data.TaggedError("ScriptsError")<{
     readonly message: string;
 }> {}

@@ -1,5 +1,5 @@
-// The commands of the Engine: what each one does and answers. The facade (`../engine.ts`) puts them together from
-// the parts; callers take a role (`roles.ts`).
+// The commands of the Engine: what each one does and answers, and the roles: each caller gets the commands it needs,
+// not the whole Engine. The facade (`../engine.ts`) puts them together from the parts.
 import type { Effect } from "effect";
 import type { Handlers } from "../handlers.ts";
 import type { Polled } from "../lifecycle/watches.ts";
@@ -84,12 +84,15 @@ export interface EngineService {
         calls: ReadonlyArray<{ readonly callId: string; readonly tool: string }>
     ) => Effect.Effect<void>;
     /**
-     * A person checked the system for the effect of a call with an unknown outcome. The call no longer asks for
-     * attention; its record stays on the Ticket. Answers `false` when no such unchecked call is there.
+     * A call with an unknown outcome is settled. With `found`, a person checked the system: the call took effect
+     * (`done`), it did not (`not done`), or they do not say (`checked`); the agent of an open Ticket is told.
+     * Without `found`, the tool's own lookup answered. The call no longer asks for attention and no longer holds
+     * back its tool; its record stays on the Ticket. Answers `false` when no such unsettled call is there.
      */
     readonly checkUncertain: (
         ticketId: string,
-        callId: string
+        callId: string,
+        found?: "done" | "not done" | "checked"
     ) => Effect.Effect<boolean>;
     /** A Ticket hands back a message it owns. Answers `true` when the message went to a fresh Eval. */
     readonly handback: (
@@ -141,3 +144,51 @@ export interface EngineService {
     /** The handlers of the Engine's own timers (acknowledge, verify), for the runtime's handler set. */
     readonly handlers: Handlers;
 }
+
+/** What a Source, or a schedule, may ask of the Engine. */
+export type EngineForSources = Pick<
+    EngineService,
+    | "admit"
+    | "receive"
+    | "skip"
+    | "bindThread"
+    | "threadClosed"
+    | "threadReopened"
+>;
+
+/** What the runtime drives: recovery, the passes and the Eval pump. */
+export type EngineForRuntime = Pick<
+    EngineService,
+    "restartTickets" | "resumeEvals" | "repair" | "drain" | "policyChanged"
+>;
+
+/** What the Executor's effects, polls and the agent's host tools may ask (dsh `EngineForExecutor`). */
+export type EngineForExecutor = Pick<
+    EngineService,
+    | "report"
+    | "assignmentStarted"
+    | "inputsDelivered"
+    | "recordUncertain"
+    | "checkUncertain"
+    | "asAssignment"
+    | "handback"
+    | "follow"
+    | "unrelated"
+    | "watch"
+    | "cancelWatch"
+    | "watchPolled"
+>;
+
+/** What a person may do outside an Eval (dsh `EngineForPeople`, and the main Session's `note` and `requestStatus`). */
+export type EngineForPeople = Pick<
+    EngineService,
+    | "stop"
+    | "retry"
+    | "reevaluate"
+    | "dismiss"
+    | "unsubscribe"
+    | "policyChanged"
+    | "requestStatus"
+    | "note"
+    | "checkUncertain"
+>;

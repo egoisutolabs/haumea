@@ -55,6 +55,17 @@ export const SqliteEffects = Layer.effect(
                         : sql`UPDATE effect SET due = ${now} WHERE due = ${PARKED} AND kind = ${kind}`;
                     yield* Queue.offer(wake, undefined);
                 }).pipe(Effect.orDie),
+            retryNow: (kind, key) =>
+                Effect.gen(function* () {
+                    const now = yield* Clock.currentTimeMillis;
+
+                    const changed =
+                        yield* sql`UPDATE effect SET due = ${now} WHERE kind = ${kind} AND key = ${key} AND (due = ${PARKED} OR attempts > 0) RETURNING 1 AS n`;
+
+                    if (changed.length > 0) yield* Queue.offer(wake, undefined);
+
+                    return changed.length > 0;
+                }).pipe(Effect.orDie),
             parked: (kind) =>
                 sql`SELECT key FROM effect WHERE kind = ${kind} AND due = ${PARKED} ORDER BY seq`.pipe(
                     Effect.flatMap((rows) =>

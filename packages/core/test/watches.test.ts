@@ -9,6 +9,7 @@ import type { Trigger } from "../src/core/models/trigger.ts";
 import type { PolicyConfig } from "../src/core/policy/config.ts";
 import { Assessment } from "../src/core/ports.ts";
 import { holds, resultHash } from "../src/core/watch-condition.ts";
+import { GateObjection, type CallGates } from "../src/executor/tool/gates.ts";
 import { engineHarness } from "./support/harness.ts";
 
 const policy = (tier: "read" | "confirm"): PolicyConfig => ({
@@ -76,7 +77,8 @@ const answering = (results: ReadonlyArray<readonly [string, boolean]>) =>
 
 const opened = (
     results: ReadonlyArray<readonly [string, boolean]>,
-    tier: "read" | "confirm" = "read"
+    tier: "read" | "confirm" = "read",
+    gates?: CallGates
 ) =>
     Effect.gen(function* () {
         const { tool, calls } = yield* answering(results);
@@ -84,6 +86,7 @@ const opened = (
 
         const harness = yield* engineHarness(policy(tier), accept, {
             tools: [tool],
+            gates,
             executor: {
                 deliver: (_ticket, inputs) =>
                     Ref.update(delivered, (all) => [
@@ -232,6 +235,56 @@ describe("watches", () => {
                 expect(yield* Ref.get(changed.calls)).toBe(0);
                 expect((yield* Ref.get(changed.delivered)).at(-1)).toContain(
                     "stopped, the Policy changed: build_status is confirm now"
+                );
+            })
+    );
+
+    it.effect(
+        "stops a watch whose poll a gate refuses, without a call, and gives each poll its own call id",
+        () =>
+            Effect.gen(function* () {
+                const seen = yield* Ref.make<ReadonlyArray<string>>([]);
+                let frozen = false;
+
+                const watched = yield* opened(
+                    [['{"result":null}', false]],
+                    "read",
+                    {
+                        before: (call) =>
+                            Ref.update(seen, (all) => [
+                                ...all,
+                                call.callId,
+                            ]).pipe(
+                                Effect.as(
+                                    frozen
+                                        ? GateObjection.Refuse({
+                                              why: "change freeze",
+                                          })
+                                        : undefined
+                                )
+                            ),
+                        after: () => Effect.void,
+                    }
+                );
+
+                yield* watched.raw.watch("k-m1", spec);
+                yield* watched.fire();
+                yield* watched.poll;
+
+                expect(yield* Ref.get(watched.calls)).toBe(1);
+
+                frozen = true;
+                yield* watched.fire();
+                yield* watched.poll;
+
+                // The refused poll made no call: a watch is no way around a refusal.
+                expect(yield* Ref.get(watched.calls)).toBe(1);
+                expect(yield* Ref.get(seen)).toEqual([
+                    "k-m1/w1:1",
+                    "k-m1/w1:2",
+                ]);
+                expect((yield* Ref.get(watched.delivered)).at(-1)).toContain(
+                    "stopped, change freeze"
                 );
             })
     );

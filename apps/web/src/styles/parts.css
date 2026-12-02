@@ -1,0 +1,132 @@
+/* Owns the styles of parts that Tailwind classes do not reach: the stack of notices, whose layout ui-sdk gives as
+   variables, and the placement of a trace's connector. */
+.toaster[data-slot="toast-region"] {
+    width: min(360px, calc(100vw - 32px));
+    bottom: calc(
+        24px + var(--keyboard-inset, 0px) + env(safe-area-inset-bottom, 0px)
+    );
+    inset-inline-end: max(24px, env(safe-area-inset-right, 0px));
+    height: var(--toast-front-height);
+}
+
+.toaster[data-expanded] {
+    height: calc(var(--toast-stack-height) + (var(--toast-count) - 1) * 10px);
+}
+
+.toast {
+    --y: calc(var(--toast-index) * -10px);
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: calc(100 - var(--toast-index));
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    overflow: hidden;
+    height: var(--toast-height);
+    padding: 12px 12px 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    box-shadow: var(--shadow-pop);
+    translate: var(--toast-swipe-x, 0px)
+        calc(var(--y) + var(--toast-swipe-y, 0px));
+    scale: calc(1 - var(--toast-index) * 0.04);
+    transition-property: translate, scale, opacity, height;
+    transition-duration: var(--slow);
+    transition-timing-function: var(--ease-out);
+    user-select: none;
+}
+
+/* The dot says the kind of the notice: the ink for done, red for what failed. */
+.toast-dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin-top: 7px;
+    border-radius: 999px;
+    background: var(--ink);
+}
+
+.toast[data-type="error"] .toast-dot,
+.toast[data-type="warning"] .toast-dot {
+    background: var(--fault);
+}
+
+.toast:not([data-front], [data-expanded]) {
+    height: var(--toast-front-height);
+}
+
+.toast[data-expanded] {
+    --y: calc(-1 * (var(--toast-offset) + var(--toast-index) * 10px));
+    scale: 1;
+}
+
+.toast[data-starting-style],
+.toast[data-swiping] {
+    transition: none;
+}
+
+.toast[data-starting-style][data-front] {
+    --y: 100%;
+}
+
+.toast:is([data-starting-style]:not([data-front]), [data-ending-style]) {
+    opacity: 0;
+}
+
+/* Above the navigation bar of a phone. */
+@media (max-width: 640px) {
+    .toaster[data-slot="toast-region"] {
+        bottom: calc(
+            72px + var(--keyboard-inset, 0px) + env(safe-area-inset-bottom, 0px)
+        );
+        inset-inline-end: 16px;
+    }
+}
+
+/* The time a call waited for a person, on the axis of a trace: hatched, so it reads as a wait and not as work. */
+.hatched {
+    background-image: repeating-linear-gradient(
+        135deg,
+        var(--signal) 0 2px,
+        transparent 2px 6px
+    );
+    background-color: var(--signal-soft);
+}
+
+/* The editor of the prompt input shows its placeholder while it holds nothing. */
+[data-slot="token-input-editor"][data-empty]::before {
+    content: attr(aria-placeholder);
+    color: var(--ink-3);
+    pointer-events: none;
+    float: left;
+    height: 0;
+}
+
+[data-slot="token-input-host"] {
+    display: inline-flex;
+    align-items: baseline;
+    margin-inline: 1px;
+    padding: 0 6px;
+    border-radius: var(--radius-sm);
+    background: var(--signal-soft);
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+[data-slot="token-input-host"][data-selected] {
+    outline: 2px solid var(--signal);
+}
+
+/* A notice never lies over the bar of a draft: while the bar is on the page, the notices stand above it. */
+body:has([data-slot="draft-bar"]) .toaster[data-slot="toast-region"] {
+    bottom: calc(
+        104px + var(--keyboard-inset, 0px) + env(safe-area-inset-bottom, 0px)
+    );
+}

@@ -11,12 +11,19 @@ const TARGET = { statements: 80, branches: 80 };
 export default defineConfig({
     resolve: { alias },
     test: {
-        include: ["{apps,packages,plugins}/*/test/**/*.test.{ts,tsx}"],
+        // Tests that drive the command or a worker thread load the runtime: slow when every package runs at once.
+        testTimeout: 30_000,
+        // Each package's own setup, for its files only (`tools/workspace-test-setup.ts`).
+        setupFiles: ["./tools/workspace-test-setup.ts"],
+        include: [
+            "{apps,packages,sources}/*/test/**/*.test.{ts,tsx}",
+            "examples/**/*.test.ts",
+        ],
         coverage: {
             provider: "v8",
             // Of the dashboard, the logic files (`apps/web/src/lib`): its components have no tests yet.
             include: [
-                "{apps/cli,packages/*,plugins/*}/src/**/*.ts",
+                "{apps/cli,packages/*,sources/*}/src/**/*.ts",
                 "apps/web/src/lib/policy.ts",
                 "apps/web/src/lib/policy-draft.ts",
             ],
@@ -30,10 +37,10 @@ export default defineConfig({
                 "apps/cli/src/**": TARGET,
                 "apps/web/src/lib/**": TARGET,
                 "packages/core/src/**": TARGET,
-                "plugins/datadog/src/**": TARGET,
-                "plugins/github/src/**": TARGET,
-                "plugins/teams/src/**": TARGET,
-                "plugins/webhook/src/**": TARGET,
+                "sources/datadog/src/**": TARGET,
+                "sources/github/src/**": TARGET,
+                "sources/teams/src/**": TARGET,
+                "sources/webhook/src/**": TARGET,
             },
         },
     },

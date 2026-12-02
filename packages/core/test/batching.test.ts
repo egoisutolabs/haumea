@@ -104,7 +104,10 @@ const accept = Assessment.Accept({
 
 /** The Engine (`engineHarness`) with an assessor that the test controls, the candidates it received, and the Inputs
  * of each started Ticket. */
-const harness = (assess: (candidate: Candidate) => Effect.Effect<Assessment>) =>
+const harness = (
+    assess: (candidate: Candidate) => Effect.Effect<Assessment>,
+    more: { readonly expired?: Effect.Effect<void> } = {}
+) =>
     Effect.gen(function* () {
         const started = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>(
             []
@@ -115,6 +118,7 @@ const harness = (assess: (candidate: Candidate) => Effect.Effect<Assessment>) =>
             accept,
             {
                 assess,
+                ...more,
                 executor: {
                     start: (_ticket, inputs) =>
                         Ref.update(started, (all) => [
@@ -218,6 +222,27 @@ describe("Eval loop", () => {
                 expect(
                     (yield* store.thread("teams:c1"))?.expired
                 ).toBeUndefined();
+            })
+    );
+
+    it.effect(
+        "tells the assessor each time it cuts an assessment that did not finish in time",
+        () =>
+            Effect.gen(function* () {
+                const told = yield* Ref.make(0);
+
+                const { engine } = yield* harness(() => Effect.never, {
+                    expired: Ref.update(told, (count) => count + 1),
+                });
+
+                const fiber = yield* engine
+                    .receive(message("m1", "hello?"))
+                    .pipe(Effect.forkChild);
+
+                yield* Effect.yieldNow;
+                yield* TestClock.adjust("3 minutes");
+                expect(yield* Ref.get(told)).toBe(1);
+                yield* Fiber.interrupt(fiber);
             })
     );
 

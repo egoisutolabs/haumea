@@ -1,158 +1,158 @@
-import * as React from "react"
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
-import { cn } from "cn"
+// Owns the dashboard's dialogs over ui-sdk's Dialog and Alert Dialog: a task over the page, and a question a
+// person answers before an action goes on. Each opens in the browser's top layer.
+import * as Alert from "@ui-sdk/react/alert-dialog";
+import * as Part from "@ui-sdk/react/dialog";
+import { X } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import { Button, buttonClass, type ButtonVariant } from "./button";
+import type { StyledProps } from "./props";
 
-import { Button } from "@/components/ui/button"
-import { XIcon } from "lucide-react"
+const BACKDROP =
+    "fixed inset-0 bg-scrim transition-opacity duration-(--base) data-starting-style:opacity-0 data-ending-style:opacity-0";
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
-}
+const BOX =
+    "fixed top-[18vh] left-1/2 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 rounded-lg border border-line bg-surface text-ink shadow-pop outline-none transition-[opacity,scale] duration-(--base) data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:scale-[0.97] data-ending-style:opacity-0";
 
-function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
-}
+/** Holds the open state of a dialog. Pass `open` and `onOpenChange` to control it. */
+export const Dialog = Part.Dialog;
 
-function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
-}
+/** The control that opens its dialog. `render` makes it a `Button`. */
+export const DialogTrigger = Part.DialogTrigger;
 
-function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
-}
+/** A control inside a dialog that closes it. */
+export const DialogClose = Part.DialogClose;
 
-function DialogOverlay({
-  className,
-  ...props
-}: DialogPrimitive.Backdrop.Props) {
-  return (
-    <DialogPrimitive.Backdrop
-      data-slot="dialog-overlay"
-      className={cn(
-        "fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
-        className
-      )}
-      {...props}
+const CloseButton = () => (
+    <Part.DialogClose
+        render={
+            <Button
+                variant="ghost"
+                size="icon-sm"
+                className="absolute top-3 right-3"
+            />
+        }
+        aria-label="Close"
+    >
+        <X />
+    </Part.DialogClose>
+);
+
+/** The box of a dialog, in the middle of the page, with its backdrop and a close button. */
+export const DialogContent = ({
+    className,
+    children,
+    closeButton = true,
+    ...props
+}: StyledProps<ComponentProps<typeof Part.DialogContent>> & {
+    closeButton?: boolean;
+}) => (
+    <>
+        <Part.DialogBackdrop className={BACKDROP} />
+        <Part.DialogContent className={cn(BOX, "p-5", className)} {...props}>
+            {children}
+            {closeButton && <CloseButton />}
+        </Part.DialogContent>
+    </>
+);
+
+/** The name of a dialog. Every dialog has one: hide it with `sr-only` when the content says it already. */
+export const DialogTitle = ({
+    className,
+    ...props
+}: StyledProps<ComponentProps<typeof Part.DialogTitle>>) => (
+    <Part.DialogTitle
+        className={cn("pr-8 text-lg font-semibold", className)}
+        {...props}
     />
-  )
-}
+);
 
-function DialogContent({
-  className,
-  children,
-  showCloseButton = true,
-  ...props
-}: DialogPrimitive.Popup.Props & {
-  showCloseButton?: boolean
-}) {
-  return (
-    <DialogPortal>
-      <DialogOverlay />
-      <DialogPrimitive.Popup
-        data-slot="dialog-content"
+export const DialogDescription = ({
+    className,
+    ...props
+}: StyledProps<ComponentProps<typeof Part.DialogDescription>>) => (
+    <Part.DialogDescription
+        className={cn("mt-1 text-sm text-ink-2", className)}
+        {...props}
+    />
+);
+
+/** The row of a dialog's actions, the main one last. On a phone they stack. */
+export const DialogActions = ({
+    className,
+    ...props
+}: ComponentProps<"div">) => (
+    <div
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-          className
+            "mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+            className
         )}
         {...props}
-      >
-        {children}
-        {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            render={
-              <Button
-                variant="ghost"
-                className="absolute top-2 right-2"
-                size="icon-sm"
-              />
-            }
-          >
-            <XIcon
-            />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
-        )}
-      </DialogPrimitive.Popup>
-    </DialogPortal>
-  )
-}
-
-function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="dialog-header"
-      className={cn("flex flex-col gap-2", className)}
-      {...props}
     />
-  )
-}
+);
 
-function DialogFooter({
-  className,
-  showCloseButton = false,
-  children,
-  ...props
-}: React.ComponentProps<"div"> & {
-  showCloseButton?: boolean
-}) {
-  return (
-    <div
-      data-slot="dialog-footer"
-      className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
-        className
-      )}
-      {...props}
+/**
+ * A question before an action that cannot be taken back. The safe answer has the focus when it opens, so Enter
+ * never confirms by accident. `onConfirm` runs when the person agrees.
+ */
+export const Confirm = ({
+    trigger,
+    title,
+    children,
+    confirm,
+    cancel = "Cancel",
+    variant = "danger",
+    onConfirm,
+    open,
+    onOpenChange,
+    extra,
+}: {
+    /** The control that asks, such as `<Button variant="danger" />` with its label as children. */
+    trigger?: ComponentProps<typeof Alert.AlertDialogTrigger>["render"];
+    title: string;
+    /** What happens when the person agrees. */
+    children: ReactNode;
+    confirm: string;
+    cancel?: string;
+    variant?: ButtonVariant;
+    onConfirm: () => void;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    /** The label of the trigger. */
+    extra?: ReactNode;
+}) => (
+    <Alert.AlertDialog
+        {...(open === undefined ? {} : { open })}
+        {...(onOpenChange === undefined ? {} : { onOpenChange })}
     >
-      {children}
-      {showCloseButton && (
-        <DialogPrimitive.Close render={<Button variant="outline" />}>
-          Close
-        </DialogPrimitive.Close>
-      )}
-    </div>
-  )
-}
-
-function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
-  return (
-    <DialogPrimitive.Title
-      data-slot="dialog-title"
-      className={cn(
-        "font-heading text-base leading-none font-medium",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-function DialogDescription({
-  className,
-  ...props
-}: DialogPrimitive.Description.Props) {
-  return (
-    <DialogPrimitive.Description
-      data-slot="dialog-description"
-      className={cn(
-        "text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-export {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogOverlay,
-  DialogPortal,
-  DialogTitle,
-  DialogTrigger,
-}
+        {trigger !== undefined && (
+            <Alert.AlertDialogTrigger render={trigger}>
+                {extra}
+            </Alert.AlertDialogTrigger>
+        )}
+        <Alert.AlertDialogBackdrop className={BACKDROP} />
+        <Alert.AlertDialogContent className={cn(BOX, "p-5")}>
+            <Alert.AlertDialogTitle className="text-lg font-semibold">
+                {title}
+            </Alert.AlertDialogTitle>
+            <Alert.AlertDialogDescription
+                render={<div />}
+                className="mt-1 text-sm text-ink-2"
+            >
+                {children}
+            </Alert.AlertDialogDescription>
+            <DialogActions>
+                <Alert.AlertDialogClose className={buttonClass("secondary")}>
+                    {cancel}
+                </Alert.AlertDialogClose>
+                <Alert.AlertDialogClose
+                    value="confirm"
+                    className={buttonClass(variant)}
+                    onClick={onConfirm}
+                >
+                    {confirm}
+                </Alert.AlertDialogClose>
+            </DialogActions>
+        </Alert.AlertDialogContent>
+    </Alert.AlertDialog>
+);

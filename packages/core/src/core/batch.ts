@@ -65,6 +65,15 @@ export interface Admitted {
     readonly basis: MandateBasis;
     /** For an inferred Trigger: the rules its `when` filters let it match, when the gate could tell. */
     readonly rules?: ReadonlyArray<string>;
+    /**
+     * For a follow-up that the gate admitted only because its Thread has an open Ticket: why the gate refuses the
+     * same event on a Thread without one. Such a Trigger may reach the Thread's Tickets by the rules of a
+     * follow-up; no assessment makes it open work.
+     */
+    readonly refusedAlone?: {
+        readonly reason: string;
+        readonly detail?: string;
+    };
 }
 
 /**

@@ -2,4 +2,7 @@
 import { defineConfig } from "vitest/config";
 import { alias } from "../../tools/workspace-alias.ts";
 
-export default defineConfig({ resolve: { alias } });
+export default defineConfig({
+    resolve: { alias },
+    test: { testTimeout: 30_000, setupFiles: ["./test/support/setup.ts"] },
+});

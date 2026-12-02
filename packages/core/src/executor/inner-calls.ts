@@ -6,7 +6,7 @@ import { Clock, Effect } from "effect";
 import type { Journal } from "../agent/journal.ts";
 import type { LoopHooks, ToolCall } from "../agent/loop.ts";
 import { errorOutput, type AgentTool, type ToolArgs } from "../agent/tool.ts";
-import type { HostSession } from "./host-tool.ts";
+import type { HostSession } from "./host/tool.ts";
 import type { Uncertain } from "./runtime.ts";
 
 /** The text of a call that the end of its script or helper cut before its outcome. */
@@ -26,6 +26,7 @@ export interface InnerCall {
     readonly durationMs: number;
 }
 
+/** What the inner calls of one host tool call need. */
 export interface InnerCallsOptions {
     readonly session: CodeSession;
     readonly hooks: LoopHooks;
@@ -55,9 +56,9 @@ export const innerCalls = (options: InnerCallsOptions) => {
 
             open.set(id, tool.name);
 
-            const verdict = yield* hooks.beforeToolCall(call, tool);
+            const permission = yield* hooks.beforeToolCall(call, tool);
 
-            if (!verdict.allowed) {
+            if (!permission.allowed) {
                 open.delete(id);
                 calls.push({
                     id,
@@ -66,7 +67,7 @@ export const innerCalls = (options: InnerCallsOptions) => {
                     durationMs: 0,
                 });
 
-                return errorOutput(verdict.reason);
+                return errorOutput(permission.reason);
             }
 
             const at = yield* Clock.currentTimeMillis;
@@ -95,7 +96,7 @@ export const innerCalls = (options: InnerCallsOptions) => {
      * Account for the calls that the end of the script or helper cut. Each is listed as `cancelled` under its own
      * id. One with an intent ran: a write among them may have taken effect, so the Ticket keeps it as unknown
      * before it gets its result (a crash between the two finds it again). A stop of the whole run does not come
-     * here: it finds the same intents without an outcome (`cutCalls`).
+     * here: it finds the same intents without an outcome (`interruptCutCalls`).
      */
     const cut = Effect.gen(function* () {
         const left = Array.from(open);

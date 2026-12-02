@@ -3,13 +3,18 @@ import { readFileSync } from "node:fs";
 import { Context, Effect, Layer, Schema } from "effect";
 import { LanguageModel, Prompt, Tool, Toolkit } from "effect/ai";
 import { Assessor, AssessorError, type Candidate } from "../core/ports.ts";
-import { Llm, withModel } from "../llm.ts";
+import { assessmentExpired, Llm, withModel } from "../llm.ts";
+import { modelFault } from "../llm/health.ts";
 import { connectedSystems, Toolbox } from "../tools/mcp.ts";
-import { candidateCard, decodeVerdict, verdictFields } from "./verdict.ts";
+import {
+    candidateCard,
+    decodeAssessment,
+    assessmentFields,
+} from "./assessment.ts";
 
 const AssessmentTool = Tool.make("assessment", {
     description: "Record the assessment of the candidate.",
-    parameters: Schema.Struct(verdictFields),
+    parameters: Schema.Struct(assessmentFields),
 });
 
 const AssessmentToolkit = Toolkit.make(AssessmentTool);
@@ -54,8 +59,12 @@ export const ModelAssessor = Layer.effect(
                     toolCallValidation: "deferred",
                 }).pipe(
                     withModel(llm.assessor),
+                    // A person reads this in the activity list: the plain cause, not the error chain.
                     Effect.mapError(
-                        (error) => new AssessorError({ message: String(error) })
+                        (error) =>
+                            new AssessorError({
+                                message: modelFault(error).cause,
+                            })
                     )
                 );
 
@@ -71,12 +80,16 @@ export const ModelAssessor = Layer.effect(
                     call.params
                 ).pipe(
                     Effect.mapError(
-                        (error) => new AssessorError({ message: String(error) })
+                        () =>
+                            new AssessorError({
+                                message:
+                                    "The model's assessment was not in the form haumea asked for.",
+                            })
                     ),
-                    Effect.flatMap(decodeVerdict)
+                    Effect.flatMap(decodeAssessment)
                 );
             }).pipe(Effect.retry({ times: settings.retries }));
 
-        return { assess };
+        return { assess, expired: assessmentExpired(llm.assessor) };
     })
 );

@@ -1,7 +1,6 @@
 # 005 GitHub Source
 
 This document tells what the `github` Source gives, how to set it up, and how to test haumea with only GitHub available.
-Language: ASD-STE100 (Simplified Technical English).
 
 The `github` Source is one Source of haumea, next to Teams, Datadog and the webhooks. It gives three things:
 
@@ -129,7 +128,7 @@ It does not test the Teams, Datadog, Jira or Jenkins parts. Test those when the 
 
 `haumea.github-test.example.json` is this test config. It has the GitHub Source two times, `github` (setup A) and `github-app` (setup B, off), the GitHub MCP server, and replies on an issue of the test repository in place of Teams.
 Copy it to `haumea.github-test.json`. Change `your-org/haumea-sandbox` and `your-github-login`.
-An allowed person of a GitHub Source is a login. GitHub lets a person rename their account, and the old login is then free for another account: when a listed person renames, replace their entry in the Policy, or the new holder of the old login is allowed.
+An allowed person of a GitHub Source is a login: `haumea policy allow <source> <login>`, with the login as in `github.com/<login>` and without `@`. Every setting of the kind is in [009](009-sources.md), section 3.2. GitHub lets a person rename their account, and the old login is then free for another account: when a listed person renames, replace their entry in the Policy, or the new holder of the old login is allowed.
 To use setup B, set `"enabled": false` on `github`, and remove it from `github-app`. The variables of the Source that is off must still have a value, because the config reads them.
 
 ### 7.1 Prepare a test repository
@@ -188,5 +187,4 @@ Write down each finding with the number of its row.
 - GitHub's answers 401, 403 and 404 to a comment are tried again: a token, an installation or a permission can be put right while the message waits. Only an answer that the request itself is wrong, or that the target is gone (400, 410, 422), parks the message.
 - A pull request that a person opens again (`pull_request` `reopened`) tells the Engine that its Thread is open again, so its earlier close is no fact for a Ticket that binds the Thread later.
 - Before it posts a comment, the sender reads the comments on the issue since the outbox stored the message (less 5 minutes, for a difference of the clocks), up to 1000 of them. If one of haumea's own comments carries the message's marker (`<!-- haumea:<message id> -->`), the message went out already and is not posted again: this covers a crash between the post and the outbox's record, however long haumea was down. The marker in another account's comment proves nothing. With more than 1000 comments since then the sender cannot tell, posts nothing, and the outbox tries again later.
-- An edited comment is not read again.
 - In setup B, the MCP tools use a personal token, not the App.

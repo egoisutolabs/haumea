@@ -3,7 +3,12 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Logger } from "effect";
+import { HaumeaConfig } from "../src/app/config.ts";
+import {
+    ConfiguredPolicy,
+    FILE_POLICY_NOT_IN_FORCE,
+} from "../src/app/layers.ts";
 import type { PolicyConfig } from "../src/core/policy/config.ts";
 import {
     MemoryPolicyStore,
@@ -72,5 +77,70 @@ describe("the Policy store", () => {
                 });
             }).pipe(Effect.provide(state()));
         })
+    );
+});
+
+describe("the config file's Policy at a start", () => {
+    /** Start on a state, with `policy` in the config file. Answers the warnings of that start. */
+    const start = (policy: PolicyConfig, state: Layer.Layer<PolicyStore>) =>
+        Effect.gen(function* () {
+            const warned: Array<unknown> = [];
+
+            // SAFETY: the layer reads only `policy` of the config.
+            const config = { policy } as typeof HaumeaConfig.Service;
+
+            yield* Layer.build(
+                ConfiguredPolicy.pipe(
+                    Layer.provide(Layer.succeed(HaumeaConfig, config)),
+                    Layer.provide(state)
+                )
+            ).pipe(
+                Effect.provide(
+                    Logger.layer([
+                        Logger.make(({ message, logLevel }) => {
+                            if (logLevel === "Warn") warned.push(message);
+                        }),
+                    ])
+                )
+            );
+
+            return warned.flat();
+        });
+
+    it.effect(
+        "warns with the two commands that end it when the file was edited, and not when only the commands changed the Policy",
+        () =>
+            Effect.gen(function* () {
+                const context = yield* Layer.build(MemoryPolicyStore);
+                const state = Layer.succeedContext(context);
+
+                const store = yield* PolicyStore.pipe(
+                    Effect.provideContext(context)
+                );
+
+                // The first start stores the file's Policy; the next one has nothing to say.
+                expect(yield* start(first, state)).toEqual([]);
+                expect(yield* start(first, state)).toEqual([]);
+
+                // A command saved a revision: the file still holds revision 1, which nobody edited.
+                yield* store.save(second, 1, "operator (haumea command)");
+                expect(yield* start(first, state)).toEqual([]);
+
+                // A person edited the file: it is no revision of the state.
+                const warned = yield* start(
+                    { ...first, mode: "observe" },
+                    state
+                );
+
+                expect(warned[0]).toBe(FILE_POLICY_NOT_IN_FORCE);
+                expect(FILE_POLICY_NOT_IN_FORCE).toContain(
+                    "haumea policy import"
+                );
+                expect(FILE_POLICY_NOT_IN_FORCE).toContain(
+                    "haumea policy export"
+                );
+                expect(warned[1]).toMatchObject({ revision: 2 });
+                expect((yield* store.current).policy).toEqual(second);
+            })
     );
 });

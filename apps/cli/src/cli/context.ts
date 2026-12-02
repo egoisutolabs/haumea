@@ -1,6 +1,7 @@
 // What every command gets: where it runs, where it prints, and the setup files it works on.
 import { dirname } from "node:path";
-import { configPath } from "@haumea/core/app/home.ts";
+import { configPath, stateFile } from "@haumea/core/app/home.ts";
+import { Predicate } from "effect";
 import { Problem } from "./problem.ts";
 import type { System } from "./service.ts";
 import { readSetup, type Fields } from "./setup-file.ts";
@@ -35,6 +36,19 @@ export const setupOf = (context: Context): Fields => {
         throw new Problem(`No config at ${config}. Run \`haumea init\` first.`);
 
     return setup;
+};
+
+/** The state file of this context: `state.path` of the config when it names one, or the default in the home. */
+export const statePathOf = (context: Context): string => {
+    const { config } = paths(context);
+    const state = readSetup(config)?.["state"];
+
+    return stateFile(
+        config,
+        Predicate.isObject(state) && Predicate.isString(state["path"])
+            ? state["path"]
+            : undefined
+    );
 };
 
 /** The options (`--name value`, repeatable) and the other words of a command line. `--` ends the options. */

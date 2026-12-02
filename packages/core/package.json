@@ -15,6 +15,10 @@
     ],
     "type": "module",
     "exports": {
+        "./testing": {
+            "types": "./src/testing.ts",
+            "default": "./dist/testing.js"
+        },
         "./plugin": {
             "types": "./src/plugin.ts",
             "default": "./dist/plugin.js"
@@ -26,6 +30,10 @@
     },
     "publishConfig": {
         "exports": {
+            "./testing": {
+                "types": "./src/testing.ts",
+                "default": "./dist/testing.js"
+            },
             "./plugin": {
                 "types": "./src/plugin.ts",
                 "default": "./dist/plugin.js"
@@ -48,6 +56,9 @@
         "@effect/platform-node": "4.1.2",
         "@effect/sql-sqlite-node": "4.1.2",
         "effect": "4.1.2"
+    },
+    "devDependencies": {
+        "ajv": "8.20.0"
     },
     "engines": {
         "node": ">=22.19.0"

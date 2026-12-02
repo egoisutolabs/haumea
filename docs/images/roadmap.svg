@@ -50,13 +50,13 @@
 <text x="84.0" y="368.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Sources: Teams, GitHub, Datadog, webhook</text>
 <circle cx="64" cy="396" r="10" fill="url(#g-emerald)"/>
 <g transform="translate(57,389) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
-<text x="84.0" y="400.5" font-size="13" font-weight="500" text-anchor="start" class="ink">MCP tool servers</text>
+<text x="84.0" y="400.5" font-size="13" font-weight="500" text-anchor="start" class="ink">MCP tool servers, and plugins</text>
 <circle cx="64" cy="428" r="10" fill="url(#g-emerald)"/>
 <g transform="translate(57,421) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
 <text x="84.0" y="432.5" font-size="13" font-weight="500" text-anchor="start" class="ink">The operator's dashboard</text>
 <circle cx="64" cy="460" r="10" fill="url(#g-emerald)"/>
 <g transform="translate(57,453) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
-<text x="84.0" y="464.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Health, telemetry, a container image</text>
+<text x="84.0" y="464.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Setup, doctor, health, backup, a container</text>
 <circle cx="518" cy="172" r="10" fill="url(#g-emerald)"/>
 <g transform="translate(511,165) scale(0.5833)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
 <text x="538.0" y="176.5" font-size="13" font-weight="500" text-anchor="start" class="ink">GitHub, with real models</text>
@@ -78,7 +78,7 @@
 <circle cx="824" cy="172" r="9" fill="none" class="s-slate" stroke-width="1.8" stroke-dasharray="3 3"/>
 <text x="844.0" y="176.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Routing tools for the</text>
 <circle cx="824" cy="220" r="9" fill="none" class="s-slate" stroke-width="1.8" stroke-dasharray="3 3"/>
-<text x="844.0" y="224.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Slack, Discord, Jira Sources</text>
+<text x="844.0" y="224.5" font-size="13" font-weight="500" text-anchor="start" class="ink">Bundled Slack, Discord, Jira</text>
 <circle cx="824" cy="268" r="9" fill="none" class="s-slate" stroke-width="1.8" stroke-dasharray="3 3"/>
 <text x="844.0" y="272.5" font-size="13" font-weight="500" text-anchor="start" class="ink">A workspace for code work</text>
 <circle cx="824" cy="316" r="9" fill="none" class="s-slate" stroke-width="1.8" stroke-dasharray="3 3"/>

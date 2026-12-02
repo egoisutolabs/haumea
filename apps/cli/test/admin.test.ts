@@ -6,13 +6,14 @@ import { TestClock } from "effect/testing";
 import { refusal } from "@haumea/core/admin/guard.ts";
 import { tiersOf } from "@haumea/core/admin/settings.ts";
 import { Journal, MemoryJournal } from "@haumea/core/agent/journal.ts";
+import { LiveText, LiveTextMemory } from "@haumea/core/agent/live-text.ts";
 import { textOutput, type AgentTool } from "@haumea/core/agent/tool.ts";
 import { citedSources } from "@haumea/core/admin/sources.ts";
 import { dashboard } from "@haumea/core/admin/server.ts";
 import { effectSummary } from "@haumea/core/admin/views.ts";
 import { PARKED } from "@haumea/core/core/effects.ts";
 import { HealthBoard, supervised } from "@haumea/core/core/health.ts";
-import { ModelUsage, recorded } from "@haumea/core/llm-usage.ts";
+import { ModelUsage, recorded } from "@haumea/core/llm/usage.ts";
 import type { Trigger } from "@haumea/core/core/models/trigger.ts";
 import { HaumeaConfig } from "@haumea/core/app/config.ts";
 import { MemoryApprovalLog } from "@haumea/core/core/approvals.ts";
@@ -135,6 +136,7 @@ const setup = Effect.gen(function* () {
             }),
             HealthBoard.layer,
             ModelUsage.layer,
+            LiveTextMemory,
             MemoryPolicyStore,
             MemoryLessons,
             Activities.layer,
@@ -211,6 +213,7 @@ const setup = Effect.gen(function* () {
         ...harness,
         call,
         receipts: yield* Effect.provideContext(Receipts, extra),
+        live: yield* Effect.provideContext(LiveText, extra),
         lessons: yield* Effect.provideContext(Lessons, extra),
     };
 });
@@ -294,7 +297,8 @@ describe("the dashboard", () => {
                     yield* save({ policy: { ...next, mode: "auto" }, base: 1 })
                 ).toMatchObject({ done: false, conflict: true });
 
-                // A Source the config does not have, an unknown mode, and no change at all.
+                // A Source the config does not have and an unknown mode are bad requests (status 400) that say
+                // what does not fit; no change at all is a refusal of the action.
                 expect(
                     (yield* save({
                         policy: {
@@ -303,14 +307,14 @@ describe("the dashboard", () => {
                             sources: policy.sources,
                         },
                         base: 2,
-                    })).why
+                    })).error
                 ).toContain("teams");
                 expect(
-                    yield* save({
+                    (yield* save({
                         policy: { ...next, mode: "always" },
                         base: 2,
-                    })
-                ).toMatchObject({ done: false });
+                    })).error
+                ).toContain("`mode` must be one of");
                 expect((yield* save({ policy: next, base: 2 })).why).toBe(
                     "Nothing changed."
                 );
@@ -577,7 +581,7 @@ describe("Ask in the dashboard", () => {
         "shows a conversation: the person's messages with their Decision, haumea's messages, and the Tickets",
         () =>
             Effect.gen(function* () {
-                const { call, receipts } = yield* setup;
+                const { call, receipts, live } = yield* setup;
 
                 const sent = JSON.parse(
                     (yield* call("/api/ask/send?id=c1", {
@@ -615,6 +619,19 @@ describe("Ask in the dashboard", () => {
                 expect(conversation.tickets).toMatchObject([
                     { id: `k-${sent.id}`, open: true },
                 ]);
+                expect(conversation.tickets[0].live).toBeUndefined();
+
+                // While the Ticket's agent is in a model turn, the same read carries what the model wrote so far.
+                live.begin(`k-${sent.id}`);
+                live.append(`k-${sent.id}`, "Checkout looks");
+
+                expect(
+                    JSON.parse(
+                        (yield* call("/api/ask/conversation?id=c1")).text
+                    ).tickets
+                ).toMatchObject([
+                    { id: `k-${sent.id}`, live: "Checkout looks" },
+                ]);
 
                 expect(
                     JSON.parse((yield* call("/api/ask/conversations")).text)
@@ -637,11 +654,13 @@ describe("Ask in the dashboard", () => {
                     JSON.parse((yield* send("/api/ask/send?id=c1", "  ")).text)
                         .done
                 ).toBe(false);
-                expect(
-                    JSON.parse(
-                        (yield* send("/api/ask/send?id=..%2Fx", "hi")).text
-                    ).done
-                ).toBe(false);
+                // A conversation id that is none is a bad request: status 400 with the field named.
+                const bad = yield* send("/api/ask/send?id=..%2Fx", "hi");
+
+                expect(bad.status).toBe(400);
+                expect(JSON.parse(bad.text).error).toContain(
+                    "The query needs id"
+                );
                 expect(
                     (yield* send("/api/ask/send?id=c1", "hi", false)).status
                 ).toBe(403);
@@ -744,8 +763,9 @@ describe("the health board", () => {
             expect((yield* board.all)["timers"]).toMatchObject({
                 state: "error",
             });
-            expect((yield* board.all)["timers"]?.detail).toContain(
-                "storage error"
+            // The board has a sentence for a person; the cause stays in the log (`health-supervised.test.ts`).
+            expect((yield* board.all)["timers"]?.detail).toBe(
+                "This part stopped with a fault. haumea starts it again by itself after 5 seconds; the cause is in haumea's log."
             );
 
             yield* TestClock.adjust("5 seconds");

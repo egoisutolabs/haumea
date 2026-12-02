@@ -1,12 +1,13 @@
 // Tests of the Policy gate, Mandate revalidation and tool tiers.
+import { unruledToolsText } from "../src/app/layers.ts";
 import { describe, expect, it } from "vitest";
 import type { Mandate } from "../src/core/models/mandate.ts";
 import type { Trigger } from "../src/core/models/trigger.ts";
 import { type PolicyConfig } from "../src/core/policy/config.ts";
 import {
     type GateResult,
-    GateResult as Gate,
     gate,
+    mismatchesText,
 } from "../src/core/policy/gate.ts";
 import { revalidate } from "../src/core/policy/mandate.ts";
 import {
@@ -59,10 +60,7 @@ const trigger = (patch: Partial<Trigger>): Trigger => ({
 });
 
 const strengthOf = (result: GateResult): string =>
-    Gate.$match(result, {
-        Admitted: (admitted) => admitted.strength,
-        Refused: (refused) => refused.reason,
-    });
+    result._tag === "Admitted" ? result.strength : result.reason;
 
 describe("gate", () => {
     it("admits an allowed person who mentions the agent as explicit", () => {
@@ -279,6 +277,15 @@ describe("toolTier", () => {
         ).toEqual(["datadog_search_logs", "jira_create_issue"]);
     });
 
+    it("says in the warning at start which commands show the tools and add a rule", () => {
+        expect(unruledToolsText(["datadog_search_logs"])).toBe(
+            "no tool rule of the Policy names 1 connected tool, so the agent cannot call it: datadog_search_logs. See each tool with its tier: haumea tools. Add a rule: haumea policy tool <pattern> <tier>"
+        );
+        expect(unruledToolsText(["a", "b"])).toContain(
+            "2 connected tools, so the agent cannot call them: a, b. See each tool with its tier: haumea tools."
+        );
+    });
+
     it("has no default: a tool that no rule names does not run, whatever it says about itself", () => {
         expect(toolTier(policy, call("datadog_search_logs"), mandate({}))).toBe(
             "deny"
@@ -452,9 +459,12 @@ describe("rule filters (when)", () => {
     };
 
     it("refuses an event no rule can match with no model call, and carries the rules that hold", () => {
-        expect(gate(filtering, event("recovered"), false)).toEqual(
-            Gate.Refused({ reason: "no_rule_matches" })
-        );
+        // The refusal says, for each enabled rule, the first condition of its `when` that left the event out.
+        expect(gate(filtering, event("recovered"), false)).toEqual({
+            _tag: "Refused",
+            reason: "no_rule_matches",
+            detail: "The rule failed-ci is enabled but its `when` does not match this event: `signal` is failing, and this event has the signal recovered. The rule release-only is enabled but its `when` does not match this event: `meta.branch` is release/*, and this event has no branch.",
+        });
         expect(gate(filtering, event("failing"), false)).toMatchObject({
             strength: "inferred",
             rules: ["failed-ci"],
@@ -463,8 +473,16 @@ describe("rule filters (when)", () => {
             gate(filtering, event("failing", { branch: "release/2" }), false)
         ).toMatchObject({ rules: ["failed-ci", "release-only"] });
         // A missing meta key does not match.
-        expect(gate(filtering, event("recovered", {}), false)).toEqual(
-            Gate.Refused({ reason: "no_rule_matches" })
+        expect(
+            gate(filtering, event("failing", { branch: "main" }), false)
+        ).toMatchObject({ rules: ["failed-ci"] });
+        expect(
+            mismatchesText(
+                { ...filtering, rules: filtering.rules.slice(1) },
+                event("failing", { branch: "main" })
+            )
+        ).toContain(
+            "`meta.branch` is release/*, and this event has branch main."
         );
     });
 

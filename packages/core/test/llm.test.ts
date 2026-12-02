@@ -2,7 +2,7 @@
 import { createServer, type Server } from "node:http";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer, Schema } from "effect";
-import { ModelUsage } from "../src/llm-usage.ts";
+import { ModelUsage } from "../src/llm/usage.ts";
 import { Llm } from "../src/llm.ts";
 
 interface Seen {

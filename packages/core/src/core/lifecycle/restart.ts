@@ -1,14 +1,7 @@
-// What a restart and the self-repair pass do with an open Ticket (invariant 10: an explicit, recorded decision).
+// What a restart and the self-repair pass do with an open Ticket (invariant 10: an explicit, recorded decision), and
+// whether an Assignment still waits after its latest Report and Inputs.
 import type { Assignment } from "../models/assignment.ts";
-import { currentAssignment, isOpen, type Ticket } from "../models/ticket.ts";
-
-/** The note that a restarted Assignment gets first (dsh's recovery note). */
-export const RECOVERY_NOTE =
-    "The host restarted while this Ticket ran. Check the state of the systems you changed before you repeat any action. Do not repeat an action that is complete. Continue the work and report its state.";
-
-/** The note a new Assignment gets when a person asks to try again (dsh `retryTicket`). */
-export const RETRY_NOTE =
-    "A person asked to try this work again. Read the earlier Reports of this Ticket, check the state of the systems you changed, and continue. Do not repeat an action that is complete.";
+import { type Ticket, currentAssignment, isOpen } from "../models/ticket.ts";
 
 /** The Report states after which an Assignment waits: a restart does not run it again (dsh `interrupted`). */
 const SETTLED: ReadonlySet<string> = new Set([
@@ -29,16 +22,6 @@ export const settled = (assignment: Assignment): boolean =>
     assignment.report !== undefined &&
     SETTLED.has(assignment.report.state) &&
     !overtaken(assignment);
-
-/**
- * The restart rule of an open Ticket (dsh `interrupted`):
- * - `launch`: a pending Assignment launches again;
- * - `deliver`: a settled one keeps waiting, and gets the Inputs that wait;
- * - `keep`: a settled one keeps waiting;
- * - `replace`: any other running one is replaced, and the new one gets the recovery note first;
- * - `none`: an ended Ticket, or no live Assignment.
- */
-export type RestartCase = "none" | "launch" | "deliver" | "keep" | "replace";
 
 /**
  * True when the current Assignment waits for a person (dsh `waitsForPerson`): its latest Report is `blocked` or
@@ -70,6 +53,25 @@ export const waitsForPerson = (
     return !since && !overtaken(assignment);
 };
 
+/** The note that a restarted Assignment gets first (dsh's recovery note). */
+export const RECOVERY_NOTE =
+    "The host restarted while this Ticket ran. Check the state of the systems you changed before you repeat any action. Do not repeat an action that is complete. Continue the work and report its state.";
+
+/** The note a new Assignment gets when a person asks to try again (dsh `retryTicket`). */
+export const RETRY_NOTE =
+    "A person asked to try this work again. Read the earlier Reports of this Ticket, check the state of the systems you changed, and continue. Do not repeat an action that is complete.";
+
+/**
+ * The restart rule of an open Ticket (dsh `interrupted`):
+ * - `launch`: a pending Assignment launches again;
+ * - `deliver`: a settled one keeps waiting, and gets the Inputs that wait;
+ * - `keep`: a settled one keeps waiting;
+ * - `replace`: any other running one is replaced, and the new one gets the recovery note first;
+ * - `none`: an ended Ticket, or no live Assignment.
+ */
+export type RestartCase = "none" | "launch" | "deliver" | "keep" | "replace";
+
+/** Choose the recorded restart action for the current Assignment. */
 export const restartCase = (ticket: Ticket | undefined): RestartCase => {
     if (ticket === undefined || !isOpen(ticket)) return "none";
 

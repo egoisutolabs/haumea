@@ -2,7 +2,7 @@
 import { Deferred, Effect, Schema } from "effect";
 import { errorOutput, textOutput, type AgentTool } from "../agent/tool.ts";
 import { describeThread, describeTickets } from "../agent/views.ts";
-import { decodeVerdict } from "../assessor/verdict.ts";
+import { decodeAssessment } from "../assessor/assessment.ts";
 import type { Store } from "../core/ports.ts";
 import { DECIDE, type PendingCards } from "./cards.ts";
 
@@ -72,9 +72,9 @@ const decideTool = (pending: PendingCards): AgentTool => ({
                     `No card with card_id ${id.card_id} waits. It expired, or a newer card replaced it.`
                 );
 
-            const verdict = yield* decodeVerdict(args);
+            const assessment = yield* decodeAssessment(args);
 
-            yield* Deferred.succeed(entry.verdict, verdict);
+            yield* Deferred.succeed(entry.assessment, assessment);
 
             return textOutput("Recorded.");
         }).pipe(

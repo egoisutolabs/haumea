@@ -1,139 +1,271 @@
+/* Owns the dashboard's design tokens and global styles. Every color, size, radius and duration is named here once;
+   components use the names. DESIGN.md says what each token is for. */
+@layer ui-sdk;
+
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "./styles/parts.css";
 
 @custom-variant dark (&:is(.dark *));
 
-@theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: "Geist Variable", sans-serif;
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
-    --color-ring: var(--ring);
-    --color-input: var(--input);
-    --color-border: var(--border);
-    --color-destructive: var(--destructive);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-accent: var(--accent);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-muted: var(--muted);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-secondary: var(--secondary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-primary: var(--primary);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-popover: var(--popover);
-    --color-card-foreground: var(--card-foreground);
-    --color-card: var(--card);
-    --color-foreground: var(--foreground);
-    --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+/* The names Tailwind turns into utilities: `bg-canvas`, `text-ink-2`, `border-line`, `rounded-md`, `ease-out`. */
+@theme {
+    --color-*: initial;
+    --color-canvas: var(--canvas);
+    --color-surface: var(--surface);
+    --color-sunken: var(--sunken);
+    --color-hover: var(--hover);
+    --color-ink: var(--ink);
+    --color-ink-2: var(--ink-2);
+    --color-ink-3: var(--ink-3);
+    --color-line: var(--line);
+    --color-line-strong: var(--line-strong);
+    --color-edge: var(--edge);
+    --color-signal: var(--signal);
+    --color-signal-ink: var(--signal-ink);
+    --color-signal-soft: var(--signal-soft);
+    --color-fault: var(--fault);
+    --color-fault-soft: var(--fault-soft);
+    --color-scrim: var(--scrim);
+    --color-transparent: transparent;
+    --color-current: currentColor;
+
+    --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
+
+    /* The type scale: six sizes, each with one job. 12 a detail (who, when); 13 the second line of a row and a
+       label; 14 reading; 15 the name of a thing in a list; 17 what a person decides on; 26 the title of a
+       page. Three weights carry the hierarchy: 400 reads, 500 names, 600 states a fact or a title. */
+    --text-*: initial;
+    --text-xs: 0.75rem;
+    --text-xs--line-height: 1rem;
+    --text-sm: 0.8125rem;
+    --text-sm--line-height: 1.25rem;
+    --text-base: 0.875rem;
+    --text-base--line-height: 1.375rem;
+    --text-md: 0.9375rem;
+    --text-md--line-height: 1.375rem;
+    --text-lg: 1.0625rem;
+    --text-lg--line-height: 1.5rem;
+    --text-xl: 1.625rem;
+    --text-xl--line-height: 2rem;
+    --text-xl--letter-spacing: -0.022em;
+
+    /* The measure: running text is never wider than 68 characters. */
+    --container-measure: 68ch;
+
+    --radius-*: initial;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 10px;
+    --radius-full: 999px;
+
+    --ease-*: initial;
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-in-out: cubic-bezier(0.6, 0, 0.3, 1);
+    --default-transition-duration: var(--fast);
+    --default-transition-timing-function: var(--ease-out);
+
+    --shadow-*: initial;
+    --shadow-pop: 0 1px 2px oklch(0 0 0 / 6%), 0 8px 24px oklch(0 0 0 / 12%);
+
+    --animate-arrive: arrive var(--base) var(--ease-out);
+    --animate-leave: leave var(--slow) var(--ease-in-out) forwards;
+    --animate-changed: changed 1.6s var(--ease-out);
+    --animate-tick: tick var(--base) var(--ease-out);
+    --animate-pulse-ring: pulse-ring 1.8s var(--ease-out) infinite;
+    --animate-shimmer: shimmer 1.6s linear infinite;
+    --animate-spin: spin 0.9s linear infinite;
 }
 
+/* The light theme. Neutrals lean to the hue of the accent, so the one color never stands on a foreign grey. */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    color-scheme: light;
+    --canvas: oklch(0.985 0.003 240);
+    --surface: oklch(1 0 0);
+    --sunken: oklch(0.962 0.004 240);
+    --hover: oklch(0.21 0.01 240 / 5%);
+    /* Three levels of text. Each keeps 4.5:1 on the canvas, a surface and a sunken well (test/theme-contrast). */
+    --ink: oklch(0.21 0.01 240);
+    --ink-2: oklch(0.42 0.012 240);
+    --ink-3: oklch(0.52 0.012 240);
+    --line: oklch(0.915 0.005 240);
+    --line-strong: oklch(0.84 0.006 240);
+    /* The edge of a control a person types in or presses: 3:1 on the canvas and on a surface. */
+    --edge: oklch(0.61 0.01 240);
+    /* The one accent: what needs a person, what is alive, the action that answers it, and the focus ring. */
+    --signal: oklch(0.5 0.09 195);
+    --signal-ink: oklch(0.99 0 0);
+    --signal-soft: oklch(0.95 0.03 195);
+    /* Red is for what is wrong, and for nothing else. */
+    --fault: oklch(0.53 0.2 27);
+    --fault-soft: oklch(0.955 0.025 27);
+    --scrim: oklch(0.21 0.01 240 / 28%);
+
+    /* Durations: a control's feedback, a panel or a row that arrives, a page that changes. */
+    --fast: 120ms;
+    --base: 200ms;
+    --slow: 320ms;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    color-scheme: dark;
+    --canvas: oklch(0.165 0.006 240);
+    --surface: oklch(0.205 0.007 240);
+    --sunken: oklch(0.135 0.006 240);
+    --hover: oklch(0.95 0.004 240 / 7%);
+    --ink: oklch(0.95 0.004 240);
+    --ink-2: oklch(0.76 0.008 240);
+    --ink-3: oklch(0.65 0.01 240);
+    --line: oklch(0.27 0.008 240);
+    --line-strong: oklch(0.36 0.01 240);
+    --edge: oklch(0.56 0.012 240);
+    --signal: oklch(0.8 0.125 190);
+    --signal-ink: oklch(0.17 0.02 195);
+    --signal-soft: oklch(0.27 0.045 195);
+    --fault: oklch(0.72 0.17 25);
+    --fault-soft: oklch(0.26 0.06 25);
+    --scrim: oklch(0 0 0 / 55%);
 }
 
 @layer base {
     * {
-        @apply border-border outline-ring/50;
+        border-color: var(--line);
     }
-    body {
-        @apply bg-background text-foreground;
-    }
+
     html {
-        @apply font-sans;
+        font-family: var(--font-sans);
+        font-size: 16px;
+        -webkit-font-smoothing: antialiased;
+        font-feature-settings: "cv11", "ss01";
+        /* Every number keeps its width, so a count that changes and a column of times do not move. */
+        font-variant-numeric: tabular-nums;
+    }
+
+    h1,
+    h2,
+    h3 {
+        text-wrap: balance;
+    }
+
+    body {
+        background: var(--canvas);
+        color: var(--ink);
+        font-size: var(--text-base);
+        line-height: var(--text-base--line-height);
+    }
+
+    code,
+    kbd,
+    pre,
+    samp {
+        font-family: var(--font-mono);
+    }
+
+    ::selection {
+        background: var(--signal-soft);
+    }
+
+    /* Every control the keyboard reaches shows where the focus is, in both themes, with one ring. */
+    :where(
+        a,
+        button,
+        input,
+        select,
+        textarea,
+        summary,
+        [role="button"],
+        [tabindex]
+    ):focus-visible {
+        outline: 2px solid var(--signal);
+        outline-offset: 2px;
+    }
+
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    summary {
+        cursor: pointer;
     }
 }
-/* The moving light on the line that says what haumea does now. */
+
+/* A row or a block that arrives on the page: it fades in and settles, one time. */
+@keyframes arrive {
+    from {
+        opacity: 0;
+        translate: 0 4px;
+    }
+}
+
+/* An entry that was answered leaves: it fades and its place closes, so the next one moves up under the eye. */
+@keyframes leave {
+    from {
+        opacity: 1;
+        max-height: var(--leave-from, 24rem);
+    }
+    40% {
+        opacity: 0;
+    }
+    to {
+        opacity: 0;
+        max-height: 0;
+        margin-block: 0;
+        padding-block: 0;
+        border-width: 0;
+    }
+}
+
+/* A row that a save changed is marked one time, then it is a row like the others. */
+@keyframes changed {
+    from {
+        background: var(--signal-soft);
+    }
+}
+
+/* A count that changed: the new number drops into its place. */
+@keyframes tick {
+    from {
+        opacity: 0;
+        translate: 0 -0.5em;
+    }
+}
+
+/* The ring around a dot whose thing is alive now. */
+@keyframes pulse-ring {
+    from {
+        opacity: 0.7;
+        scale: 1;
+    }
+    to {
+        opacity: 0;
+        scale: 2.6;
+    }
+}
+
+/* The moving light on a line that is not there yet. */
 @keyframes shimmer {
     from {
         background-position: 200% 0;
     }
     to {
         background-position: -200% 0;
+    }
+}
+
+@keyframes spin {
+    to {
+        rotate: 360deg;
+    }
+}
+
+/* A person who asked for less motion gets none that repeats, and changes without a transition. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 1ms !important;
+        scroll-behavior: auto !important;
     }
 }
