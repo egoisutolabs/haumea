@@ -11,6 +11,7 @@ import {
 import { MemoryJournal } from "../../src/agent/journal.ts";
 import type { AgentTool } from "../../src/agent/tool.ts";
 import { EffectQueue, MemoryEffects } from "../../src/core/effects.ts";
+import { ToolGates, type CallGates } from "../../src/executor/tool/gates.ts";
 import { POLL, pollHandlers, PollEffects } from "../../src/executor/polls.ts";
 import { Toolbox } from "../../src/tools/mcp.ts";
 import {
@@ -27,7 +28,7 @@ import {
 import { ScheduleBook } from "../../src/core/schedule-book.ts";
 import { Engine, engineHandlers } from "../../src/core/engine.ts";
 import { combine } from "../../src/core/handlers.ts";
-import type { Ticket } from "../../src/core/models/ticket.ts";
+import { type Ticket, isOpen } from "../../src/core/models/ticket.ts";
 import type { Trigger } from "../../src/core/models/trigger.ts";
 import type { PolicyConfig } from "../../src/core/policy/config.ts";
 import {
@@ -41,7 +42,6 @@ import {
     type OutboundMessage,
 } from "../../src/core/ports.ts";
 import { fireDue, MemoryTimers, Timers } from "../../src/core/timers.ts";
-import { isOpen } from "../../src/core/models/ticket.ts";
 import { sqliteAt } from "../../src/store/sqlite/live.ts";
 import { MemoryStore } from "../../src/store/memory.ts";
 import { recordingExecutor, type ExecutorHooks } from "./executor.ts";
@@ -56,12 +56,16 @@ export interface HarnessOptions {
         candidate: Candidate,
         answer: Assessment
     ) => Effect.Effect<Assessment, AssessorError>;
+    /** What the assessor does when the Engine cuts an assessment for time. */
+    readonly expired?: Effect.Effect<void>;
     /** The Store adapter, by default in memory (`MemoryStore`). */
     readonly storage?: Layer.Layer<Store, unknown>;
     /** A wrapper of the Store, such as one that fails or counts calls. */
     readonly store?: (store: Store["Service"]) => Store["Service"];
     /** The tools a watch can poll (`haumea_watch`). */
     readonly tools?: ReadonlyArray<AgentTool>;
+    /** The gates of a watch's poll, such as a plugin's hooks. */
+    readonly gates?: CallGates | undefined;
     /** The schedules of the config. */
     readonly schedules?: ReadonlyArray<Schedule>;
     /** Which Thread a Ticket opened on a Trigger owns (a Source's `binds`). */
@@ -138,6 +142,7 @@ export const engineHarness = (
                                 : options.assess(candidate, current)
                         )
                     ),
+                expired: options.expired ?? Effect.void,
             }),
             Layer.mergeAll(recordingOutbox(sent), sourceFacts()),
             recordingExecutor(
@@ -162,6 +167,9 @@ export const engineHarness = (
                         fakes,
                         MemoryJournal,
                         Layer.succeed(Toolbox, { tools: options.tools ?? [] }),
+                        options.gates === undefined
+                            ? Layer.empty
+                            : Layer.succeed(ToolGates, options.gates),
                         Schedules.layerOf(options.schedules ?? []),
                         Layer.succeed(Bindings, {
                             ownThread: options.ownThread ?? (() => undefined),

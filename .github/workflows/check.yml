@@ -17,7 +17,8 @@ concurrency:
 jobs:
     check:
         runs-on: ubuntu-latest
-        timeout-minutes: 15
+        # The four steps take about 35 minutes on a hosted runner; the limit leaves room for a slow one.
+        timeout-minutes: 60
         steps:
             - uses: actions/checkout@v4
             - uses: pnpm/action-setup@v4

@@ -4,8 +4,8 @@ import { Context, type Effect } from "effect";
 import type { Assignment } from "../core/models/assignment.ts";
 import type { Ticket } from "../core/models/ticket.ts";
 import type { Input } from "../core/ports.ts";
-import type { CodeSettings } from "./code-sandbox.ts";
-import type { DelegateSettings } from "./delegate-tool.ts";
+import type { CodeSettings } from "./code/sandbox.ts";
+import type { DelegateSettings } from "./delegate.ts";
 
 /** An external call that a crash cut after its intent: its effect may or may not have happened. */
 export interface Uncertain {
@@ -28,15 +28,15 @@ export class AgentRuntime extends Context.Service<
         ) => Effect.Effect<ReadonlyArray<Uncertain>>;
         /**
          * Put Inputs in the session of the Assignment: a running agent takes them at its next turn boundary, an idle
-         * one starts a run. `held` runs once they are in the session's Journal inbox, before the agent can take
-         * them, so a Report of theirs never comes before their delivery is recorded. Answers `false` when the
+         * one starts a run. `onceQueued` runs once they are in the session's Journal inbox, before the agent can
+         * take them, so a Report of theirs never comes before their delivery is recorded. Answers `false` when the
          * session belongs to another Assignment.
          */
         readonly deliver: (
             ticket: Ticket,
             assignmentId: string,
             inputs: ReadonlyArray<Input>,
-            held?: Effect.Effect<void>
+            onceQueued?: Effect.Effect<void>
         ) => Effect.Effect<boolean>;
         /**
          * Stop the run of an Assignment that ended. Another Assignment's session is not touched. Answers the external

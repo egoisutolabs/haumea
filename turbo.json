@@ -37,7 +37,8 @@
             "inputs": [
                 "apps/**",
                 "packages/**",
-                "plugins/**",
+                "sources/**",
+                "examples/**",
                 "tools/**",
                 "oxlint.config.ts"
             ]

@@ -12,7 +12,7 @@ export const DECIDE = "orchestrator_decide";
 /** A card that waits for its decision. */
 export interface Pending {
     readonly candidate: Candidate;
-    readonly verdict: Deferred.Deferred<Assessment, AssessorError>;
+    readonly assessment: Deferred.Deferred<Assessment, AssessorError>;
     /** True after the orchestrator ended a run without a decision on this card, and got a reminder. */
     reminded: boolean;
 }
@@ -28,7 +28,8 @@ export const cardId = (triggerId: string, attempt: number): string =>
 export const failAll = (pending: PendingCards, message: string) =>
     Effect.forEach(
         Array.from(pending.values()),
-        (entry) => Deferred.fail(entry.verdict, new AssessorError({ message })),
+        (entry) =>
+            Deferred.fail(entry.assessment, new AssessorError({ message })),
         { discard: true }
     );
 
@@ -39,7 +40,7 @@ export const failAll = (pending: PendingCards, message: string) =>
 export const remindOrFail = (pending: PendingCards) =>
     Effect.gen(function* () {
         const undecided = Array.from(pending.entries()).filter(
-            ([, entry]) => !Deferred.isDoneUnsafe(entry.verdict)
+            ([, entry]) => !Deferred.isDoneUnsafe(entry.assessment)
         );
 
         const reminders: Array<string> = [];
@@ -47,7 +48,7 @@ export const remindOrFail = (pending: PendingCards) =>
         for (const [id, entry] of undecided) {
             if (entry.reminded) {
                 yield* Deferred.fail(
-                    entry.verdict,
+                    entry.assessment,
                     new AssessorError({
                         message:
                             "The orchestrator did not decide the candidate.",

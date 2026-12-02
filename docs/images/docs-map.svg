@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="560" viewBox="0 0 1080 560" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="848" viewBox="0 0 1080 848" role="img" aria-labelledby="t d">
 <title id="t">The documents of haumea</title>
-<desc id="d">Three to start with, four on how it works, four to run it and to plan it.</desc>
+<desc id="d">The words and the rules, how it works, how to run it, how to write a plugin, and how to look after it.</desc>
 <style>text{font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}.bg{fill:#FFFFFF}.bg2{fill:#F8FAFC}.frame{stroke:#E2E8F0}.dot{fill:#E2E8F0}.card{fill:#FFFFFF}.ink{fill:#0F172A}.sub{fill:#475569}.mute{fill:#94A3B8}.edge{stroke:#94A3B8}.edgef{fill:#94A3B8}.hair{stroke:#E2E8F0}.t-indigo{fill:#EEF2FF}.b-indigo{stroke:#C7D2FE}.a-indigo{fill:#4338CA}.s-indigo{stroke:#4338CA}.t-violet{fill:#F5F3FF}.b-violet{stroke:#DDD6FE}.a-violet{fill:#6D28D9}.s-violet{stroke:#6D28D9}.t-sky{fill:#F0F9FF}.b-sky{stroke:#BAE6FD}.a-sky{fill:#0369A1}.s-sky{stroke:#0369A1}.t-emerald{fill:#ECFDF5}.b-emerald{stroke:#A7F3D0}.a-emerald{fill:#047857}.s-emerald{stroke:#047857}.t-amber{fill:#FFFBEB}.b-amber{stroke:#FDE68A}.a-amber{fill:#B45309}.s-amber{stroke:#B45309}.t-rose{fill:#FFF1F2}.b-rose{stroke:#FECDD3}.a-rose{fill:#BE123C}.s-rose{stroke:#BE123C}.t-orange{fill:#FFF7ED}.b-orange{stroke:#FED7AA}.a-orange{fill:#C2410C}.s-orange{stroke:#C2410C}.t-slate{fill:#F8FAFC}.b-slate{stroke:#E2E8F0}.a-slate{fill:#334155}.s-slate{stroke:#334155}@media (prefers-color-scheme: dark){.bg{fill:#0B1120}.bg2{fill:#0F172A}.frame{stroke:#1E293B}.dot{fill:#1E293B}.card{fill:#131C2E}.ink{fill:#F1F5F9}.sub{fill:#9AA8BD}.mute{fill:#64748B}.edge{stroke:#5B6B82}.edgef{fill:#5B6B82}.hair{stroke:#253146}.t-indigo{fill:#1B1F4A}.b-indigo{stroke:#3F3FA8}.a-indigo{fill:#A5B4FC}.s-indigo{stroke:#A5B4FC}.t-violet{fill:#27194F}.b-violet{stroke:#5B2BB5}.a-violet{fill:#C4B5FD}.s-violet{stroke:#C4B5FD}.t-sky{fill:#0B2A42}.b-sky{stroke:#0B5E8A}.a-sky{fill:#7DD3FC}.s-sky{stroke:#7DD3FC}.t-emerald{fill:#06291F}.b-emerald{stroke:#0B6B50}.a-emerald{fill:#6EE7B7}.s-emerald{stroke:#6EE7B7}.t-amber{fill:#35260A}.b-amber{stroke:#8A4B0E}.a-amber{fill:#FCD34D}.s-amber{stroke:#FCD34D}.t-rose{fill:#3B111B}.b-rose{stroke:#9A1B3D}.a-rose{fill:#FDA4AF}.s-rose{stroke:#FDA4AF}.t-orange{fill:#381C09}.b-orange{stroke:#94390F}.a-orange{fill:#FDBA74}.s-orange{stroke:#FDBA74}.t-slate{fill:#182233}.b-slate{stroke:#3B4A60}.a-slate{fill:#CBD5E1}.s-slate{stroke:#CBD5E1}}</style>
 <defs>
 <linearGradient id="g-indigo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient><marker id="m-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-indigo"/></marker><linearGradient id="g-violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#7C3AED"/></linearGradient><marker id="m-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-violet"/></marker><linearGradient id="g-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0284C7"/></linearGradient><marker id="m-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-sky"/></marker><linearGradient id="g-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/></linearGradient><marker id="m-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-emerald"/></marker><linearGradient id="g-amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBBF24"/><stop offset="1" stop-color="#D97706"/></linearGradient><marker id="m-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-amber"/></marker><linearGradient id="g-rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB7185"/><stop offset="1" stop-color="#E11D48"/></linearGradient><marker id="m-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-rose"/></marker><linearGradient id="g-orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#EA580C"/></linearGradient><marker id="m-orange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-orange"/></marker><linearGradient id="g-slate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94A3B8"/><stop offset="1" stop-color="#475569"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 z" class="a-slate"/></marker>
@@ -8,25 +8,29 @@
 <linearGradient id="g-brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6366F1"/><stop offset="0.5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient>
 <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" class="dot"/></pattern>
 <filter id="sh" x="-10%" y="-15%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0F172A" flood-opacity="0.10"/></filter>
-<clipPath id="clip"><rect x="0.5" y="0.5" width="1079" height="559" rx="20"/></clipPath>
+<clipPath id="clip"><rect x="0.5" y="0.5" width="1079" height="847" rx="20"/></clipPath>
 </defs>
 <g clip-path="url(#clip)">
-<rect width="1080" height="560" class="bg"/>
-<rect width="1080" height="560" fill="url(#dots)"/>
+<rect width="1080" height="848" class="bg"/>
+<rect width="1080" height="848" fill="url(#dots)"/>
 <rect width="1080" height="5" fill="url(#g-brand)"/>
 </g>
-<rect x="0.5" y="0.5" width="1079" height="559" rx="20" fill="none" class="frame"/>
+<rect x="0.5" y="0.5" width="1079" height="847" rx="20" fill="none" class="frame"/>
 <text x="32" y="42" font-size="10.5" font-weight="700" letter-spacing="1.4" class="a-indigo">DOCS</text>
 <text x="32" y="70" font-size="22" font-weight="700" class="ink">The documents of haumea</text>
-<text x="32" y="92" font-size="13" class="sub">Three to start with, four on how it works, four to run it and to plan it.</text>
+<text x="32" y="92" font-size="13" class="sub">The words and the rules, how it works, how to run it, how to write a plugin, and how to look after it.</text>
 <rect x="32" y="122" width="1016" height="124" rx="18" class="t-indigo b-indigo" fill-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 5"/>
-<text x="50.0" y="146.0" font-size="10.5" font-weight="700" text-anchor="start" letter-spacing="1.1" class="a-indigo">START HERE, IN ORDER</text>
+<text x="50.0" y="146.0" font-size="10.5" font-weight="700" text-anchor="start" letter-spacing="1.1" class="a-indigo">THE WORDS, THE RULES, THE CODE</text>
 <path d="M368.0,194.0 L384.0,194.0" fill="none" class="s-indigo" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-indigo)"/>
 <path d="M696.0,194.0 L712.0,194.0" fill="none" class="s-indigo" stroke-width="1.7" stroke-linecap="round" marker-end="url(#m-indigo)"/>
 <rect x="32" y="266" width="1016" height="124" rx="18" class="t-violet b-violet" fill-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 5"/>
 <text x="50.0" y="290.0" font-size="10.5" font-weight="700" text-anchor="start" letter-spacing="1.1" class="a-violet">HOW IT WORKS</text>
 <rect x="32" y="410" width="1016" height="124" rx="18" class="t-emerald b-emerald" fill-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 5"/>
 <text x="50.0" y="434.0" font-size="10.5" font-weight="700" text-anchor="start" letter-spacing="1.1" class="a-emerald">RUN IT, AND PLAN IT</text>
+<rect x="32" y="554" width="1016" height="124" rx="18" class="t-amber b-amber" fill-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 5"/>
+<text x="50.0" y="578.0" font-size="10.5" font-weight="700" text-anchor="start" letter-spacing="1.1" class="a-amber">WRITE A PLUGIN</text>
+<rect x="32" y="698" width="1016" height="124" rx="18" class="t-sky b-sky" fill-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 5"/>
+<text x="50.0" y="722.0" font-size="10.5" font-weight="700" text-anchor="start" letter-spacing="1.1" class="a-sky">LOOK AFTER IT, AND DECIDE</text>
 <rect x="56.0" y="160" width="312.0" height="68" rx="14" class="card b-indigo" stroke-width="1.4" filter="url(#sh)"/>
 <rect x="68.0" y="176.0" width="36" height="36" rx="10" fill="url(#g-indigo)"/>
 <g transform="translate(76.0,184.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></g>
@@ -66,7 +70,7 @@
 <rect x="68.0" y="464.0" width="36" height="36" rx="10" fill="url(#g-emerald)"/>
 <g transform="translate(76.0,472.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></g>
 <text x="116.0" y="479.0" font-size="14" font-weight="650" text-anchor="start" class="ink">011 Setup and plugins</text>
-<text x="116.0" y="497.0" font-size="12" font-weight="400" text-anchor="start" class="sub">install, commands, plugins</text>
+<text x="116.0" y="497.0" font-size="12" font-weight="400" text-anchor="start" class="sub">install, commands, config keys</text>
 <rect x="302.0" y="448" width="230.0" height="68" rx="14" class="card b-emerald" stroke-width="1.4" filter="url(#sh)"/>
 <rect x="314.0" y="464.0" width="36" height="36" rx="10" fill="url(#g-emerald)"/>
 <g transform="translate(322.0,472.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 3-3 3.5-6 3.5H8.5"/></g>
@@ -82,4 +86,44 @@
 <g transform="translate(814.0,472.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4M6 5h11l-2.5 4 2.5 4H6"/></g>
 <text x="854.0" y="479.0" font-size="14" font-weight="650" text-anchor="start" class="ink">004 Roadmap</text>
 <text x="854.0" y="497.0" font-size="12" font-weight="400" text-anchor="start" class="sub">built, and what is next</text>
+<rect x="56.0" y="592" width="230.0" height="68" rx="14" class="card b-amber" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="68.0" y="608.0" width="36" height="36" rx="10" fill="url(#g-amber)"/>
+<g transform="translate(76.0,616.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></g>
+<text x="116.0" y="623.0" font-size="14" font-weight="650" text-anchor="start" class="ink">012 Write a plugin</text>
+<text x="116.0" y="641.0" font-size="12" font-weight="400" text-anchor="start" class="sub">the guide, with tests</text>
+<rect x="302.0" y="592" width="230.0" height="68" rx="14" class="card b-amber" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="314.0" y="608.0" width="36" height="36" rx="10" fill="url(#g-amber)"/>
+<g transform="translate(322.0,616.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 3-3 3.5-6 3.5H8.5"/></g>
+<text x="362.0" y="623.0" font-size="14" font-weight="650" text-anchor="start" class="ink">013 Cookbook</text>
+<text x="362.0" y="641.0" font-size="12" font-weight="400" text-anchor="start" class="sub">tested recipes</text>
+<rect x="548.0" y="592" width="230.0" height="68" rx="14" class="card b-amber" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="560.0" y="608.0" width="36" height="36" rx="10" fill="url(#g-amber)"/>
+<g transform="translate(568.0,616.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="148" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></g>
+<text x="608.0" y="623.0" font-size="14" font-weight="650" text-anchor="start" class="ink">014 Plugin reference</text>
+<text x="608.0" y="641.0" font-size="12" font-weight="400" text-anchor="start" class="sub">every field and limit</text>
+<rect x="794.0" y="592" width="230.0" height="68" rx="14" class="card b-amber" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="806.0" y="608.0" width="36" height="36" rx="10" fill="url(#g-amber)"/>
+<g transform="translate(814.0,616.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4M6 5h11l-2.5 4 2.5 4H6"/></g>
+<text x="854.0" y="623.0" font-size="14" font-weight="650" text-anchor="start" class="ink">015 Trust and secrets</text>
+<text x="854.0" y="641.0" font-size="12" font-weight="400" text-anchor="start" class="sub">the lock, redaction</text>
+<rect x="56.0" y="736" width="230.0" height="68" rx="14" class="card b-sky" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="68.0" y="752.0" width="36" height="36" rx="10" fill="url(#g-sky)"/>
+<g transform="translate(76.0,760.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></g>
+<text x="116.0" y="767.0" font-size="14" font-weight="650" text-anchor="start" class="ink">016 Troubleshooting</text>
+<text x="116.0" y="785.0" font-size="12" font-weight="400" text-anchor="start" class="sub">each message, and what to do</text>
+<rect x="302.0" y="736" width="230.0" height="68" rx="14" class="card b-sky" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="314.0" y="752.0" width="36" height="36" rx="10" fill="url(#g-sky)"/>
+<g transform="translate(322.0,760.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 3-3 3.5-6 3.5H8.5"/></g>
+<text x="362.0" y="767.0" font-size="14" font-weight="650" text-anchor="start" class="ink">017 Day two</text>
+<text x="362.0" y="785.0" font-size="12" font-weight="400" text-anchor="start" class="sub">backup, upgrade, logs</text>
+<rect x="548.0" y="736" width="230.0" height="68" rx="14" class="card b-sky" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="560.0" y="752.0" width="36" height="36" rx="10" fill="url(#g-sky)"/>
+<g transform="translate(568.0,760.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="292" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></g>
+<text x="608.0" y="767.0" font-size="14" font-weight="650" text-anchor="start" class="ink">018 Security model</text>
+<text x="608.0" y="785.0" font-size="12" font-weight="400" text-anchor="start" class="sub">what is protected</text>
+<rect x="794.0" y="736" width="230.0" height="68" rx="14" class="card b-sky" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="806.0" y="752.0" width="36" height="36" rx="10" fill="url(#g-sky)"/>
+<g transform="translate(814.0,760.0) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4M6 5h11l-2.5 4 2.5 4H6"/></g>
+<text x="854.0" y="767.0" font-size="14" font-weight="650" text-anchor="start" class="ink">019 Teams setup</text>
+<text x="854.0" y="785.0" font-size="12" font-weight="400" text-anchor="start" class="sub">the Azure Bot, the Policy</text>
 </svg>

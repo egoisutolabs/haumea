@@ -28,11 +28,11 @@ import { AgentExecutor, ExecutorSettings } from "../../src/executor/agent.ts";
 import {
     DEFAULT_CODE_SETTINGS,
     type CodeSettings,
-} from "../../src/executor/code-sandbox.ts";
+} from "../../src/executor/code/sandbox.ts";
 import {
     DEFAULT_DELEGATE_SETTINGS,
     type DelegateSettings,
-} from "../../src/executor/delegate-tool.ts";
+} from "../../src/executor/delegate.ts";
 import { Llm } from "../../src/llm.ts";
 import { MemoryStore } from "../../src/store/memory.ts";
 import { Toolbox } from "../../src/tools/mcp.ts";

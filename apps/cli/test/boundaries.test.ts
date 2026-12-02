@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const root = fileURLToPath(new URL("../../../", import.meta.url));
+const root = fileURLToPath(new URL("../../..", import.meta.url));
 
 /** Every package a file of `directory` imports, with the file. */
 const imports = (directory: string) =>
@@ -20,12 +20,12 @@ const imports = (directory: string) =>
 
 describe("package boundaries", () => {
     it("lets a Source plugin import the runtime only through its plugin entry", () => {
-        const plugins = readdirSync(`${root}plugins`);
+        const plugins = readdirSync(`${root}sources`);
 
         expect(plugins).toEqual(["datadog", "github", "teams", "webhook"]);
 
         const other = plugins
-            .flatMap((name) => imports(`plugins/${name}/src`))
+            .flatMap((name) => imports(`sources/${name}/src`))
             .filter((line) => !line.endsWith(": @haumea/core/plugin"));
 
         expect(other).toEqual([]);

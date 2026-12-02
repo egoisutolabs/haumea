@@ -1,0 +1,12 @@
+{
+    "name": "@haumea/examples",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run"
+    },
+    "devDependencies": {
+        "@haumea/core": "workspace:*"
+    }
+}

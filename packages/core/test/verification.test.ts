@@ -1,10 +1,16 @@
 // Tests of the verdict translation (a reply is not authorization: see judge.test.ts) and of verification before `ready`.
 import { describe, expect, it } from "@effect/vitest";
+import { Effect } from "effect";
 import { Prompt } from "effect/ai";
-import { toAssessment } from "../src/assessor/verdict.ts";
+import { toAssessment } from "../src/assessor/assessment.ts";
 import { Assessment } from "../src/core/ports.ts";
 import { QUOTE_CHARS, references } from "../src/core/models/report.ts";
-import { described, evidenceProblem } from "../src/executor/evidence.ts";
+import { Journal, MemoryJournal } from "../src/agent/journal.ts";
+import {
+    recordedCalls,
+    described,
+    evidenceProblem,
+} from "../src/executor/evidence.ts";
 
 describe("verdict translation", () => {
     it("reads a chat, or an ignore with a reply, as a chat, and one without a reply as silence", () => {
@@ -214,5 +220,32 @@ describe("verification before ready", () => {
         ).toContain(
             "h1 (haumea_thread): a host tool is not evidence. Leave it out"
         );
+    });
+
+    it("takes a recorded call with an unknown outcome as failed, whatever its record says of an error", async () => {
+        const recorded = await Effect.runPromise(
+            Effect.gen(function* () {
+                const journal = yield* Journal;
+
+                yield* journal.begin({
+                    id: "c7",
+                    ticketId: "k-1",
+                    tool: "deploy_start",
+                    args: {},
+                    replay: "unsafe",
+                    at: 0,
+                });
+                yield* journal.finish("c7", {
+                    text: "deployment accepted",
+                    isError: false,
+                    terminate: false,
+                    unknownOutcome: true,
+                });
+
+                return yield* recordedCalls(journal, "k-1", [{ callId: "c7" }]);
+            }).pipe(Effect.provide(MemoryJournal))
+        );
+
+        expect(recorded.get("c7")?.failed).toBe(true);
     });
 });

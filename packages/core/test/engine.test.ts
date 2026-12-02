@@ -2,10 +2,11 @@
 import { describe, expect, it } from "@effect/vitest";
 import { TestClock } from "effect/testing";
 import { engineHarness } from "./support/harness.ts";
-import { Effect, Ref } from "effect";
+import { Effect, Logger, Ref } from "effect";
 import { UNAVAILABLE_REPLY } from "../src/core/engine.ts";
 import type { Trigger } from "../src/core/models/trigger.ts";
 import type { PolicyConfig } from "../src/core/policy/config.ts";
+import { refusalSentence } from "../src/core/policy/reasons.ts";
 import { Assessment, AssessorError } from "../src/core/ports.ts";
 
 const policy: PolicyConfig = {
@@ -261,14 +262,44 @@ describe("Engine", () => {
                     scope: { row: "monitors", observed: true },
                 });
 
-                expect(yield* engine.receive(alert)).toBe("ignored");
+                const logged: Array<unknown> = [];
+
+                expect(
+                    yield* engine.receive(alert).pipe(
+                        Effect.provide(
+                            Logger.layer([
+                                Logger.make(({ message }) => {
+                                    logged.push(message);
+                                }),
+                            ])
+                        )
+                    )
+                ).toBe("ignored");
                 expect(yield* Ref.get(started)).toEqual([]);
+
+                // The log line has the Source and the sentence: `haumea serve` prints its plain line from them.
+                expect(logged).toContainEqual([
+                    "decision",
+                    {
+                        trigger: alert.id,
+                        source: "datadog",
+                        kind: "ignore",
+                        reason: "mode_observe",
+                        message: refusalSentence("mode_observe", alert),
+                    },
+                ]);
 
                 const decisions = yield* store.decisions("datadog:monitor:42");
 
                 expect(
                     decisions.map((decision) => decision.wouldAccept)
                 ).toEqual([true]);
+                // The Decision says why the Policy ignored it; what the model said is kept apart, labeled.
+                expect(decisions[0]).toMatchObject({
+                    kind: "ignore",
+                    reason: "mode_observe",
+                    assessed: { outcome: "accept", reason: "asked" },
+                });
             })
     );
 

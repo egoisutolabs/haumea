@@ -1,15 +1,15 @@
 // Tickets (dsh `Tickets`): the Ticket aggregate at work. Inputs, membership, the end and what it lets go, the waits
 // and watches. The other parts call it for every change of a Ticket.
-// The part is put together here from the modules that own each of those (`ticket-*.ts`).
+// The part is put together here from the modules that own each of those (`ticket/`).
 import type { EnginePart } from "./part.ts";
 import type { Replies } from "./replies.ts";
-import { ticketCommandsPart } from "./ticket-commands.ts";
-import { ownershipPart } from "./ticket-ownership.ts";
-import { ticketWaitsPart } from "./ticket-waits.ts";
-import { ticketWatchesPart } from "./ticket-watches.ts";
-import { ticketWorkPart } from "./ticket-work.ts";
+import { ticketCommandsPart } from "./ticket/commands.ts";
+import { ownershipPart } from "./ticket/ownership.ts";
+import { ticketWaitsPart } from "./ticket/waits.ts";
+import { ticketWatchesPart } from "./ticket/watches.ts";
+import { ticketWorkPart } from "./ticket/work.ts";
 
-export type { TicketEnd } from "./ticket-work.ts";
+export type { TicketEnd } from "./ticket/work.ts";
 
 export const ticketsPart = (part: EnginePart, replies: Replies) => {
     const ownership = ownershipPart(part);

@@ -11,7 +11,7 @@ import {
     THREAD_TOOL,
     UNRELATED_TOOL,
     type HostSession,
-} from "./host-tool.ts";
+} from "./host/tool.ts";
 
 const HandbackArgs = Schema.Struct({
     trigger_id: Schema.String,

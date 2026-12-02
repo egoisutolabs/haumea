@@ -1,5 +1,6 @@
 // What the agent reads from the host: the system prompt of a Ticket's run, and the text of an Input.
 import { Effect } from "effect";
+import { type PluginSkill, skillsText } from "../plugins/skills.ts";
 import { catalogText, type Services } from "../app/catalog.ts";
 import { destinationsText } from "../app/destinations.ts";
 import { lessonsText, type Lessons } from "../core/lessons.ts";
@@ -7,12 +8,18 @@ import type { Destination } from "../core/models/destination.ts";
 import type { Ticket } from "../core/models/ticket.ts";
 import type { Input, PolicySource } from "../core/ports.ts";
 import { label, quoted } from "../core/quote.ts";
+import {
+    type PluginNote,
+    pluginNotesText,
+    ticketNotes,
+} from "../plugins/notes.ts";
+import { ticketFacts } from "./tool/gates.ts";
 import { connectedSystems, type Toolbox } from "../tools/mcp.ts";
-import { scriptDeclarations } from "./code-sandbox.ts";
+import { scriptDeclarations } from "./code/sandbox.ts";
 import { scriptCatalog, type StoredScript } from "./stored-scripts.ts";
 
 /** The system prompt of a Ticket's run. The parts that do not change are made one time, the rest at each run. */
-export const promptOf = (deps: {
+export const newSystemPrompt = (deps: {
     /** The text of the system prompt file. */
     readonly basePrompt: string;
     readonly toolbox: Toolbox["Service"];
@@ -23,6 +30,10 @@ export const promptOf = (deps: {
     readonly destinations: ReadonlyArray<Destination>;
     /** What the running Sources say about themselves. */
     readonly notes: ReadonlyArray<string>;
+    /** The facts the plugins add, under each plugin's name. */
+    readonly pluginNotes: ReadonlyArray<PluginNote>;
+    /** The skills of the setup: the prompt lists their names and descriptions. */
+    readonly skills: ReadonlyArray<PluginSkill>;
 }) => {
     const { basePrompt, toolbox, policies, catalog, stored } = deps;
 
@@ -62,6 +73,12 @@ ${scriptDeclarations(toolbox.tools)}
 
             const kept = yield* deps.lessons.all;
 
+            // A plugin's notes function is asked now, so its notes are those of this moment.
+            const pluginNotes = yield* ticketNotes(
+                deps.pluginNotes,
+                ticketFacts(ticket)
+            );
+
             const ruleText = rules
                 .map((rule) => `- ${rule.name}: ${rule.instruction}`)
                 .join("\n");
@@ -79,7 +96,9 @@ ${scriptDeclarations(toolbox.tools)}
                     : `This Ticket ended before, and the record of your earlier steps and tool results was removed on ${ticket.journalClearedAt} (retention). Your earlier results are above the new message only as far as people quoted them. Read the systems again before you state a fact; do not rely on what you may have found then.`,
                 connectedSystems(toolbox.tools),
                 sourceNotes,
+                pluginNotesText(pluginNotes),
                 catalogSection,
+                skillsText(deps.skills),
                 scriptSection(),
                 storedSection,
                 outreachSection,

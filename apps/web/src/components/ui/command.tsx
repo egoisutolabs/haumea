@@ -1,194 +1,107 @@
-import * as React from "react"
-import { Command as CommandPrimitive } from "cmdk"
-import { cn } from "cn"
+// Owns the parts of a command list over ui-sdk's Command: a search field, groups of commands that the typing
+// filters and ranks, and the keys beside a command. The palette composes them inside a Dialog.
+import * as Part from "@ui-sdk/react/command";
+import { Search } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import type { StyledProps } from "./props";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
-  InputGroup,
-  InputGroupAddon,
-} from "@/components/ui/input-group"
-import { SearchIcon, CheckIcon } from "lucide-react"
-
-function Command({
-  className,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive>) {
-  return (
-    <CommandPrimitive
-      data-slot="command"
-      className={cn(
-        "flex size-full flex-col overflow-hidden rounded-xl! bg-popover p-1 text-popover-foreground",
-        className
-      )}
-      {...props}
+/** Holds the search text and the highlighted command. `onAction` gets the value of the command that ran. */
+export const Command = ({
+    className,
+    ...props
+}: StyledProps<ComponentProps<typeof Part.Command>>) => (
+    <Part.Command
+        className={cn("flex min-h-0 flex-col", className)}
+        {...props}
     />
-  )
-}
+);
 
-function CommandDialog({
-  title = "Command Palette",
-  description = "Search for a command to run...",
-  children,
-  className,
-  showCloseButton = false,
-  ...props
-}: Omit<React.ComponentProps<typeof Dialog>, "children"> & {
-  title?: string
-  description?: string
-  className?: string
-  showCloseButton?: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <Dialog {...props}>
-      <DialogHeader className="sr-only">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
-      </DialogHeader>
-      <DialogContent
-        className={cn(
-          "top-1/3 translate-y-0 overflow-hidden rounded-xl! p-0",
-          className
-        )}
-        showCloseButton={showCloseButton}
-      >
-        {children}
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function CommandInput({
-  className,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
-  return (
-    <div data-slot="command-input-wrapper" className="p-1 pb-0">
-      <InputGroup className="h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2!">
-        <CommandPrimitive.Input
-          data-slot="command-input"
-          className={cn(
-            "w-full text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
-            className
-          )}
-          {...props}
+/** The search field of the list. Give it an `aria-label`. */
+export const CommandInput = ({
+    className,
+    ...props
+}: StyledProps<ComponentProps<typeof Part.CommandInput>>) => (
+    <div className="flex items-center gap-2.5 border-b border-line px-4">
+        <Search aria-hidden="true" className="size-4 shrink-0 text-ink-3" />
+        <Part.CommandInput
+            className={cn(
+                "h-12 w-full bg-transparent text-lg outline-none placeholder:text-ink-3",
+                className
+            )}
+            {...props}
         />
-        <InputGroupAddon>
-          <SearchIcon className="size-4 shrink-0 opacity-50" />
-        </InputGroupAddon>
-      </InputGroup>
     </div>
-  )
-}
+);
 
-function CommandList({
-  className,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive.List>) {
-  return (
-    <CommandPrimitive.List
-      data-slot="command-list"
-      className={cn(
-        "no-scrollbar max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none",
-        className
-      )}
-      {...props}
+export const CommandList = ({
+    className,
+    ...props
+}: StyledProps<ComponentProps<typeof Part.CommandList>>) => (
+    <Part.CommandList
+        className={cn(
+            "max-h-[min(24rem,50vh)] scroll-py-2 overflow-y-auto p-2 outline-none",
+            className
+        )}
+        {...props}
     />
-  )
-}
+);
 
-function CommandEmpty({
-  className,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive.Empty>) {
-  return (
-    <CommandPrimitive.Empty
-      data-slot="command-empty"
-      className={cn("py-6 text-center text-sm", className)}
-      {...props}
+/** What the list says when no command has the typed words. */
+export const CommandEmpty = ({
+    className,
+    ...props
+}: StyledProps<ComponentProps<typeof Part.CommandEmpty>>) => (
+    <Part.CommandEmpty
+        className={cn(
+            "px-4 text-sm text-ink-2 data-empty:py-6 data-empty:text-center",
+            className
+        )}
+        {...props}
     />
-  )
-}
+);
 
-function CommandGroup({
-  className,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive.Group>) {
-  return (
-    <CommandPrimitive.Group
-      data-slot="command-group"
-      className={cn(
-        "overflow-hidden p-1 text-foreground **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:py-1.5 **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground",
-        className
-      )}
-      {...props}
+/** Commands under one heading. The group leaves the list when the typing leaves it empty. */
+export const CommandGroup = ({
+    heading,
+    children,
+    className,
+    ...props
+}: StyledProps<ComponentProps<typeof Part.CommandGroup>> & {
+    heading: ReactNode;
+}) => (
+    <Part.CommandGroup className={cn("pb-1", className)} {...props}>
+        <Part.CommandGroupLabel className="px-2 pt-2 pb-1 text-xs text-ink-3">
+            {heading}
+        </Part.CommandGroupLabel>
+        {children}
+    </Part.CommandGroup>
+);
+
+/**
+ * One command. `value` is unique in the list; `label` and `keywords` are the words the search matches. `onSelect`
+ * runs it.
+ */
+export const CommandItem = ({
+    className,
+    ...props
+}: StyledProps<ComponentProps<typeof Part.CommandItem>>) => (
+    <Part.CommandItem
+        className={cn(
+            "flex h-9 cursor-default items-center gap-2.5 rounded-md px-2 text-base text-ink select-none data-highlighted:bg-hover data-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-ink-3",
+            className
+        )}
+        {...props}
     />
-  )
-}
+);
 
-function CommandSeparator({
-  className,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive.Separator>) {
-  return (
-    <CommandPrimitive.Separator
-      data-slot="command-separator"
-      className={cn("-mx-1 h-px bg-border", className)}
-      {...props}
-    />
-  )
-}
-
-function CommandItem({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive.Item>) {
-  return (
-    <CommandPrimitive.Item
-      data-slot="command-item"
-      className={cn(
-        "group/command-item relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none in-data-[slot=dialog-content]:rounded-lg! data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-muted data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-foreground",
-        className
-      )}
-      {...props}
-    >
-      {children}
-      <CheckIcon className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100" />
-    </CommandPrimitive.Item>
-  )
-}
-
-function CommandShortcut({
-  className,
-  ...props
-}: React.ComponentProps<"span">) {
-  return (
+/** What a command says beside its name: its keys, or a state. */
+export const CommandAside = ({
+    className,
+    ...props
+}: ComponentProps<"span">) => (
     <span
-      data-slot="command-shortcut"
-      className={cn(
-        "ml-auto text-xs tracking-widest text-muted-foreground group-data-selected/command-item:text-foreground",
-        className
-      )}
-      {...props}
+        className={cn("ml-auto shrink-0 pl-3 text-xs text-ink-3", className)}
+        {...props}
     />
-  )
-}
-
-export {
-  Command,
-  CommandDialog,
-  CommandInput,
-  CommandList,
-  CommandEmpty,
-  CommandGroup,
-  CommandItem,
-  CommandShortcut,
-  CommandSeparator,
-}
+);

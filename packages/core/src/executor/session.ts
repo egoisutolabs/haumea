@@ -7,12 +7,13 @@ import type { Ticket } from "../core/models/ticket.ts";
 import type { Activities } from "./activity.ts";
 import type { Uncertain } from "./runtime.ts";
 
+/** One agent session: the state of a Ticket's agent while one Assignment runs it. It is not durable. */
 export interface Session {
     ticket: Ticket;
     /** The Assignment the session runs. Only its reports and its Inputs count. */
     readonly assignmentId: string;
     readonly agent: AgentState;
-    /** True while a `drive` of this Ticket is active. It changes only where no other fiber can run. */
+    /** True while the session's runs go on (`runUntilInboxEmpty`). It changes only where no other fiber can run. */
     running: boolean;
     /** True once the current run made a Report other than `progress`. */
     reported: boolean;
@@ -42,16 +43,18 @@ export interface Sessions {
     readonly drop: (ticketId: string) => Effect.Effect<void>;
 }
 
-/** `reconcile` repairs a Ticket's transcript before a new session reads it (`reconcile.ts`). */
-export const sessionsOf = (deps: {
+/** The sessions of one agent runtime. They start empty: a restart binds each one again from the Journal. */
+export const newSessions = (deps: {
     readonly journal: Journal["Service"];
     readonly activities: Activities["Service"];
+    /** The fibers of the sessions' runs, by Ticket. */
     readonly runs: FiberMap.FiberMap<string>;
-    readonly reconcile: (
+    /** Give every tool call of the Ticket's transcript a result, before a new session reads it (`reconcile.ts`). */
+    readonly recoverCutCalls: (
         ticket: Ticket
     ) => Effect.Effect<ReadonlyArray<Uncertain>>;
 }): Sessions => {
-    const { journal, activities, runs, reconcile } = deps;
+    const { journal, activities, runs, recoverCutCalls } = deps;
     const sessions = new Map<string, Session>();
 
     const drop = (ticketId: string) =>
@@ -77,7 +80,7 @@ export const sessionsOf = (deps: {
 
             if (existing !== undefined) yield* drop(ticket.id);
 
-            const uncertain = yield* reconcile(ticket);
+            const uncertain = yield* recoverCutCalls(ticket);
 
             const session: Session = {
                 ticket,

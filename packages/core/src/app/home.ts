@@ -1,11 +1,15 @@
 // Where a person's setup of haumea lives: one home directory with the config, the secrets and the state.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
-import type { HaumeaConfigValue } from "./config-schema.ts";
+import { pluginFiles } from "../plugins/files.ts";
+
+/** Keep existing discovery imports working while callers move to the plugin module. */
+export { pluginFiles } from "../plugins/files.ts";
+
+import type { HaumeaConfigValue } from "./config/schema.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -16,7 +20,7 @@ export const CONFIG_FILE = "haumea.json";
 export const SECRETS_FILE = ".env";
 
 /** The directory of the installed package: the prompts and the dashboard's page are in it. */
-export const PACKAGE_ROOT = fileURLToPath(new URL("../../", import.meta.url));
+export const PACKAGE_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
 /** The home directory: `HAUMEA_HOME`, or `haumea` in the config directory of the person (`~/.config/haumea`). */
 export const homeDir = (env: Env): string =>
@@ -39,20 +43,27 @@ export const configPath = (env: Env, cwd: string): string => {
 
 /** The secrets of the file next to the config, by name. No file: none. */
 export const secretsAt = (directory: string): ReadonlyMap<string, string> => {
-    const secrets = new Map<string, string>();
+    const file = join(directory, SECRETS_FILE);
 
     try {
-        const parsed = parseEnv(
-            readFileSync(join(directory, SECRETS_FILE), "utf8")
+        return new Map(
+            Object.entries(parseEnv(readFileSync(file, "utf8"))).flatMap(
+                ([name, value]): Array<[string, string]> =>
+                    value === undefined ? [] : [[name, value]]
+            )
         );
+    } catch (error) {
+        if (
+            error instanceof Error &&
+            "code" in error &&
+            error.code === "ENOENT"
+        )
+            return new Map();
 
-        for (const [name, value] of Object.entries(parsed))
-            if (value !== undefined) secrets.set(name, value);
-    } catch {
-        // No secrets file: every secret comes from the environment.
+        throw new Error(`Cannot read secrets file ${file}: ${String(error)}`, {
+            cause: error,
+        });
     }
-
-    return secrets;
 };
 
 /** The environment with the secrets file under it: a variable that is already set wins. */
@@ -86,35 +97,6 @@ const promptAt = (
     const own = join(directory, "prompts", file);
 
     return existsSync(own) ? own : join(PACKAGE_ROOT, "prompts", file);
-};
-
-const PLUGIN_FILE = /\.(?:m?js|ts)$/;
-
-/**
- * The plugin files of a config: the ones it names (a path, or a package installed next to the config), then every
- * file of `plugins/` next to it, in name order.
- */
-export const pluginFiles = (
-    file: string,
-    named: ReadonlyArray<string>
-): ReadonlyArray<string> => {
-    const directory = dirname(file);
-    const own = join(directory, "plugins");
-
-    const found = existsSync(own)
-        ? readdirSync(own)
-              .filter((name) => PLUGIN_FILE.test(name))
-              .sort()
-              .map((name) => join(own, name))
-        : [];
-
-    const resolved = named.map((name) =>
-        name.startsWith(".") || isAbsolute(name)
-            ? under(directory, name)
-            : createRequire(file).resolve(name)
-    );
-
-    return [...new Set([...resolved, ...found])];
 };
 
 /**

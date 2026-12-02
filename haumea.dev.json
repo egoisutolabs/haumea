@@ -1,4 +1,5 @@
 {
+    "$schema": "./haumea.schema.json",
     "models": {
         "url": "env:LITELLM_URL",
         "apiKey": "env:LITELLM_API_KEY",

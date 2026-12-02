@@ -8,7 +8,7 @@ import type { Trigger } from "../src/core/models/trigger.ts";
 import { Assessor, type Candidate } from "../src/core/ports.ts";
 import { Llm } from "../src/llm.ts";
 import { Toolbox } from "../src/tools/mcp.ts";
-import { decodeVerdict } from "../src/assessor/verdict.ts";
+import { decodeAssessment } from "../src/assessor/assessment.ts";
 
 const trigger: Trigger = {
     id: "teams:1",
@@ -179,21 +179,21 @@ describe("model assessor", () => {
                     reason: "asked",
                 };
 
-                expect((yield* Effect.result(decodeVerdict(whole)))._tag).toBe(
-                    "Success"
-                );
+                expect(
+                    (yield* Effect.result(decodeAssessment(whole)))._tag
+                ).toBe("Success");
 
                 for (const blank of ["title", "scope", "reason"])
                     expect(
                         (yield* Effect.result(
-                            decodeVerdict({ ...whole, [blank]: " " })
+                            decodeAssessment({ ...whole, [blank]: " " })
                         ))._tag
                     ).toBe("Failure");
 
                 // Any other decision needs none of the three.
                 expect(
                     (yield* Effect.result(
-                        decodeVerdict({ decision: "ignore" })
+                        decodeAssessment({ decision: "ignore" })
                     ))._tag
                 ).toBe("Success");
             })

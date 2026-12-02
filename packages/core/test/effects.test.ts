@@ -11,7 +11,7 @@ import {
     runEffects,
     type EffectHandler,
 } from "../src/core/effects.ts";
-import { effectHealth } from "../src/core/effect-health.ts";
+import { effectHealth } from "../src/core/effect/health.ts";
 import { Store } from "../src/core/ports.ts";
 import { MemoryStore } from "../src/store/memory.ts";
 import { sqliteAt } from "../src/store/sqlite/live.ts";

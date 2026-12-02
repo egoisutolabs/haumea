@@ -3,21 +3,30 @@ import { prompt } from "../support/prompts.ts";
 import { MemoryLessons } from "../../src/core/lessons.ts";
 import { Services } from "../../src/app/catalog.ts";
 import { StoredScripts } from "../../src/executor/stored-scripts.ts";
-import { DEFAULT_CODE_SETTINGS } from "../../src/executor/code-sandbox.ts";
-import { DEFAULT_DELEGATE_SETTINGS } from "../../src/executor/delegate-tool.ts";
+import { DEFAULT_CODE_SETTINGS } from "../../src/executor/code/sandbox.ts";
+import { DEFAULT_DELEGATE_SETTINGS } from "../../src/executor/delegate.ts";
 import { ChatSchedules } from "../../src/app/chat-schedules.ts";
 import { recordingOutbox, sourceFacts } from "../support/ports.ts";
 import { describe, expect, it } from "@effect/vitest";
 import { runtimeHarness } from "../support/runtime.ts";
 import { Deferred, Effect, Layer, Queue, Ref } from "effect";
-import { LanguageModel, type Prompt, type Response } from "effect/ai";
+import {
+    LanguageModel,
+    type Prompt,
+    type Response,
+    Prompt as PromptModule,
+} from "effect/ai";
 import { Journal, MemoryJournal } from "../../src/agent/journal.ts";
 import { userMessage } from "../../src/agent/loop.ts";
 import { textOutput, type AgentTool } from "../../src/agent/tool.ts";
 import { Approvals, MemoryApprovalLog } from "../../src/core/approvals.ts";
 import type { Ticket } from "../../src/core/models/ticket.ts";
 import type { PolicyConfig } from "../../src/core/policy/config.ts";
-import { PolicySource, type OutboundMessage } from "../../src/core/ports.ts";
+import {
+    PolicySource,
+    type OutboundMessage,
+    Store,
+} from "../../src/core/ports.ts";
 import { MemoryTimers } from "../../src/core/timers.ts";
 import { AgentExecutor, ExecutorSettings } from "../../src/executor/agent.ts";
 import { Llm } from "../../src/llm.ts";
@@ -25,8 +34,6 @@ import { Toolbox } from "../../src/tools/mcp.ts";
 import { recordingCalls } from "../support/engine-calls.ts";
 import { Activities } from "../../src/executor/activity.ts";
 import { MemoryStore } from "../../src/store/memory.ts";
-import { Store } from "../../src/core/ports.ts";
-import { Prompt as PromptModule } from "effect/ai";
 
 const policy: PolicyConfig = {
     mode: "observe",

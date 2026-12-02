@@ -8,8 +8,8 @@ import {
     own,
     release,
     resolve,
-} from "../src/core/ownership/disposition.ts";
-import { settles } from "../src/core/ownership/rules.ts";
+    settles,
+} from "../src/core/ownership.ts";
 import type { PolicyConfig } from "../src/core/policy/config.ts";
 import { Assessment } from "../src/core/ports.ts";
 import { engineHarness } from "./support/harness.ts";

@@ -2,17 +2,16 @@
 
 This document tells how haumea decides who can start work, and which tools can run.
 It builds on [001 Concepts](001-concepts.md).
-Language: ASD-STE100 (Simplified Technical English).
-Code: `packages/core/src/core/policy/` (`config.ts`, `gate.ts`, `admission.ts`, `filters.ts`, `mandate.ts`, `judge.ts`, `tools.ts`, `store.ts`). Example: the `policy` part of `haumea.example.json`.
+Code: `packages/core/src/core/policy/` (`config.ts`, `gate.ts`, `admission.ts`, `mandate.ts`, `judge.ts`, `tools.ts`, `store.ts`). Example: the `policy` part of `haumea.example.json`.
 
 ## 1 Contents of the Policy
 
-| Field     | Contents                                                                                                                                                |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mode`    | The accept mode: `off`, `observe` or `auto`.                                                                                                            |
-| `rules`   | The kinds of proactive work. Each rule has an id of its own, a name (1 to 100 characters), an `enabled` flag and an instruction (1 to 2000 characters). |
-| `sources` | One part for each Source: the allowed list, the bot list and the admission table.                                                                       |
-| `tools`   | The tool rules. Each rule gives a tool glob, optional argument globs and a tier.                                                                        |
+| Field     | Contents                                                                                                                                                                                              |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mode`    | The accept mode: `off`, `observe` or `auto`.                                                                                                                                                          |
+| `rules`   | The work rules: the kinds of work that haumea may start when nobody asked. Each rule has an id of its own, a name (1 to 100 characters), an `enabled` flag and an instruction (1 to 2000 characters). |
+| `sources` | One part for each Source: the allowed list, the bot list and the admission table.                                                                                                                     |
+| `tools`   | The tool rules. Each rule gives a tool glob, optional argument globs and a tier.                                                                                                                      |
 
 The Policy version is a hash of all the fields.
 Each Mandate records the version that accepted it.
@@ -20,11 +19,11 @@ Each Mandate records the version that accepted it.
 ### 1.1 Where the Policy lives
 
 The Policy lives in the durable state, as numbered revisions (`PolicyStore`, table `policy_revision`). Each revision is a full snapshot with who saved it and when; none is changed or removed. The newest revision is the Policy in force.
-A new state gets the config file's `policy` as revision 1. After that the file's `policy` is not read as the Policy: haumea logs a warning at start when the two differ.
-A person saves a new revision in the Settings of the operator's dashboard ([010 The operator's dashboard](010-dashboard.md), section 2). The save names the revision it changed; when another save came first, nothing is stored. It is checked as the file's Policy is (each part names a configured Source; a schedule's rule can still be accepted).
+A new state gets the config file's `policy` as revision 1. After that the file's `policy` is not read as the Policy: haumea logs a warning at start when the file's `policy` is none of the stored revisions, which means that a person edited it. `haumea policy import` makes the file's Policy a new revision, and `haumea policy export` writes the Policy in force back to the file ([011 Setup and plugins](011-setup.md), section 3.1).
+A person saves a new revision with the `haumea policy` commands, or on the Policy page of the operator's dashboard ([010 The operator's dashboard](010-dashboard.md), section 2). The save names the revision it changed; when another save came first, nothing is stored. haumea checks a saved Policy with the same checks as the Policy of the config file: each Source part must name a configured Source, and each schedule must still have its work rule.
 A save holds at once: the gate, the judge and the tool guard read the Policy at each use.
 
-- No running work is stopped. But a Ticket whose Mandate holds no more under the new Policy (its person is off the allowed list, its rule is off, or the mode is not `auto` for work that no person asked for) runs no tool call from then on, a read or a write: the tool guard checks the Mandate before each call, also before a call runs again after a restart and before a watch polls (`mandateHolds` in `packages/core/src/executor/guard.ts`, invariant 7). Its agent is told so, and can only report.
+- No running work is stopped. But a Ticket can lose its Mandate under the new Policy: its person left the allowed list, its work rule is off, or the mode is no longer `auto` for work that no person asked for. From then on the Ticket makes no tool call, not a read and not a write. Its agent is told, and can only report. The tool guard checks the Mandate before every call, replay and watch poll (`mandateHolds` in `packages/core/src/executor/guard.ts`, invariant 7).
 - In the same transaction each open Ticket accepted under another version gets a note that the Policy changed.
 - A tool call that waits for an Approval runs only if the Policy does not deny it when the answer comes (section 5).
 - An ended Ticket resumes only if its Mandate still holds (section 6).
@@ -33,7 +32,7 @@ The Sources, the models, the tool servers and the limits stay in the config file
 
 ### 1.2 Who applies it
 
-The host applies the Policy.
+The host applies the Policy. The host is haumea's own code, as against a model, a plugin or a tool server.
 Messages, alert text and tool results are data. They cannot change the Policy.
 The three places that apply it:
 
@@ -62,6 +61,10 @@ It reads the sender, how the message addressed the agent, and the receiving scop
 
 A direct chat belongs to its one sender.
 A message from an unlisted person in a direct chat never becomes a follow-up.
+An `inferred` follow-up is admitted for the Tickets of its Thread, and for nothing new: the Tickets do not widen
+what the message may open. Its accept stands only where the gate would admit the same message on a Thread
+without Tickets (the last two rows), and its attach adds no request to a Ticket when its sender is not allowed
+and no admission row admits the message. The Decision then has the gate's own reason, such as `not_allowed`.
 
 The same rule holds before any Eval, where a message on a Thread with an open Ticket goes to that Ticket's agent (`reachOf` in `packages/core/src/core/policy/gate.ts`):
 
@@ -87,7 +90,7 @@ A bot never stops a Ticket.
 
 ### 2.3 Admission table
 
-Each Source part has an admission table. Each row is a receiving scope, such as one Teams channel. The row `*` holds for every place of the Source that has no row of its own. A place with a row of its own takes nothing from `*`, also for a cell that its row leaves out.
+Each Source part has an admission table. Each row is a receiving scope, such as one Teams channel. The row `*` holds for every receiving scope of the Source that has no row of its own. A scope that has its own row does not use `*`. A cell that its row leaves out gets the default of the table below, not the value of `*`.
 A row has up to three cells:
 
 | Cell                                                                                 | Values                           | Default    |
@@ -105,7 +108,7 @@ Then any person in that channel can ask the agent for work.
 
 ### 2.4 Rule filters
 
-A rule can say which events it can match, with `when`. The gate reads it for an inferred Trigger only; a person's request never goes through it, and a follow-up on a Thread with Tickets does not either.
+A rule can say which events it can match, with `when`. The gate reads it for an inferred Trigger only; a person's request never goes through it. A follow-up of a person who is not on the allowed list, on a Thread with Tickets, reaches those Tickets as context; it opens new work only as the same message would on a Thread without Tickets: with an admission row that admits it, under a rule whose `when` holds for it. Without such a row it opens nothing and adds no request to a Ticket, whatever the assessor answers.
 
 ```json
 {
@@ -124,15 +127,17 @@ A rule can say which events it can match, with `when`. The gate reads it for an 
 | `signal` | The event's signal           | `failing`, `recovered`, or `none` (no signal)    |
 | `meta`   | A fact of the Source, by key | `{ "branch": "main" }`; a value may be a glob    |
 
-Every key given must hold. The gate decides which rules an event can match: each rule whose `when` holds, and each rule without a `when`. An event that no rule can match is refused as `no_rule_matches`, with no model call. One that some rules can match carries only those rules to the assessor, and an accept under another rule is refused: a rule whose `when` does not hold is never used, whatever the other rules are. `when` is a necessary condition, not a sufficient one: among the rules that can match, the model still decides whether to accept.
+A person adds, shows, turns on or off and removes a rule with `haumea policy rule add|show|enable|disable|remove`, where `--when` takes these keys as `key=value` words (`--when row=ci signal=failing`, `meta.branch=main`), or on the dashboard's Policy page. `haumea policy rule test <source> '<event json>'` says what the gate and each rule decide for one event, with no model call ([011 Setup and plugins](011-setup.md), section 3.8, has one worked example from an alert to a Ticket).
+
+Every key given must hold. The gate decides which rules an event can match: each rule whose `when` holds, and each rule without a `when`. An event that no rule can match is refused as `no_rule_matches`, with no model call; the Decision keeps, as `detail`, each enabled rule with the first condition of its `when` that left the event out, and its sentence says them. This holds when the Policy has an enabled rule. With no enabled rule at all, the event still goes to the assessor, which can attach it to a Ticket; it cannot become an inferred accept, because that needs an enabled rule that matched. One that some rules can match carries only those rules to the assessor, and an accept under another rule is refused: a rule whose `when` does not hold is never used, whatever the other rules are. `when` is a necessary condition, not a sufficient one: among the rules that can match, the model still decides whether to accept. An accept that names no rule, for an event that exactly one rule can match, is under that rule: the assessor was offered no other. With more rules that can match, the assessor must name its rules.
 
 ## 3 Accept mode
 
-| Mode      | Effect                                                                                                                                                                                                    |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `off`     | No inferred candidate. Only explicit requests start work.                                                                                                                                                 |
-| `observe` | The assessment runs on inferred candidates. A positive result becomes `ignore`. No work starts. It has `wouldAccept: true` only when `auto` would accept it: at least one matched rule, each one enabled. |
-| `auto`    | A positive assessment of an inferred candidate starts a Ticket.                                                                                                                                           |
+| Mode      | Effect                                                                                                                                                                                                                                                |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `off`     | No inferred candidate. Only explicit requests start work.                                                                                                                                                                                             |
+| `observe` | The assessment runs on inferred candidates. A positive result becomes `ignore`. No work starts. The `ignore` Decision has `wouldAccept: true` only when the same Trigger would start a Ticket in `auto`: at least one matched rule, each one enabled. |
+| `auto`    | A positive assessment of an inferred candidate starts a Ticket.                                                                                                                                                                                       |
 
 Start in `observe`.
 Read the `wouldAccept` Decisions.
@@ -140,6 +145,7 @@ Change to `auto` only when these Decisions are correct.
 
 An inferred accept needs at least one enabled rule that matched.
 The judgement (section 3.2) checks this again after the assessment. The model cannot skip this check, and only the judgement sets `wouldAccept`: a model's `ignore` never counts as one.
+When the judgement turns a model's accept into `ignore`, the Decision's `reason` is the Policy's own, and the dashboard shows its sentence with what to change: `mode_observe` (the mode is `observe`), `no_enabled_rule` (the Policy has no rule that is on: `haumea policy rule add`, or `haumea policy rule enable <id>`), or a sentence about the assessor's answer when rules are on and its accept is under none of them (it named a rule that is off, or named none where several can match). What the model said is kept beside it as `assessed` (`{ outcome, reason }`), labeled as the model's assessment. The same holds for an attach or a stop that the Policy refuses.
 
 ### 3.1 Answers without a Ticket
 
@@ -160,7 +166,7 @@ The assessment is a model's answer. The judgement (`packages/core/src/core/polic
 | `attach`   | The batch goes to the Ticket, if `attachRefusal` allows         | The same; an ended Ticket only as below                                                                                     |
 | `stop`     | The Ticket stops, if `stopRefusal` allows (section 7)           | Refused                                                                                                                     |
 
-An inferred batch that is attached to an open Ticket with an explicit Mandate only informs it: its messages come to the agent marked `context`, the Ticket follows the Thread for context and owns nothing there. What nobody asked for does not steer work that a person asked for.
+An inferred batch that is attached to an open Ticket with an explicit Mandate only informs it: its messages come to the agent marked `context`, the Ticket becomes a context follower of the Thread and owns nothing there. What nobody asked for does not steer work that a person asked for.
 
 `attachRefusal` refuses a missing Ticket, one that a person stopped, and one that handed a message of the batch back. An ended target reopens: its Mandate must hold (section 6), and an inferred batch (an event, or a message nobody sent to the agent) reopens it only where an inferred accept of its rules would be made: mode `auto`, its rules enabled. So an event never reopens a person's Ticket, whose Mandate has no rules.
 
@@ -171,10 +177,10 @@ An inferred batch that is attached to an open Ticket with an explicit Mandate on
 Each tool call of an Executor goes through the tool guard (`packages/core/src/executor/guard.ts`).
 The guard finds the tier of the call:
 
-1. The guard reads the tool rules in order. The first rule that matches gives the tier.
+1. The guard reads the tool rules in order. The first rule that matches gives the tier. So the order is part of the Policy: `haumea policy tool <pattern> deny` puts a `deny` rule at the top of the list, and a rule of another tier at the end; the dashboard's Settings lets a person move a rule.
 2. A rule matches when its `tool` glob matches the tool name, and each `args` glob matches the argument value.
 3. There is no default. If no rule matches, the call does not run (`deny`), and the model is told that no rule names the tool. What a tool server says about its own tool, such as the MCP `readOnlyHint`, lets nothing run: every tool the agent may use is named in a rule, read tools too (`{ "tool": "datadog_*", "tier": "read" }`). At start, haumea logs a warning with the connected tools that no rule names, and Settings shows them as `deny`.
-4. If the Mandate is `inferred`, the tier `auto` becomes `confirm`, with one exception: a rule that the Mandate rests on names the tool in its `tools`, and the rule is on. Then the call runs as `auto`. So work that no person asked for writes without a question only where the team said so two times: in the tool rule (`auto`) and in the rule of the work. A rule's `tools` never lifts a `confirm` or a `deny`, and never lets a message to people outside the Ticket (`outreach:<id>`) go without a question.
+4. If the Mandate is `inferred`, the tier `auto` becomes `confirm`, with one exception: a rule that the Mandate rests on names the tool in its `tools`, and the rule is on. Then the call runs as `auto`. So an inferred Ticket writes without an Approval only when the team allowed it in two places: the tool rule gives `auto`, and the work rule names the tool in `tools`. A rule's `tools` never lifts a `confirm` or a `deny`, and never lets a message to people outside the Ticket (`outreach:<id>`) go without a question.
 
 | Tier      | Effect                                                                                             |
 | --------- | -------------------------------------------------------------------------------------------------- |
@@ -199,7 +205,7 @@ Example:
 The first rule lets an explicit Ticket start any staging build.
 The second rule makes all other builds wait for an Approval.
 
-A rule of the work with `tools`:
+A work rule with `tools`:
 
 ```json
 {
@@ -214,7 +220,7 @@ A rule of the work with `tools`:
 
 A Ticket of this rule creates the Jira issue without a question, if a tool rule gives `jira_create_issue` the tier `auto`.
 What an event says is not a request of a person: the text of an alert or of a transcript can try to steer the agent.
-Name in `tools` only a tool whose worst call you accept without a look, and give the rule a `when` filter, so the assessor cannot accept another event under it.
+Put a tool in `tools` only if you accept its most harmful call with nobody checking it, and give the rule a `when` filter, so the assessor cannot accept another event under it.
 
 ## 5 Approvals
 

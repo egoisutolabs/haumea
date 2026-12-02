@@ -1,387 +1,171 @@
-// Overview: does anything need a person now, what does haumea do, what did it do, and is it healthy?
+// Owns the Overview, the operator's inbox and the default page. In this order: what does not work in haumea
+// itself, the three steps of a setup that is not done, what needs a person as a queue with its actions, what
+// agents do now, how the recent work went, and one line about the system. Recovery is its sub-view
+// (`#overview/recovery`).
 import { useQuery } from "@tanstack/react-query";
-import {
-    CircleCheck,
-    MailWarning,
-    RefreshCw,
-    ShieldQuestion,
-    TriangleAlert,
-} from "lucide-react";
-import {
-    animate,
-    AnimatePresence,
-    motion,
-    useMotionValue,
-    useTransform,
-} from "motion/react";
-import { useEffect, type ReactNode } from "react";
-import { ActivityFeed } from "@/components/activity-feed";
-import { LiveDot } from "@/components/status";
-import { useTicketSheet } from "@/components/ticket-sheet";
-import { Card, CardContent } from "@/components/ui/card";
+import { MessageSquarePlus } from "lucide-react";
+import { Hint } from "@/components/hint";
+import { FirstRead, InlineLink } from "@/components/list-states";
+import { Page, PageHeader, Section } from "@/components/page";
+import { buttonClass } from "@/components/ui/button";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Code } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api } from "@/lib/api";
-import { UsageCard } from "@/components/usage-card";
-import { ago, elapsed, span } from "@/lib/format";
-import { go } from "@/lib/route";
-import { presetFilter, type TicketFilter } from "@/views/tickets";
-import { cn } from "@/lib/utils";
+import { Segmented } from "@/components/ui/tabs";
+import { type Overview as OverviewResponse, api } from "@/lib/api";
+import { inboxOf } from "@/lib/api/overview";
+import { type Route, go, href, usePart } from "@/lib/route";
+import { healthLine } from "@/lib/words/health";
+import { inboxSentence } from "@/lib/words/reasons";
+import { ATTENTION } from "@/components/shell/status-line";
+import { HealthParts } from "@/views/overview/health";
+import { WorkingNow } from "@/views/overview/now";
+import { Outcomes } from "@/views/overview/outcomes";
+import { PinnedPanels } from "@/views/overview/panels";
+import { Queue } from "@/views/overview/queue";
+import { Recovery } from "@/views/overview/recovery";
+import { Setup, setupOpen } from "@/views/overview/setup";
+import { toRecover, Trouble } from "@/views/overview/trouble";
+import { ModelUsage } from "@/views/overview/usage";
 
-/** A number that counts to its new value. */
-const Count = ({ value }: { value: number }) => {
-    const motionValue = useMotionValue(value);
-    const shown = useTransform(motionValue, (current) => Math.round(current));
-
-    useEffect(() => {
-        const controls = animate(motionValue, value, {
-            duration: 0.5,
-            ease: "easeOut",
-        });
-
-        return () => controls.stop();
-    }, [motionValue, value]);
-
-    return <motion.span>{shown}</motion.span>;
-};
-
-const Attention = ({
-    icon,
-    tone,
-    title,
-    detail,
-    onClick,
-}: {
-    icon: ReactNode;
-    tone: string;
-    title: string;
-    detail: string;
-    onClick?: () => void;
-}) => (
-    <motion.button
-        layout
-        type="button"
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.97 }}
-        whileHover={{ y: -2 }}
-        whileTap={{ scale: 0.99 }}
-        onClick={onClick}
-        className="flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left shadow-xs transition-shadow hover:shadow-md"
-    >
-        <span
-            className={cn(
-                "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4",
-                tone
-            )}
-        >
-            {icon}
-        </span>
-        <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">{title}</span>
-            <span className="block truncate text-sm text-muted-foreground">
-                {detail}
-            </span>
-        </span>
-    </motion.button>
+/** What automatic work does, in a person's words. The recorded mode is the hint. */
+const MODE_WORDS = new Map<string, string>(
+    Object.entries({
+        off: "haumea starts no work by itself",
+        observe:
+            "haumea records what it would start by itself, and starts nothing",
+        auto: "haumea starts the work its rules allow by itself",
+    })
 );
 
-export const Overview = () => {
-    const sheet = useTicketSheet();
+/** The secondary facts in one line, which opens: how the parts are, what the models cost, the Policy in use. */
+const System = ({ data }: { data: OverviewResponse }) => (
+    <Section title="System">
+        <p className="max-w-measure py-1 text-sm text-ink-2">
+            <Hint
+                text={`The Policy's mode is ${data.policy.mode}.`}
+                className="text-ink"
+            >
+                {(MODE_WORDS.get(data.policy.mode) ?? data.policy.mode)
+                    .charAt(0)
+                    .toUpperCase() +
+                    (
+                        MODE_WORDS.get(data.policy.mode) ?? data.policy.mode
+                    ).slice(1)}
+            </Hint>{" "}
+            (
+            <InlineLink href={href("policy", "work")}>
+                Automatic work
+            </InlineLink>
+            ).
+        </p>
+        <HealthParts health={data.health} now={data.now} />
+        <Disclosure summary="Model usage">
+            <div className="pl-5">
+                <ModelUsage />
+            </div>
+        </Disclosure>
+        <Disclosure summary="The Policy that applies now">
+            <p className="py-1 pl-5 text-sm text-ink-2">
+                Its revisions are in{" "}
+                <InlineLink href={href("policy", "revisions")}>
+                    Policy › Revisions
+                </InlineLink>
+                . The version a record names is{" "}
+                <Code>{data.policy.version}</Code>.
+            </p>
+        </Disclosure>
+    </Section>
+);
 
-    const { data } = useQuery({
+/** The inbox: trouble, setup, the queue, work in progress, outcomes, then the secondary facts. */
+const Inbox = ({ data }: { data: OverviewResponse }) => {
+    const inbox = inboxOf(data);
+    const setup = data.setup ?? [];
+
+    return (
+        <>
+            <Trouble overview={data} />
+            {setupOpen(data.setup) && <Setup steps={setup} />}
+            <Queue items={inbox.items} counts={inbox.counts} />
+            <WorkingNow />
+            <Outcomes above={inbox.items.map((item) => item.id)} />
+            <System data={data} />
+            <PinnedPanels />
+        </>
+    );
+};
+
+/** Shows the inbox, or Recovery when the address names it. */
+export const Overview = ({ route }: { route: Route }) => {
+    const overview = useQuery({
         queryKey: ["overview"],
         queryFn: api.overview,
         refetchInterval: 3000,
     });
 
-    const open = useQuery({
-        queryKey: ["tickets", "open"],
-        queryFn: () => api.tickets("open"),
-        refetchInterval: 3000,
-    });
+    usePart(ATTENTION);
 
-    if (data === undefined)
-        return (
-            <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-8">
-                <Skeleton className="h-24 w-full rounded-xl" />
-                <Skeleton className="h-28 w-full rounded-xl" />
-            </div>
-        );
-
-    const loops = Object.entries(data.health);
-    const failed = loops.filter(([, entry]) => entry.state !== "ok");
-
-    const quiet =
-        failed.length +
-            data.approvals.length +
-            data.needsPerson.length +
-            data.uncertain.length +
-            data.stuckMessages.length ===
-        0;
-
-    const started = Math.min(...loops.map(([, entry]) => entry.since));
-
-    const working = (open.data ?? []).filter(
-        (row) => row.waiting.on === "worker"
-    );
-
-    const stats: [string, number, string, TicketFilter][] = [
-        ["Open Tickets", data.counts.open, "", "all"],
-        [
-            "Need a person",
-            data.counts.person,
-            data.counts.person > 0 ? "text-amber-500" : "",
-            "person",
-        ],
-        [
-            "Agent works",
-            data.counts.worker,
-            data.counts.worker > 0 ? "text-sky-500" : "",
-            "worker",
-        ],
-        ["Wait for an event", data.counts.event, "", "event"],
-        ["Ended", data.counts.ended, "", "ended"],
-    ];
+    const { data } = overview;
+    const recovery = route.path[0] === "recovery";
+    const stuck = data === undefined ? 0 : toRecover(data);
 
     return (
-        <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-8">
-            <header className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        Overview
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        {failed.length > 0
-                            ? "A background loop failed."
-                            : data.counts.worker > 0
-                              ? `${data.counts.worker} agent${data.counts.worker === 1 ? " works" : "s work"} now.`
-                              : "haumea is idle."}{" "}
-                        {loops.length > 0 &&
-                            `Its loops run for ${span(data.now - started)}.`}
-                    </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    <button
-                        type="button"
-                        onClick={() => go("settings")}
-                        className="rounded-full border px-2.5 py-1 transition-colors hover:bg-muted"
-                    >
-                        accept mode{" "}
-                        <span className="font-medium text-foreground">
-                            {data.policy.mode}
-                        </span>
-                    </button>
-                    <span className="rounded-full border px-2.5 py-1 font-mono">
-                        {data.policy.version}
-                    </span>
-                </div>
-            </header>
+        <Page>
+            <PageHeader
+                title="Overview"
+                description={
+                    data === undefined
+                        ? undefined
+                        : // Both truths in one sentence: what needs a person, and how haumea itself is.
+                          `${inboxSentence(inboxOf(data).counts)}. ${healthLine(data.health, data.now, data.counts.worker)}`
+                }
+                action={
+                    <a href={href("ask")} className={buttonClass("primary")}>
+                        <MessageSquarePlus /> New request
+                    </a>
+                }
+            >
+                <Segmented
+                    aria-label="Part of the Overview"
+                    value={recovery ? "recovery" : "inbox"}
+                    onValueChange={(part) =>
+                        part === "recovery"
+                            ? go("overview", "recovery")
+                            : go("overview")
+                    }
+                    options={[
+                        { value: "inbox", label: "Inbox" },
+                        {
+                            value: "recovery",
+                            label:
+                                stuck > 0 ? `Recovery · ${stuck}` : "Recovery",
+                        },
+                    ]}
+                />
+            </PageHeader>
 
-            <section className="space-y-2">
-                <AnimatePresence mode="popLayout">
-                    {quiet && (
-                        <motion.div
-                            key="quiet"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className="flex items-center gap-3 rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground"
-                        >
-                            <CircleCheck className="size-4 text-emerald-500" />
-                            Nothing needs a person now.
-                        </motion.div>
-                    )}
-                    {failed.map(([name, entry]) => (
-                        <Attention
-                            key={`health-${name}`}
-                            icon={<TriangleAlert />}
-                            tone="bg-red-500/15 text-red-500"
-                            title={`The ${name} loop failed ${ago(entry.since)}`}
-                            detail={entry.detail}
-                        />
-                    ))}
-                    {data.approvals.map((request) => (
-                        <Attention
-                            key={request.id}
-                            icon={<ShieldQuestion />}
-                            tone="bg-amber-500/15 text-amber-500"
-                            title={`Approval wanted: ${request.tool}`}
-                            detail={request.summary}
-                            onClick={() => sheet.open(request.ticketId)}
-                        />
-                    ))}
-                    {data.needsPerson.map((row) => (
-                        <Attention
-                            key={row.id}
-                            icon={<ShieldQuestion />}
-                            tone="bg-amber-500/15 text-amber-500"
-                            title={row.title}
-                            detail={row.waiting.action}
-                            onClick={() => sheet.open(row.id)}
-                        />
-                    ))}
-                    {data.uncertain.map((row) => (
-                        <Attention
-                            key={`uncertain-${row.id}`}
-                            icon={<TriangleAlert />}
-                            tone="bg-red-500/15 text-red-500"
-                            title={`${row.uncertain} tool call(s) with an unknown outcome`}
-                            detail={row.title}
-                            onClick={() => sheet.open(row.id)}
-                        />
-                    ))}
-                    {data.stuckMessages.length > 0 && (
-                        <Attention
-                            key="stuck"
-                            icon={<MailWarning />}
-                            tone="bg-amber-500/15 text-amber-500"
-                            title={`${data.stuckMessages.length} message(s) did not go out`}
-                            detail="Open Queues to see why"
-                            onClick={() => go("queues")}
-                        />
-                    )}
-                </AnimatePresence>
-            </section>
-
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                {stats.map(([label, value, tone, filter], index) => (
-                    <motion.button
-                        key={label}
-                        type="button"
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.04 * index }}
-                        whileHover={{ y: -2 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => {
-                            presetFilter(filter);
-                            go("tickets");
-                        }}
-                        className="rounded-xl border bg-card p-4 text-left shadow-xs transition-shadow hover:shadow-md"
-                    >
-                        <div
-                            className={cn(
-                                "text-3xl font-semibold tabular-nums",
-                                tone
-                            )}
-                        >
-                            <Count value={value} />
+            {recovery ? (
+                <Recovery />
+            ) : data === undefined ? (
+                <FirstRead what="the Overview" query={overview}>
+                    {/* The place of the queue and of the first rows, so nothing moves when they come. */}
+                    <div className="space-y-8">
+                        <div className="space-y-2">
+                            <Skeleton className="h-5 w-48" />
+                            <Skeleton className="h-44 w-full rounded-lg" />
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                            {label}
+                        <div className="space-y-2">
+                            <Skeleton className="h-5 w-24" />
+                            <Skeleton className="h-12 w-full" />
+                            <Skeleton className="h-12 w-full" />
+                            <Skeleton className="h-12 w-full" />
                         </div>
-                    </motion.button>
-                ))}
-            </div>
-
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-                <div className="space-y-6">
-                    {working.length > 0 && (
-                        <section className="space-y-3">
-                            <h2 className="text-sm font-medium">Working now</h2>
-                            <div className="space-y-2">
-                                {working.map((row) => (
-                                    <motion.button
-                                        key={row.id}
-                                        layout
-                                        type="button"
-                                        whileHover={{ y: -1 }}
-                                        onClick={() => sheet.open(row.id)}
-                                        className="flex w-full items-center gap-3 rounded-xl border bg-card px-4 py-3 text-left"
-                                    >
-                                        <LiveDot tone="busy" />
-                                        <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-sm font-medium">
-                                                {row.title}
-                                            </span>
-                                            <span className="block truncate text-xs text-muted-foreground">
-                                                {row.waiting.action}
-                                            </span>
-                                        </span>
-                                        {row.activity?.tool !== undefined && (
-                                            <span className="flex shrink-0 items-center gap-1.5 font-mono text-xs text-muted-foreground">
-                                                <RefreshCw className="size-3 animate-spin" />
-                                                {row.activity.tool.name}{" "}
-                                                {elapsed(
-                                                    row.activity.tool.since
-                                                )}
-                                            </span>
-                                        )}
-                                    </motion.button>
-                                ))}
-                            </div>
-                        </section>
-                    )}
-
-                    <ActivityFeed />
-                </div>
-
-                <aside className="space-y-4">
-                    <UsageCard />
-
-                    <Card>
-                        <CardContent className="space-y-3">
-                            <span className="text-sm font-medium">
-                                Background loops
-                            </span>
-                            {loops.map(([name, entry]) => (
-                                <div
-                                    key={name}
-                                    className="flex items-center gap-2.5 text-sm"
-                                    title={entry.detail}
-                                >
-                                    <LiveDot
-                                        tone={
-                                            entry.state === "ok"
-                                                ? "ok"
-                                                : "error"
-                                        }
-                                    />
-                                    <span>{name}</span>
-                                    <span className="ml-auto text-xs text-muted-foreground">
-                                        {entry.state === "ok"
-                                            ? `runs for ${span(data.now - entry.since)}`
-                                            : `${entry.state === "degraded" ? "degraded" : "failed"} ${ago(entry.since)}`}
-                                    </span>
-                                </div>
-                            ))}
-                        </CardContent>
-                    </Card>
-
-                    <Card
-                        className="cursor-pointer transition-shadow hover:shadow-md"
-                        onClick={() => go("queues")}
-                    >
-                        <CardContent className="space-y-2">
-                            <span className="text-sm font-medium">
-                                Work that waits to run
-                            </span>
-                            {Object.keys(data.effects).length === 0 && (
-                                <p className="text-xs text-muted-foreground">
-                                    The queue is empty.
-                                </p>
-                            )}
-                            {Object.entries(data.effects).map(
-                                ([kind, queue]) => (
-                                    <div
-                                        key={kind}
-                                        className="flex justify-between text-sm"
-                                    >
-                                        <span>{kind}</span>
-                                        <span className="text-xs text-muted-foreground">
-                                            {queue.waiting} wait
-                                            {queue.failing > 0 &&
-                                                ` · ${queue.failing} retry`}
-                                            {queue.parked > 0 &&
-                                                ` · ${queue.parked} parked`}
-                                        </span>
-                                    </div>
-                                )
-                            )}
-                        </CardContent>
-                    </Card>
-                </aside>
-            </div>
-        </div>
+                    </div>
+                </FirstRead>
+            ) : (
+                <Inbox data={data} />
+            )}
+        </Page>
     );
 };

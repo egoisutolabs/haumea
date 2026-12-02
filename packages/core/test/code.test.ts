@@ -3,14 +3,13 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Deferred, Effect, Queue, Ref, type Schema } from "effect";
 import { Prompt, type Response } from "effect/ai";
-import type { ToolArgs } from "../src/agent/tool.ts";
+import { type ToolArgs, bounded } from "../src/agent/tool.ts";
 import type { Ticket } from "../src/core/models/ticket.ts";
 import type { PolicyConfig } from "../src/core/policy/config.ts";
 import { INTERRUPTED } from "../src/executor/agent.ts";
 import { MANDATE_GONE } from "../src/executor/guard.ts";
-import { bounded } from "../src/agent/tool.ts";
-import { formatScriptResult } from "../src/executor/code-output.ts";
-import { scriptDeclarations } from "../src/executor/code-sandbox.ts";
+import { formatScriptResult } from "../src/executor/code/tool.ts";
+import { scriptDeclarations } from "../src/executor/code/sandbox.ts";
 import { agentHarness } from "./support/agent.ts";
 
 const policy: PolicyConfig = {

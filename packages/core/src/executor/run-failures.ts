@@ -2,10 +2,12 @@
 // what the agent and a person read about them.
 import { Duration, Effect, Result } from "effect";
 import type { AiError } from "effect/ai";
+import { plainFailure } from "../llm/health.ts";
 
 /** How often a run that failed for a passing reason goes on by itself, and its first wait, doubled each time (dsh). */
 export const TRANSIENT_TRIES = 3;
 
+/** The first wait before a failed run goes on. */
 export const TRANSIENT_BACKOFF = "15 seconds";
 
 /** What the agent reads when its run goes on after a failure that passed (dsh `resumeAfter`). */
@@ -29,7 +31,7 @@ export const failureText = (error: AiError.AiError): string => {
 
     return error.isRetryable
         ? "I could not reach the model: it was not available for some minutes. The work stopped where it was. Retry this Ticket when the model answers again."
-        : `The model refused my request (${error.reason._tag}), so I stopped. This needs a person: the cause is in the log of haumea.`;
+        : `I stopped, because the model did not take my request. ${plainFailure(error)} Then retry this Ticket.`;
 };
 
 /**
@@ -58,7 +60,7 @@ export const goingOn = <A, R>(
             yield* Effect.logWarning("run failed; it goes on", {
                 ticket: ticketId,
                 tries,
-                error: result.failure.message.slice(0, 500),
+                error: plainFailure(result.failure),
             });
             yield* Effect.sleep(
                 Duration.times(

@@ -9,9 +9,10 @@ import type { AcceptMode, PolicyConfig } from "../src/core/policy/config.ts";
 import {
     attachRefusal,
     judge,
-    Judgement,
+    type Judgement,
     stopRefusal,
 } from "../src/core/policy/judge.ts";
+import { refusalSentence } from "../src/core/policy/reasons.ts";
 import { Assessment } from "../src/core/ports.ts";
 import { engineHarness } from "./support/harness.ts";
 
@@ -84,14 +85,7 @@ const accept = (rules: ReadonlyArray<string>) =>
     });
 
 /** The kind of a judgement, for a table row. */
-const kind = (judged: Judgement): string =>
-    Judgement.$match(judged, {
-        Open: () => "Open",
-        Attach: () => "Attach",
-        Stop: () => "Stop",
-        Ignore: () => "Ignore",
-        Reply: () => "Reply",
-    });
+const kind = (judged: Judgement): string => judged._tag;
 
 describe("judgement", () => {
     it("opens an explicit request in every mode, with the person's words and no rules", () => {
@@ -128,7 +122,7 @@ describe("judgement", () => {
 
             expect([mode, rules, kind(judged)]).toEqual([mode, rules, tag]);
 
-            if (Judgement.$is("Ignore")(judged))
+            if (judged._tag === "Ignore")
                 expect([mode, rules, judged.wouldAccept]).toEqual([
                     mode,
                     rules,
@@ -145,7 +139,73 @@ describe("judgement", () => {
             mandate: { strength: "inferred", rules: ["ci"] },
         });
         expect(
-            "evidence" in (Judgement.$is("Open")(opened) ? opened.mandate : {})
+            "evidence" in (opened._tag === "Open" ? opened.mandate : {})
+        ).toBe(false);
+    });
+
+    it("gives an accept that the Policy turns into an ignore the Policy's own reason, and keeps the model's assessment apart", () => {
+        const said = { outcome: "accept", reason: "asked" };
+
+        const table: ReadonlyArray<
+            readonly [AcceptMode, ReadonlyArray<string>, string]
+        > = [
+            [
+                "auto",
+                ["old"],
+                "The assessor accepted this event under the rule old, which is not enabled in the Policy. haumea policy rule list shows the rules.",
+            ],
+            [
+                "auto",
+                [],
+                "The assessor accepted this event and named none of the enabled rules (ci), so no rule permits the work. A Ticket that no person asked for opens only under a rule the assessor names.",
+            ],
+            ["observe", ["ci"], "mode_observe"],
+            ["off", ["ci"], "mode_off"],
+        ];
+
+        for (const [mode, rules, reason] of table)
+            expect([
+                mode,
+                rules,
+                judge(accept(rules), inferred, policy(mode)),
+            ]).toMatchObject([
+                mode,
+                rules,
+                { _tag: "Ignore", reason, assessed: said },
+            ]);
+
+        // Each code has a sentence that names the place to change it; the model's reason is never the Decision's.
+        // The code `no_enabled_rule` is for a Policy with no enabled rule at all, in every mode.
+        const none = { ...policy("auto"), rules: [] };
+
+        expect(judge(accept([]), inferred, none)).toMatchObject({
+            _tag: "Ignore",
+            reason: "no_enabled_rule",
+            assessed: said,
+        });
+        // The sentence names the command first, the dashboard second, and never the config file.
+        expect(refusalSentence("no_enabled_rule", event)).toBe(
+            "No rule of the Policy is enabled, so haumea starts no work from an event by itself. Add a rule: haumea policy rule add <id> --when source=github, or enable one: haumea policy rule enable <id> (haumea policy rule list shows the rules). The dashboard's Policy page does the same."
+        );
+        expect(refusalSentence("mode_observe", undefined)).toContain(
+            "haumea policy mode auto"
+        );
+        // A refusal by the rule filters keeps the model's assessment too.
+        expect(
+            judge(
+                accept(["old"]),
+                { ...inferred, rules: ["ci"] },
+                policy("auto")
+            )
+        ).toMatchObject({ assessed: said });
+        // The model's own ignore is no override: nothing to keep apart.
+        expect(
+            "assessed" in
+                judge(
+                    Assessment.Ignore({ reason: "noise" }),
+                    inferred,
+                    policy("auto")
+                )
         ).toBe(false);
     });
 

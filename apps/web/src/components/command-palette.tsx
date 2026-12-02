@@ -1,42 +1,44 @@
-// The command palette (Cmd or Ctrl and K): go to a view, open a Ticket or a conversation by its words, change the
-// theme. Every place of the dashboard is two keys away.
+// Owns the command palette: every destination and section of the dashboard, the main actions, each Ticket and
+// each conversation, in one search. It is ui-sdk's Command inside a Dialog.
 import { useQuery } from "@tanstack/react-query";
 import {
-    ListChecks,
+    ArrowRight,
+    CornerDownRight,
+    Keyboard,
+    ListTodo,
+    MessageSquare,
     MessageSquarePlus,
-    MessagesSquare,
+    Play,
     SunMoon,
 } from "lucide-react";
-import type { ReactNode } from "react";
-import { WaitBadge } from "@/components/status";
-import { useTicketSheet } from "@/components/ticket-sheet";
+import { InspectEntries } from "@/components/palette/inspect";
+import { PaletteText } from "@/components/palette/text";
+import { State } from "@/components/state";
+import { THEME_WORDS } from "@/components/shell/theme-switch";
 import {
     Command,
-    CommandDialog,
+    CommandAside,
     CommandEmpty,
     CommandGroup,
     CommandInput,
     CommandItem,
     CommandList,
-    CommandShortcut,
 } from "@/components/ui/command";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Kbd } from "@/components/ui/kbd";
+import { toast } from "@/components/ui/toast";
+import { ticketState } from "@/components/work-row";
 import { api } from "@/lib/api";
+import { DESTINATIONS } from "@/lib/destinations";
 import { ago } from "@/lib/format";
-import { go, type View } from "@/lib/route";
+import { go } from "@/lib/route";
 import { nextTheme, setTheme, useTheme } from "@/lib/theme";
 
-export const CommandPalette = ({
-    open,
-    onOpenChange,
-    views,
-}: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    views: { view: View; label: string; icon: ReactNode }[];
-}) => {
-    const sheet = useTicketSheet();
-    const theme = useTheme();
+/** How many ended Tickets the palette holds: the newest ones. Work searches all of them. */
+const ENDED_LISTED = 40;
 
+/** Loads Tickets and conversations while the palette is open. */
+const usePaletteEntries = (open: boolean) => {
     const tickets = useQuery({
         queryKey: ["tickets", "open"],
         queryFn: () => api.tickets("open"),
@@ -55,100 +57,218 @@ export const CommandPalette = ({
         enabled: open,
     });
 
+    return {
+        rows: [
+            ...(tickets.data ?? []),
+            ...(ended.data ?? []).slice().reverse().slice(0, ENDED_LISTED),
+        ],
+        conversations: conversations.data ?? [],
+    };
+};
+
+/** Retries the paused work and says in a notice what came of it. */
+const retryPaused = async (): Promise<void> => {
+    const done = await api.unpark();
+
+    if (done.done) toast.success("The paused work runs again");
+    else toast.error(done.why ?? done.error ?? "Nothing is paused");
+};
+
+/** Searches the destinations, their sections, the actions, the Tickets and the conversations. */
+export const CommandPalette = ({
+    open,
+    onOpenChange,
+    showShortcuts,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    /** Opens the list of the keyboard shortcuts. */
+    showShortcuts: () => void;
+}) => {
+    const theme = useTheme();
+    const { rows, conversations } = usePaletteEntries(open);
+
     const run = (action: () => void) => () => {
         onOpenChange(false);
         action();
     };
 
-    const rows = [
-        ...(tickets.data ?? []),
-        ...(ended.data ?? []).slice().reverse().slice(0, 30),
-    ];
-
     return (
-        <CommandDialog
-            open={open}
-            onOpenChange={onOpenChange}
-            title="Go to"
-            description="Search the views, the Tickets and the conversations."
-        >
-            <Command>
-                <CommandInput placeholder="Go to a view, a Ticket, a conversation…" />
-                <CommandList>
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent
+                closeButton={false}
+                aria-describedby={undefined}
+                className="top-[14vh] w-[min(36rem,calc(100vw-2rem))] overflow-hidden p-0"
+            >
+                <DialogTitle className="sr-only">Search and go to</DialogTitle>
+                {/* The words a person types must be in the entry: a loose match would list every Ticket. */}
+                <Command filter="contains">
+                    <CommandInput
+                        // Escape closes the palette at the first press, as its footer says, also with words
+                        // in the field.
+                        onKeyDownCapture={(event) => {
+                            if (event.key !== "Escape") return;
+
+                            event.preventDefault();
+                            event.stopPropagation();
+                            onOpenChange(false);
+                        }}
+                        aria-label="Search the places, the Tickets and the conversations"
+                        placeholder="Go to a place, a Ticket, a conversation…"
+                    />
                     <CommandEmpty>Nothing has these words.</CommandEmpty>
-                    <CommandGroup heading="Views">
-                        {views.map((item, index) => (
-                            <CommandItem
-                                key={item.view}
-                                value={`view ${item.label}`}
-                                onSelect={run(() => go(item.view))}
-                            >
-                                {item.icon}
-                                {item.label}
-                                <CommandShortcut>{index + 1}</CommandShortcut>
-                            </CommandItem>
-                        ))}
-                    </CommandGroup>
-                    <CommandGroup heading="Actions">
-                        <CommandItem
-                            value="new conversation ask haumea"
-                            onSelect={run(() => go("ask"))}
-                        >
-                            <MessageSquarePlus />
-                            Ask haumea in a new conversation
-                        </CommandItem>
-                        <CommandItem
-                            value="theme light dark system"
-                            onSelect={() => setTheme(nextTheme(theme))}
-                        >
-                            <SunMoon />
-                            Theme: {theme}
-                        </CommandItem>
-                    </CommandGroup>
-                    {rows.length > 0 && (
-                        <CommandGroup heading="Tickets">
-                            {rows.map((row) => (
+                    <CommandList>
+                        <CommandGroup heading="Go to">
+                            {DESTINATIONS.map((destination, index) => (
                                 <CommandItem
-                                    key={row.id}
-                                    value={`ticket ${row.title} ${row.actor} ${row.id}`}
-                                    onSelect={run(() => sheet.open(row.id))}
+                                    key={destination.view}
+                                    value={`go ${destination.view}`}
+                                    label={destination.label}
+                                    keywords={[destination.does]}
+                                    onSelect={run(() => go(destination.view))}
                                 >
-                                    <ListChecks />
-                                    <span className="min-w-0 flex-1 truncate">
-                                        {row.title}
+                                    <ArrowRight />
+                                    <PaletteText className="shrink-0" />
+                                    <span className="truncate text-sm text-ink-3">
+                                        {destination.does}
                                     </span>
-                                    {row.open ? (
-                                        <WaitBadge on={row.waiting.on} />
-                                    ) : (
-                                        <span className="text-xs text-muted-foreground">
-                                            ended {ago(row.ended?.at)}
+                                    <CommandAside>
+                                        <Kbd>{index + 1}</Kbd>
+                                    </CommandAside>
+                                </CommandItem>
+                            ))}
+                            {DESTINATIONS.flatMap((destination) =>
+                                destination.sections.map((section) => (
+                                    <CommandItem
+                                        key={`${destination.view}/${section.path}`}
+                                        value={`go ${destination.view}/${section.path}`}
+                                        label={section.label}
+                                        keywords={[
+                                            destination.label,
+                                            ...section.keywords,
+                                        ]}
+                                        onSelect={run(() =>
+                                            go(destination.view, section.path)
+                                        )}
+                                    >
+                                        <CornerDownRight />
+                                        {/* The breadcrumb of a section: its destination, then its name. */}
+                                        <span className="text-ink-3">
+                                            {destination.label}
                                         </span>
-                                    )}
-                                </CommandItem>
-                            ))}
+                                        <PaletteText />
+                                    </CommandItem>
+                                ))
+                            )}
                         </CommandGroup>
-                    )}
-                    {(conversations.data ?? []).length > 0 && (
-                        <CommandGroup heading="Conversations">
-                            {(conversations.data ?? []).map((entry) => (
-                                <CommandItem
-                                    key={entry.id}
-                                    value={`conversation ${entry.title} ${entry.id}`}
-                                    onSelect={run(() => go("ask", entry.id))}
-                                >
-                                    <MessagesSquare />
-                                    <span className="min-w-0 flex-1 truncate">
-                                        {entry.title}
-                                    </span>
-                                    <span className="text-xs text-muted-foreground">
-                                        {ago(entry.at)}
-                                    </span>
-                                </CommandItem>
-                            ))}
+                        <CommandGroup heading="Do">
+                            <CommandItem
+                                value="do new request"
+                                label="New request: ask haumea in a new conversation"
+                                keywords={["ask", "message", "conversation"]}
+                                onSelect={run(() => go("ask"))}
+                            >
+                                <MessageSquarePlus />
+                                New request
+                            </CommandItem>
+                            <CommandItem
+                                value="do retry paused"
+                                label="Retry the paused work"
+                                keywords={["parked", "queues", "recovery"]}
+                                onSelect={run(() => void retryPaused())}
+                            >
+                                <Play />
+                                Retry the paused work
+                            </CommandItem>
+                            <CommandItem
+                                value="do shortcuts"
+                                label="Show the keyboard shortcuts"
+                                keywords={["keys", "help"]}
+                                onSelect={run(showShortcuts)}
+                            >
+                                <Keyboard />
+                                Show the keyboard shortcuts
+                                <CommandAside>
+                                    <Kbd>?</Kbd>
+                                </CommandAside>
+                            </CommandItem>
+                            <CommandItem
+                                value="do theme"
+                                label="Change the theme"
+                                keywords={["light", "dark", "system"]}
+                                onSelect={(event) => {
+                                    // The palette stays open: a person sees the theme change and may go on.
+                                    event.preventDefault();
+                                    setTheme(nextTheme(theme));
+                                }}
+                            >
+                                <SunMoon />
+                                {THEME_WORDS[theme]}
+                            </CommandItem>
                         </CommandGroup>
-                    )}
-                </CommandList>
-            </Command>
-        </CommandDialog>
+                        <InspectEntries open={open} run={run} />
+                        {rows.length > 0 && (
+                            <CommandGroup heading="Work">
+                                {rows.map((row) => (
+                                    <CommandItem
+                                        key={row.id}
+                                        value={`work ${row.id}`}
+                                        label={row.title}
+                                        keywords={[
+                                            row.actor,
+                                            row.id,
+                                            row.latest?.text ?? "",
+                                        ]}
+                                        onSelect={run(() => go("work", row.id))}
+                                    >
+                                        <ListTodo />
+                                        <PaletteText className="flex-1" />
+                                        <CommandAside className="flex items-center gap-3">
+                                            <State {...ticketState(row)} />
+                                            {row.ended !== undefined &&
+                                                ago(row.ended.at)}
+                                        </CommandAside>
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        )}
+                        {conversations.length > 0 && (
+                            <CommandGroup heading="Conversations">
+                                {conversations.map((entry) => (
+                                    <CommandItem
+                                        key={entry.id}
+                                        value={`conversation ${entry.id}`}
+                                        label={entry.title}
+                                        keywords={[entry.id]}
+                                        onSelect={run(() =>
+                                            go("ask", entry.id)
+                                        )}
+                                    >
+                                        <MessageSquare />
+                                        <span className="min-w-0 flex-1 truncate">
+                                            {entry.title}
+                                        </span>
+                                        <CommandAside>
+                                            {ago(entry.at)}
+                                        </CommandAside>
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        )}
+                    </CommandList>
+                    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2 text-xs text-ink-3">
+                        <span>
+                            <Kbd>↑</Kbd> <Kbd>↓</Kbd> move
+                        </span>
+                        <span>
+                            <Kbd>Enter</Kbd> choose
+                        </span>
+                        <span>
+                            <Kbd>Esc</Kbd> close
+                        </span>
+                    </p>
+                </Command>
+            </DialogContent>
+        </Dialog>
     );
 };

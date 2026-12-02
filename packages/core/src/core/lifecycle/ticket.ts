@@ -1,13 +1,13 @@
-// Opening, ending, resuming and replacing: the Ticket-level steps of the lifecycle.
-// Over 150 lines: the four steps are one set, each short, and they share the same helpers.
+// Opening, ending, resuming and replacing: the Ticket-level steps of the lifecycle. Opening constructs an accepted
+// Ticket with its first Assignment, Inputs and launch obligation.
 import type { Assignment } from "../models/assignment.ts";
 import type { Mandate } from "../models/mandate.ts";
 import type { ChannelRef } from "../models/refs.ts";
-import type { Ticket, TicketEnd, TicketInput } from "../models/ticket.ts";
+import type { Ticket, TicketInput, TicketEnd } from "../models/ticket.ts";
+import { next, Step, Work, refused } from "./step.ts";
 import { current, isLive, newAssignment } from "./assignment.ts";
 import { addInput } from "./execution.ts";
 import { RECOVERY_NOTE } from "./restart.ts";
-import { next, refused, Step, Work } from "./step.ts";
 import { cancelWaits, withoutWait } from "./waiting.ts";
 
 /** What an accepted Eval knows about the Ticket it opens. */

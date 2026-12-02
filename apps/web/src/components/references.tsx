@@ -1,10 +1,9 @@
 // The evidence of a result as numbered references, as the posted result lists them. A reference opens the raw result
-// of its call, with the quoted words marked, so a person checks the fact against what the tool gave.
-import { ChevronRight } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+// of its call, with the quoted words marked, so a person checks the fact against what the tool gave; its number
+// leads to the call in the trace.
 import type { CitedSource, Evidence } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Code } from "@/components/ui/kbd";
 
 /** The raw result in three parts around the quote, when it holds the quote as it is written. */
 const around = (text: string, quote: string | undefined) => {
@@ -23,13 +22,13 @@ const Raw = ({ source, quote }: { source: CitedSource; quote?: string }) => {
     const parts = around(source.text, quote);
 
     return (
-        <pre className="max-h-72 overflow-auto rounded-md bg-muted p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-foreground">
+        <pre className="max-h-72 overflow-auto rounded-md bg-sunken p-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink">
             {parts === undefined ? (
                 source.text
             ) : (
                 <>
                     {parts.before}
-                    <mark className="rounded-sm bg-amber-300/70 px-0.5 text-foreground dark:bg-amber-400/40">
+                    <mark className="rounded-sm bg-signal-soft px-0.5 text-ink">
                         {parts.quote}
                     </mark>
                     {parts.after}
@@ -39,102 +38,120 @@ const Raw = ({ source, quote }: { source: CitedSource; quote?: string }) => {
     );
 };
 
-const Reference = ({
+/** What one reference says: the claim, the call it rests on, and the words of the result that show it. */
+const Claim = ({
     entry,
-    number,
     source,
 }: {
     entry: Evidence;
-    number: number;
-    source?: CitedSource;
+    source?: CitedSource | undefined;
 }) => {
-    const [open, setOpen] = useState(false);
     const tool = entry.tool ?? source?.tool;
     const args = entry.args ?? source?.args;
 
     return (
-        <li>
-            <button
-                type="button"
-                disabled={source === undefined}
-                onClick={() => setOpen((shown) => !shown)}
-                aria-expanded={open}
-                className={cn(
-                    "flex w-full gap-2 rounded-md px-1.5 py-1 text-left",
-                    source !== undefined && "hover:bg-muted/60"
-                )}
-            >
-                <span className="shrink-0 font-mono text-foreground tabular-nums">
-                    [{number}]
-                </span>
-                <span className="min-w-0 flex-1 space-y-0.5">
-                    <span className="block text-foreground">{entry.claim}</span>
-                    {tool !== undefined && (
-                        <span className="block font-mono text-[11px] break-all">
+        <span className="flex min-w-0 flex-1 gap-2 text-left">
+            <span className="min-w-0 flex-1 space-y-0.5">
+                <span className="block text-ink">{entry.claim}</span>
+                {tool !== undefined && (
+                    <span className="block">
+                        <Code>
                             {tool}
                             {args !== undefined && args !== "{}" && ` ${args}`}
-                        </span>
-                    )}
-                    {entry.quote !== undefined && (
-                        <span className="block border-l-2 pl-2 font-mono text-[11px] break-words">
-                            {entry.quote}
-                        </span>
-                    )}
-                    {entry.quote === undefined && (
-                        <span className="block text-amber-600 dark:text-amber-400">
-                            No quote: the host did not check this claim against
-                            the result.
-                        </span>
-                    )}
-                </span>
-                {source !== undefined && (
-                    <ChevronRight
-                        className={cn(
-                            "mt-0.5 size-3.5 shrink-0 transition-transform",
-                            open && "rotate-90"
-                        )}
-                    />
+                        </Code>
+                    </span>
                 )}
-            </button>
-            <AnimatePresence initial={false}>
-                {open && source !== undefined && (
-                    <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.18 }}
-                        className="overflow-hidden pl-7"
-                    >
-                        <p className="py-1 text-[11px]">
-                            The whole result of the call
-                            {source.failed && " (the call failed)"}:
-                        </p>
-                        <Raw source={source} quote={entry.quote} />
-                    </motion.div>
+                {entry.quote !== undefined && (
+                    <span className="block border-l-2 border-line-strong pl-2 font-mono text-xs break-words text-ink-2">
+                        {entry.quote}
+                    </span>
                 )}
-            </AnimatePresence>
-        </li>
+                {entry.quote === undefined && (
+                    <span className="block text-ink-2">
+                        No quote: the host did not check this claim against the
+                        result.
+                    </span>
+                )}
+            </span>
+        </span>
     );
 };
 
+/** The number of a reference: a link to its call in the trace when the trace has the call. */
+const RefNumber = ({
+    number,
+    to,
+}: {
+    number: number;
+    to: string | undefined;
+}) =>
+    to === undefined ? (
+        <span className="shrink-0 px-1 font-mono text-xs text-ink-3 tabular-nums">
+            [{number}]
+        </span>
+    ) : (
+        <a
+            href={to}
+            aria-label={`Evidence ${number}: show the call in the trace`}
+            className="shrink-0 rounded-sm px-1 font-mono text-xs text-ink tabular-nums underline decoration-line-strong underline-offset-4 transition-colors hover:bg-hover hover:decoration-ink"
+        >
+            [{number}]
+        </a>
+    );
+
+/**
+ * The evidence of one Report. `callHref` answers the address of a call's row in the trace, or nothing when the
+ * trace does not show the call.
+ */
 export const References = ({
     evidence,
     sources,
+    callHref = () => undefined,
 }: {
     evidence: Evidence[];
     sources: Record<string, CitedSource>;
+    callHref?: (callId: string) => string | undefined;
 }) => (
-    <div className="mt-3 border-t pt-2 text-xs text-muted-foreground">
-        <p className="px-1.5 pb-1 font-medium text-foreground">Evidence</p>
-        <ol className="space-y-0.5">
-            {evidence.map((entry, index) => (
-                <Reference
-                    key={`${entry.callId}:${index}`}
-                    entry={entry}
-                    number={index + 1}
-                    source={sources[entry.callId]}
-                />
-            ))}
+    <div className="space-y-1 text-sm">
+        <p className="text-xs text-ink-3">Evidence</p>
+        <ol className="space-y-1">
+            {evidence.map((entry, index) => {
+                const source = sources[entry.callId];
+                const claim = <Claim entry={entry} source={source} />;
+
+                return (
+                    <li
+                        key={`${entry.callId}:${index}`}
+                        className="flex min-w-0 items-start gap-1"
+                    >
+                        <span className="pt-1">
+                            <RefNumber
+                                number={index + 1}
+                                to={callHref(entry.callId)}
+                            />
+                        </span>
+                        {source === undefined ? (
+                            <div className="flex min-w-0 flex-1 py-1">
+                                {claim}
+                            </div>
+                        ) : (
+                            <Disclosure
+                                className="flex-1"
+                                summary={claim}
+                                summaryClassName="items-start [&>svg]:mt-1"
+                            >
+                                <div className="space-y-1 pt-1 pl-5">
+                                    <p className="text-xs text-ink-3">
+                                        The whole result of the call
+                                        {source.failed && " (the call failed)"}:
+                                    </p>
+                                    <Raw source={source} quote={entry.quote} />
+                                </div>
+                            </Disclosure>
+                        )}
+                    </li>
+                );
+            })}
         </ol>
     </div>
 );

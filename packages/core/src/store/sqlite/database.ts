@@ -1,9 +1,26 @@
 // The SQLite database of haumea: the file, the client and the migrations.
+import { Effect, Layer } from "effect";
+import { SqlClient } from "effect/sql";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
-import { Effect, Layer } from "effect";
-import { SqlClient } from "effect/sql";
+
+/**
+ * Approvals get the time they were asked and the time they ended; an old row keeps 0 and never reaches a feed.
+ * A Ticket's activity time now also covers its opening and its calls with an unknown outcome.
+ */
+export const activityKinds = Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+
+    yield* sql`ALTER TABLE approvals ADD COLUMN asked_at INTEGER NOT NULL DEFAULT 0`;
+    yield* sql`ALTER TABLE approvals ADD COLUMN settled_at INTEGER`;
+    yield* sql`ALTER TABLE approvals ADD COLUMN activity_at INTEGER NOT NULL DEFAULT 0`;
+    yield* sql`CREATE INDEX approvals_activity ON approvals (activity_at, id)`;
+    yield* sql`UPDATE tickets SET activity_at = MAX(
+        activity_at,
+        COALESCE(CAST(ROUND(unixepoch(json_extract(body, '$.assignments[0].createdAt'), 'subsec') * 1000) AS INTEGER), 0),
+        COALESCE((SELECT MAX(CAST(ROUND(unixepoch(json_extract(value, '$.at'), 'subsec') * 1000) AS INTEGER)) FROM json_each(tickets.body, '$.uncertain')), 0))`;
+});
 
 const migrations = {
     "0001_haumea": Effect.gen(function* () {
@@ -113,6 +130,18 @@ const migrations = {
         // What haumea keeps from one Ticket for the Tickets after it: one JSON document per row.
         yield* sql`CREATE TABLE lesson (id TEXT PRIMARY KEY, at INTEGER NOT NULL, body TEXT NOT NULL)`;
     }),
+    "0015_activity_times": Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql`ALTER TABLE decisions ADD COLUMN activity_at INTEGER NOT NULL DEFAULT 0`;
+        yield* sql`ALTER TABLE tickets ADD COLUMN activity_at INTEGER NOT NULL DEFAULT 0`;
+        yield* sql`UPDATE decisions SET activity_at = COALESCE(CAST(ROUND(unixepoch(json_extract(body, '$.at'), 'subsec') * 1000) AS INTEGER), 0)`;
+        yield* sql`UPDATE tickets SET activity_at = MAX(
+            COALESCE(CAST(ROUND(unixepoch(json_extract(body, '$.ended.at'), 'subsec') * 1000) AS INTEGER), 0),
+            COALESCE((SELECT MAX(CAST(ROUND(unixepoch(json_extract(value, '$.at'), 'subsec') * 1000) AS INTEGER)) FROM json_each(tickets.body, '$.reports')), 0))`;
+        yield* sql`CREATE INDEX decisions_activity ON decisions (activity_at, id)`;
+        yield* sql`CREATE INDEX tickets_activity ON tickets (activity_at, id)`;
+    }),
+    "0016_activity_kinds": activityKinds,
 };
 
 /** The SQLite client on one file, with every migration applied. */

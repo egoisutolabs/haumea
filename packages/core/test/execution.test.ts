@@ -17,7 +17,9 @@ describe("execution through the effect queue", () => {
             ]);
 
             yield* live.run;
-            expect(yield* live.engine.receive(message)).toBe("accepted");
+            // The background work resumes the Evals at its start, so the Eval of this message runs there or
+            // here: `receive` answers `accepted` or `queued`. The Ticket below shows that it was accepted.
+            yield* live.engine.receive(message);
 
             const ticket = yield* until(
                 live.store.ticket("k-m1"),
@@ -155,9 +157,9 @@ describe("execution through the effect queue", () => {
                         const first = yield* process(file, ["hang"]);
 
                         yield* first.run;
-                        expect(yield* first.engine.receive(message)).toBe(
-                            "accepted"
-                        );
+                        // As above: the Eval runs here or in the background work. The model turn below shows
+                        // that the message was accepted.
+                        yield* first.engine.receive(message);
                         yield* Deferred.await(first.entered).pipe(
                             Effect.timeout("10 seconds")
                         );

@@ -1,15 +1,174 @@
 // The chat schedules at work (part C5–C7). Each one is stored as its own timer: the payload is the schedule and its
-// next run's time, so it survives a restart with no table of its own, and cancelling it removes the timer.
-import { Clock, Effect, Layer } from "effect";
-import type { ChatSchedule } from "../core/models/schedule.ts";
-import { isOpen, type Ticket } from "../core/models/ticket.ts";
-import { Store } from "../core/ports.ts";
-import { ScheduleBook } from "../core/schedule-book.ts";
-import { MAX_PER_PERSON, nextFire, timingProblem } from "../core/schedules.ts";
+// next run's time, so it survives a restart with no table of its own, and cancelling it removes the timer. This file
+// holds the timer of a schedule, the run when its timer is due with the timer of the run after it, and the service.
+import { Effect, Option, Schema, Clock, Queue, Layer } from "effect";
+import { ChatSchedule } from "../core/models/schedule.ts";
 import { Timers } from "../core/timers.ts";
-import { arm, stored, timerId } from "./chat-schedule-timers.ts";
+import { Engine, type EngineForSources } from "../core/engine.ts";
+import { handlers } from "../core/handlers.ts";
+import * as Membership from "../core/membership.ts";
+import { listedPerson } from "../core/policy/admission.ts";
+import { Outbox, PolicySource, Store } from "../core/ports.ts";
+import {
+    chatTrigger,
+    firing,
+    nextFire,
+    scheduleThread,
+    MAX_PER_PERSON,
+    timingProblem,
+} from "../core/schedules.ts";
+import { Admitted } from "../sources/inbox.ts";
+import { isOpen, type Ticket } from "../core/models/ticket.ts";
+import { ScheduleBook } from "../core/schedule-book.ts";
 
-export { chatScheduleHandlers } from "./chat-schedule-handlers.ts";
+/** The timer kind of a chat schedule's next run. */
+export const CHAT_SCHEDULE = "chat-schedule";
+
+const ChatDue = Schema.fromJsonString(
+    Schema.Struct({
+        schedule: ChatSchedule,
+        at: Schema.Number,
+        /** Set when an early firing set the timer again, so the runner keeps it. */
+        checked: Schema.optionalKey(Schema.Number),
+    })
+);
+
+/** The id of the timer of a chat schedule. */
+export const timerId = (id: string): string => `chat-schedule:${id}`;
+
+/** A stored chat schedule and its next run, when the payload of a timer reads as one. */
+export const decode = Schema.decodeUnknownOption(ChatDue);
+
+/** Set the timer of a chat schedule's next run. */
+export const arm = (
+    timers: Timers["Service"],
+    schedule: ChatSchedule,
+    at: number,
+    checked?: number
+) =>
+    Effect.gen(function* () {
+        const payload = yield* Schema.encodeEffect(ChatDue)(
+            checked === undefined ? { schedule, at } : { schedule, at, checked }
+        ).pipe(Effect.orDie);
+
+        yield* timers.schedule({
+            id: timerId(schedule.id),
+            kind: CHAT_SCHEDULE,
+            at,
+            payload,
+        });
+    });
+
+/** Every stored chat schedule, with its next run. */
+export const stored = (timers: Timers["Service"]) =>
+    Effect.map(timers.due(Number.MAX_SAFE_INTEGER), (all) =>
+        all.flatMap((timer) => {
+            if (timer.kind !== CHAT_SCHEDULE) return [];
+
+            const due = decode(timer.payload);
+
+            return Option.isSome(due)
+                ? [{ schedule: due.value.schedule, next: due.value.at }]
+                : [];
+        })
+    );
+
+/**
+ * The handler of `chat-schedule` timers: as for a config schedule, but the run is its owner's request, so it stops,
+ * with one note in its conversation, once the owner is no longer on the allowed list.
+ */
+export const chatScheduleHandlers = Effect.gen(function* () {
+    const engine: EngineForSources = yield* Engine;
+    const store = yield* Store;
+    const admitted = yield* Admitted;
+    const timers = yield* Timers;
+    const outbox = yield* Outbox;
+    const policies = yield* PolicySource;
+
+    // A schedule is there as long as its timer is stored. A cancel removes the timer; a run that had the timer in
+    // hand before the cancel must not set it again, or the schedule would be back.
+    const there = (id: string) =>
+        Effect.map(stored(timers), (all) =>
+            all.some((entry) => entry.schedule.id === id)
+        );
+
+    // The look and the new timer are one transaction: a cancel comes before both or after both, never between.
+    const armIfThere = (
+        schedule: Parameters<typeof arm>[1],
+        at: number,
+        checked?: number
+    ) =>
+        store.transact(
+            Effect.gen(function* () {
+                if (yield* there(schedule.id))
+                    yield* arm(timers, schedule, at, checked);
+            })
+        );
+
+    const fire = (payload: string) =>
+        Effect.gen(function* () {
+            const due = decode(payload);
+
+            if (Option.isNone(due)) return;
+
+            const { schedule, at } = due.value;
+
+            if (!(yield* there(schedule.id))) return;
+            const now = yield* Clock.currentTimeMillis;
+            const trigger = chatTrigger(schedule, at);
+            const time = new Date(at).toISOString();
+
+            // The request holds only while its owner may still ask: else the schedule stops here.
+            if (
+                listedPerson(yield* policies.current, schedule.owner) ===
+                undefined
+            ) {
+                yield* outbox.send({
+                    id: `schedule-stopped:${schedule.id}`,
+                    channel: schedule.post,
+                    text: `The schedule "${schedule.text.slice(0, 80)}" stopped: ${schedule.owner.name ?? schedule.owner.id} is no longer on the allowed list.`,
+                    purpose: "attention",
+                });
+
+                return yield* engine.skip(
+                    trigger,
+                    "stopped: the owner is no longer on the allowed list"
+                );
+            }
+
+            const thread = yield* store.thread(scheduleThread(schedule.id));
+
+            const open =
+                thread === undefined ? [] : Membership.participants(thread);
+
+            const what = firing(at, now, open);
+
+            if (what.kind === "early")
+                return yield* armIfThere(schedule, at, now);
+
+            if (what.kind === "run") {
+                if ((yield* engine.admit(trigger)) === "queued")
+                    yield* Queue.offer(admitted, trigger);
+            } else if (what.kind === "missed") {
+                yield* engine.skip(
+                    trigger,
+                    `missed: the run of ${time} was due while haumea was not running`
+                );
+            } else {
+                yield* engine.skip(
+                    trigger,
+                    `skipped: the previous run's Ticket ${what.ticketId} is still open`
+                );
+            }
+
+            // Read again: a cancel may have come while this run was admitted.
+            yield* armIfThere(schedule, nextFire(schedule, now));
+        });
+
+    return handlers({
+        timers: { [CHAT_SCHEDULE]: (timer) => fire(timer.payload) },
+    });
+});
 
 /** The schedule book on the timers. */
 export const ChatSchedules = Layer.effect(

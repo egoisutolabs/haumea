@@ -13,13 +13,12 @@ import {
 } from "effect";
 import { McpClientError } from "effect/ai";
 import { Journal } from "../../src/agent/journal.ts";
-import { memoryJournal } from "../../src/agent/journal-memory.ts";
-import { newAgentState } from "../../src/agent/loop.ts";
-import { userMessage } from "../../src/agent/messages.ts";
-import { adminReads } from "../../src/admin/api-reads.ts";
-import { chatScheduleHandlers } from "../../src/app/chat-schedule-handlers.ts";
-import { agentsOf } from "../../src/app/config-defaults.ts";
-import { HaumeaConfigSchema } from "../../src/app/config-schema.ts";
+import { memoryJournal } from "../../src/agent/journal/memory.ts";
+import { newAgentState, userMessage } from "../../src/agent/loop.ts";
+import { adminReads } from "../../src/admin/api.ts";
+import { chatScheduleHandlers } from "../../src/app/chat-schedules.ts";
+import { agentsOf } from "../../src/app/config/defaults.ts";
+import { HaumeaConfigSchema } from "../../src/app/config/schema.ts";
 import { KeepDays, retentionPass } from "../../src/app/retention.ts";
 import { HealthBoard } from "../../src/core/health.ts";
 import type { Trigger } from "../../src/core/models/trigger.ts";
@@ -28,12 +27,16 @@ import { admissionOf } from "../../src/core/policy/admission.ts";
 import type { PolicyConfig } from "../../src/core/policy/config.ts";
 import { Assessment, PolicySource, Store } from "../../src/core/ports.ts";
 import { Activities } from "../../src/executor/activity.ts";
-import { authorize, MANDATE_GONE } from "../../src/executor/guard.ts";
+import {
+    authorize,
+    MANDATE_GONE,
+    MANDATE_GONE_SAID,
+} from "../../src/executor/guard.ts";
 import { workerSlots } from "../../src/executor/slots.ts";
 import { mailbox } from "../../src/orchestrator/mailbox.ts";
 import { ORCHESTRATOR } from "../../src/orchestrator/memory.ts";
 import { sqliteAt } from "../../src/store/sqlite/live.ts";
-import { maybeDone } from "../../src/tools/mcp-tool.ts";
+import { maybeDone } from "../../src/tools/mcp/tool.ts";
 import { engineHarness } from "../support/harness.ts";
 
 const rule = {
@@ -103,7 +106,12 @@ describe("authority", () => {
                 const { ticket, context } = yield* opened();
 
                 const under = (current: PolicyConfig) =>
-                    authorize(ticket, "c1", "deploy", {}).pipe(
+                    authorize({
+                        ticket,
+                        callId: "c1",
+                        tool: "deploy",
+                        args: {},
+                    }).pipe(
                         Effect.provideService(PolicySource, {
                             current: Effect.succeed(current),
                         }),
@@ -119,9 +127,11 @@ describe("authority", () => {
                     },
                 };
 
+                // The agent reads what to do; a person reads what happened and where the Policy shows it.
                 expect(yield* under(revoked)).toMatchObject({
                     allowed: false,
-                    reason: MANDATE_GONE,
+                    reason: `${MANDATE_GONE}\nFor the person: ${MANDATE_GONE_SAID}`,
+                    said: MANDATE_GONE_SAID,
                 });
             })
         ));

@@ -9,6 +9,7 @@ export interface SlotHolder {
     waits: number;
 }
 
+/** The worker slots of one agent runtime. */
 export interface WorkerSlots {
     /** Run `work` with one slot. The slot is free again when the work ends, however it ends. */
     readonly during: <A, E, R>(
@@ -25,6 +26,7 @@ export interface WorkerSlots {
     ) => Effect.Effect<A, E, R>;
 }
 
+/** Make `count` worker slots. */
 export const workerSlots = (count: number): Effect.Effect<WorkerSlots> =>
     Effect.map(Semaphore.make(count), (permits): WorkerSlots => {
         // One lock for each run: two of its calls that come back at one time take one slot between them.

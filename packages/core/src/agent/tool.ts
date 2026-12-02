@@ -4,6 +4,7 @@ import { Schema, type Effect } from "effect";
 /** Tool arguments, decoded at the trust boundary between the model and the host. */
 export const ToolArgs = Schema.Record(Schema.String, Schema.Json);
 
+/** The decoded arguments of one tool call: JSON values by argument name. */
 export type ToolArgs = typeof ToolArgs.Type;
 
 /** What a tool call gives back to the model. */
@@ -17,6 +18,13 @@ export interface ToolOutput {
      * tool server broke during the call. The host records such a call for a person to check.
      */
     readonly unknownOutcome?: boolean;
+    /** The host read this result through reconcile; recovery can close the Ticket's uncertain entry. */
+    readonly reconciled?: "done" | "not done";
+    /**
+     * Structured content of the result, for a person who reads the Ticket's history. The model reads `text` only,
+     * and no host rule reads this: it is never evidence.
+     */
+    readonly data?: Schema.Json;
 }
 
 /** A tool that the agent loop can offer to the model and run. */
@@ -27,6 +35,11 @@ export interface AgentTool {
     readonly parameters: Readonly<Record<string, Schema.Json>>;
     /** The tool's own claim that it only reads, such as the MCP `readOnlyHint` annotation. */
     readonly readOnlyHint: boolean;
+    /** Read whether a cut write happened. This must never perform the write. */
+    readonly reconcile?: (
+        args: ToolArgs,
+        call: ToolCallRef
+    ) => Effect.Effect<"done" | "not done" | undefined>;
     /**
      * Run the call. A failure is a result with `isError`, not a failed Effect. `call` names the call, for a tool
      * whose own records need its id (such as the calls a script makes).
@@ -37,9 +50,27 @@ export interface AgentTool {
     ) => Effect.Effect<ToolOutput>;
 }
 
+/**
+ * The names of the host's own tools start with this. No tool from outside (a tool server's, a plugin's) can have
+ * such a name: the host serves a tool of that name itself, outside the tool guard.
+ */
+export const HOST_TOOL_PREFIX = "haumea_";
+
+/** The facts of a Ticket that a tool or a hook of a plugin may read. They give no handle on the Ticket. */
+export interface TicketFacts {
+    readonly id: string;
+    readonly title: string;
+    /** The id of the Source the Ticket's request came from, or an empty text when it has none. */
+    readonly source: string;
+}
+
 /** The identity of a tool call, as `run` may need it. */
 export interface ToolCallRef {
     readonly id: string;
+    /** The Ticket the call is made for, when the caller knows it. */
+    readonly ticket?: TicketFacts;
+    /** Show one line of progress to a person who watches the Ticket. Absent when nobody can watch. */
+    readonly progress?: (text: string) => void;
 }
 
 /** Cut the middle of a text that is over `max` characters, and say so. */

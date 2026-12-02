@@ -31,8 +31,9 @@ Do not disclose the problem in public before the advisory is published.
 
 ## Scope
 
-These are security problems in haumea. [INVARIANTS.md](INVARIANTS.md) and [002 Policy](docs/002-policy.md) tell
-what haumea guarantees.
+These are security problems in haumea. [018 Security model](docs/018-security.md) says what haumea guarantees,
+which test holds each guarantee, and what haumea does not protect. [002 Policy](docs/002-policy.md) and
+[INVARIANTS.md](INVARIANTS.md) have the rules in full.
 
 - A person who is not on a Source's allowed list starts work, answers an Approval, or stops a Ticket.
 - A tool call runs that no tool rule of the Policy lets run, or a `confirm` call runs without an Approval.
@@ -46,7 +47,7 @@ what haumea guarantees.
 These are not security problems in haumea:
 
 - What a plugin does. A plugin is code that the operator puts in the setup. It runs inside haumea with
-  everything haumea can reach. Report a fault of a plugin to its owner. Faults of the plugins in `plugins/` of
+  everything haumea can reach ([015](docs/015-plugin-trust.md), section 1). Report a fault of a plugin to its owner. Faults of the plugins in `sources/` of
   this repository are in scope.
 - What a tool server does with a call that the Policy lets run. The Policy is the operator's choice.
 - What a person does who can reach the loopback port of the dashboard. That person is the operator.

@@ -1,57 +1,56 @@
-import { Button as ButtonPrimitive } from "@base-ui/react/button"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+// Owns the dashboard's button: four intents and three sizes over ui-sdk's Button, which keeps a disabled button
+// reachable and reports a press that still runs.
+import { Button as Part } from "@ui-sdk/react/button";
+import type { ComponentProps } from "react";
+import { cn } from "@/lib/utils";
+import type { StyledProps } from "./props";
 
-const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/80",
-        outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
-        ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
-        destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        link: "text-primary underline-offset-4 hover:underline",
-      },
-      size: {
-        default:
-          "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        icon: "size-8",
-        "icon-xs":
-          "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm":
-          "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
-        "icon-lg": "size-9",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  }
-)
+/** What the button is for. `primary` is the one action of its place, in the accent. `danger` ends or removes. */
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
-function Button({
-  className,
-  variant = "default",
-  size = "default",
-  ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
-  return (
-    <ButtonPrimitive
-      data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
+/** `icon` and `icon-sm` are square, for one icon with an `aria-label`. */
+export type ButtonSize = "sm" | "md" | "icon" | "icon-sm";
+
+const BASE =
+    "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border font-medium whitespace-nowrap select-none transition-[background-color,border-color,color,scale] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45 data-pending:cursor-progress [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
+
+const VARIANTS: Record<ButtonVariant, string> = {
+    primary:
+        "border-transparent bg-signal text-signal-ink hover:bg-[color-mix(in_oklch,var(--signal),var(--ink)_12%)]",
+    secondary:
+        "border-line-strong bg-surface text-ink hover:bg-sunken aria-expanded:bg-sunken",
+    ghost: "border-transparent text-ink-2 hover:bg-hover hover:text-ink aria-expanded:bg-hover",
+    danger: "border-line-strong bg-surface text-fault hover:border-fault hover:bg-fault-soft",
+};
+
+const SIZES: Record<ButtonSize, string> = {
+    sm: "h-7 px-2.5 text-sm",
+    md: "h-8 px-3 text-base",
+    icon: "size-8",
+    "icon-sm": "size-7 [&_svg]:size-3.5",
+};
+
+/** The classes of a button, for a link that looks like one. */
+export const buttonClass = (
+    variant: ButtonVariant = "secondary",
+    size: ButtonSize = "md"
+): string => cn(BASE, VARIANTS[variant], SIZES[size]);
+
+/** A button. Without a variant it is the quiet `secondary`: a page has one `primary`. */
+export const Button = ({
+    className,
+    variant = "secondary",
+    size = "md",
+    type = "button",
+    ...props
+}: StyledProps<ComponentProps<typeof Part>> & {
+    variant?: ButtonVariant;
+    size?: ButtonSize;
+}) => (
+    <Part
+        type={type}
+        data-variant={variant}
+        className={cn(buttonClass(variant, size), className)}
+        {...props}
     />
-  )
-}
-
-export { Button, buttonVariants }
+);

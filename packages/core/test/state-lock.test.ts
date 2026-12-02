@@ -1,7 +1,13 @@
 // Tests of the state's lock: one haumea serves one state, and a haumea that ended without its release holds nothing.
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import {
+    chmodSync,
+    existsSync,
+    mkdtempSync,
+    statSync,
+    writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer, Result } from "effect";
 import { HaumeaConfig } from "../src/app/config.ts";
@@ -81,6 +87,40 @@ describe("the lock of the state", () => {
                     })
                 );
                 expect(existsSync(lockFile(path))).toBe(false);
+            })
+    );
+
+    it.effect(
+        "makes a new state for the owner alone, and leaves the mode of a state that is there",
+        () =>
+            Effect.gen(function* () {
+                const path = join(state(), "..", "fresh", "haumea.db");
+
+                // SAFETY: the state's layer reads only `state.path` of the config.
+                const config = {
+                    state: { path },
+                } as typeof HaumeaConfig.Service;
+
+                const serve = Effect.scoped(
+                    Layer.build(
+                        ConfiguredState.pipe(
+                            Layer.provide(Layer.succeed(HaumeaConfig, config))
+                        )
+                    ).pipe(
+                        Effect.flatMap((context) =>
+                            Store.pipe(Effect.provideContext(context))
+                        )
+                    )
+                );
+
+                yield* serve;
+                expect(statSync(dirname(path)).mode & 0o777).toBe(0o700);
+                expect(statSync(path).mode & 0o777).toBe(0o600);
+
+                // A person who opened the state to a group keeps that.
+                chmodSync(path, 0o640);
+                yield* serve;
+                expect(statSync(path).mode & 0o777).toBe(0o640);
             })
     );
 });

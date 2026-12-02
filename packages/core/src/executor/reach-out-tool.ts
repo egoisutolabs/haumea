@@ -1,41 +1,32 @@
-// `haumea_reach_out`: ask people outside the Ticket's own conversations for help, such as the DevOps channel. The
-// agent names a destination of the config and writes the message; the host decides whether it goes. An outreach is a
-// tool call of its own (`outreach:<id>`) under the Policy, as a stored script is: with no tool rule it does not run,
-// `confirm` asks a person first, and a Ticket that nobody asked for never writes without that question.
+// `haumea_reach_out`: ask people outside the Ticket's own conversations for help, such as the DevOps channel. The agent
+// names a destination of the config and writes the message; the host decides whether it goes. An outreach is a tool
+// call of its own (`outreach:<id>`) under the Policy, as a stored script is: with no tool rule it does not run,
+// `confirm` asks a person first, and a Ticket that nobody asked for never writes without that question. An allowed
+// message is stored and its Thread followed while the session still owns the Ticket.
 import { Effect, Option, Schema } from "effect";
-import type { Journal } from "../agent/journal.ts";
-import type { LoopHooks, ToolCall } from "../agent/loop.ts";
 import { errorOutput, textOutput, type AgentTool } from "../agent/tool.ts";
 import {
-    outreachToolName,
     type Destination,
+    outreachToolName,
 } from "../core/models/destination.ts";
 import type { Outbox } from "../core/ports.ts";
+import type { Journal } from "../agent/journal.ts";
+import type { LoopHooks, ToolCall } from "../agent/loop.ts";
 import type { EngineCalls } from "./engine-calls.ts";
-import { NOT_OWNER, REACH_OUT_TOOL, type HostSession } from "./host-tool.ts";
+import { NOT_OWNER, type HostSession, REACH_OUT_TOOL } from "./host/tool.ts";
 import {
+    outreachMessage,
     limitProblem,
     OUTREACH_CHARS,
-    outreachMessage,
 } from "./outreach-rules.ts";
 
-const Args = Schema.Struct({
-    destination: Schema.String,
-    text: Schema.String,
-});
-
-/** The outreach tool of a session. With no destination in the config the agent has no such tool. */
-export const reachOutTools = (deps: {
+/** Record an approved outreach under the session's ownership check. */
+export const outreachSend = (deps: {
     readonly session: HostSession;
-    readonly hooks: LoopHooks;
-    readonly destinations: ReadonlyArray<Destination>;
-    readonly journal: Journal["Service"];
     readonly outbox: Outbox["Service"];
     readonly calls: EngineCalls["Service"];
-}): ReadonlyArray<AgentTool> => {
-    const { session, hooks, destinations, journal, outbox, calls } = deps;
-
-    if (destinations.length === 0) return [];
+}) => {
+    const { session, outbox, calls } = deps;
 
     // The message is stored only while this run still owns the Ticket, the check and the store in one
     // transaction: the wait for an approval may be long, and a stop may come in it.
@@ -69,6 +60,29 @@ export const reachOutTools = (deps: {
                 `Sent to ${destination.id}. What people write there now reaches you as context. Say in your Report that you reached out, and to whom.`
             );
         });
+
+    return send;
+};
+
+const Args = Schema.Struct({
+    destination: Schema.String,
+    text: Schema.String,
+});
+
+/** The outreach tool of a session. With no destination in the config the agent has no such tool. */
+export const reachOutTools = (deps: {
+    readonly session: HostSession;
+    readonly hooks: LoopHooks;
+    readonly destinations: ReadonlyArray<Destination>;
+    readonly journal: Journal["Service"];
+    readonly outbox: Outbox["Service"];
+    readonly calls: EngineCalls["Service"];
+}): ReadonlyArray<AgentTool> => {
+    const { session, hooks, destinations, journal } = deps;
+
+    if (destinations.length === 0) return [];
+
+    const send = outreachSend(deps);
 
     return [
         {
@@ -143,10 +157,13 @@ export const reachOutTools = (deps: {
                         run: () => send(destination, text, outer),
                     };
 
-                    const verdict = yield* hooks.beforeToolCall(asCall, asTool);
+                    const permission = yield* hooks.beforeToolCall(
+                        asCall,
+                        asTool
+                    );
 
-                    if (!verdict.allowed)
-                        return errorOutput(`Not sent: ${verdict.reason}`);
+                    if (!permission.allowed)
+                        return errorOutput(`Not sent: ${permission.reason}`);
 
                     return yield* hooks.runTool(asCall, asTool);
                 }),

@@ -1,8 +1,49 @@
 // Thread membership: which Tickets a Thread's messages reach, and how. Pure steps over a Ticket and a Thread, which
-// change both records together, so a Ticket's `threads` and the Thread's `members` agree for every open Ticket.
-// The Engine stores what they return.
-import type { Ticket } from "./models/ticket.ts";
+// change both records together, so a Ticket's `threads` and the Thread's `members` agree for every open Ticket. The
+// Engine stores what they return. The Thread's member map, including the Tickets visible to an Eval, is read and
+// updated here.
 import type { Role, Thread } from "./models/thread.ts";
+import type { Ticket } from "./models/ticket.ts";
+
+/** How the Ticket is on the Thread, if it is an open member. */
+export const roleIn = (thread: Thread, ticketId: string): Role | undefined =>
+    thread.members[ticketId];
+
+/** The open Tickets on the Thread, each with its role: whom a message of the Thread reaches. */
+export const members = (
+    thread: Thread
+): ReadonlyArray<readonly [string, Role]> => Object.entries(thread.members);
+
+/** The open Tickets that take part in the Thread: not the context followers. */
+export const participants = (thread: Thread): ReadonlyArray<string> =>
+    members(thread).flatMap(([id, role]) =>
+        role === "participant" ? [id] : []
+    );
+
+/** The Tickets an Eval of the Thread sees: its participants, then the ended ones it remembers. */
+export const toAssess = (thread: Thread): ReadonlyArray<string> => {
+    const open = participants(thread);
+
+    return [...open, ...thread.ended.filter((id) => !open.includes(id))];
+};
+
+/** Set or remove one Ticket's role in the Thread's member map. */
+export const withMember = (
+    thread: Thread,
+    ticketId: string,
+    role: Role | undefined
+): Thread => {
+    const others = Object.entries(thread.members).filter(
+        ([id]) => id !== ticketId
+    );
+
+    return {
+        ...thread,
+        members: Object.fromEntries(
+            role === undefined ? others : [...others, [ticketId, role]]
+        ),
+    };
+};
 
 /** How many ended Tickets a Thread remembers for its Evals. */
 export const MAX_ENDED = 5;
@@ -32,45 +73,6 @@ export interface Membership {
     readonly ticket: Ticket;
     readonly thread: Thread;
 }
-
-/** How the Ticket is on the Thread, if it is an open member. */
-export const roleIn = (thread: Thread, ticketId: string): Role | undefined =>
-    thread.members[ticketId];
-
-/** The open Tickets on the Thread, each with its role: whom a message of the Thread reaches. */
-export const members = (
-    thread: Thread
-): ReadonlyArray<readonly [string, Role]> => Object.entries(thread.members);
-
-/** The open Tickets that take part in the Thread: not the context followers. */
-export const participants = (thread: Thread): ReadonlyArray<string> =>
-    members(thread).flatMap(([id, role]) =>
-        role === "participant" ? [id] : []
-    );
-
-/** The Tickets an Eval of the Thread sees: its participants, then the ended ones it remembers. */
-export const toAssess = (thread: Thread): ReadonlyArray<string> => {
-    const open = participants(thread);
-
-    return [...open, ...thread.ended.filter((id) => !open.includes(id))];
-};
-
-const withMember = (
-    thread: Thread,
-    ticketId: string,
-    role: Role | undefined
-): Thread => {
-    const others = Object.entries(thread.members).filter(
-        ([id]) => id !== ticketId
-    );
-
-    return {
-        ...thread,
-        members: Object.fromEntries(
-            role === undefined ? others : [...others, [ticketId, role]]
-        ),
-    };
-};
 
 const withKey = (ticket: Ticket, key: string): Ticket =>
     ticket.threads.includes(key)

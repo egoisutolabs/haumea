@@ -63,6 +63,12 @@ export class HealthBoard extends Context.Service<
 export const RESTART_AFTER = "5 seconds";
 
 /**
+ * What the board says of a background part that stopped with a fault. A sentence for a person: the board is read
+ * by the dashboard, by `/health` and by the start banner, and the cause, which may be a stack, stays in the log.
+ */
+export const STOPPED_DETAIL = `This part stopped with a fault. haumea starts it again by itself after ${RESTART_AFTER}; the cause is in haumea's log.`;
+
+/**
  * Run a background loop for ever under the board: it is `ok` while it runs. When it dies, the board and the log say
  * why, and it starts again after a wait (dsh: a pass that throws becomes health, not a silent stop). The loops read
  * durable records, so a new start goes on where the records are.
@@ -86,13 +92,7 @@ export const supervised = <E, R>(
                     loop: name,
                     cause,
                 }).pipe(
-                    Effect.andThen(
-                        board.report(
-                            name,
-                            "error",
-                            `failed: ${String(cause).slice(0, 500)}`
-                        )
-                    )
+                    Effect.andThen(board.report(name, "error", STOPPED_DETAIL))
                 )
             ),
             Effect.andThen(Effect.sleep(RESTART_AFTER)),

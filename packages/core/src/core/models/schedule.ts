@@ -4,18 +4,31 @@ import { Schema } from "effect";
 import { ActorRef, ChannelRef } from "./refs.ts";
 
 export const Schedule = Schema.Struct({
-    /** Unique, and the row of the `schedule` Source in the admission table. */
-    id: Schema.String,
-    /** A cron expression: minute, hour, day of month, month, day of week. */
-    cron: Schema.String,
-    /** An IANA time zone, such as `Europe/Berlin`. The default is UTC. */
-    tz: Schema.optionalKey(Schema.String),
-    /** What each run asks for. */
-    text: Schema.String,
-    /** Where the runs' results go: a conversation of a configured Source. */
-    post: ChannelRef,
-    /** The one rule a run may be accepted under. */
-    rule: Schema.String,
+    id: Schema.String.annotate({
+        description:
+            "A name of its own. It is also the row of the schedule Source in the admission table.",
+    }),
+    cron: Schema.String.annotate({
+        description:
+            "A cron expression: minute, hour, day of month, month, day of week.",
+    }),
+    tz: Schema.optionalKey(
+        Schema.String.annotate({
+            description:
+                "An IANA time zone, such as Europe/Berlin. The default is UTC.",
+        })
+    ),
+    text: Schema.String.annotate({
+        description: "What each run asks for.",
+    }),
+    post: ChannelRef.annotate({
+        description:
+            "Where the runs' results go: a conversation of a configured Source.",
+    }),
+    rule: Schema.String.annotate({
+        description:
+            "The id of the one Policy rule a run may be accepted under.",
+    }),
 });
 
 export type Schedule = typeof Schedule.Type;

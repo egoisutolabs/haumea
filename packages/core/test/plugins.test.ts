@@ -19,7 +19,7 @@ export default (haumea) =>
         settings: haumea.Schema.Struct({ secret: haumea.Schema.String }),
         secret: (settings) => settings.secret,
         receive: (body) =>
-            body.noise
+            haumea.Effect.sync(() => body.noise
                 ? undefined
                 : {
                       id: body.id,
@@ -27,11 +27,11 @@ export default (haumea) =>
                       text: body.text,
                       actor: { id: body.from, human: true },
                       addressed: "direct",
-                  },
-        send: async (message) => {
+                  }),
+        send: (message) => haumea.Effect.promise(async () => {
             if (message.text === "fail") throw new Error("pager is down");
             sent.push(message);
-        },
+        }),
     });
 `;
 
@@ -47,10 +47,16 @@ const setup = (files: Readonly<Record<string, string>>) => {
     return join(directory, "haumea.json");
 };
 
+/** The Source kinds of the plugin files of a setup. */
+const kindsOf = async (files: Readonly<Record<string, string>>) =>
+    (
+        await Effect.runPromise(
+            loadPlugins({ files: pluginFiles(setup(files), []) })
+        )
+    ).flatMap((plugin) => plugin.sources);
+
 const pager = async () => {
-    const [kind] = await Effect.runPromise(
-        loadPlugins(pluginFiles(setup({ "pager.mjs": PAGER }), []))
-    );
+    const [kind] = await kindsOf({ "pager.mjs": PAGER });
 
     return Effect.runPromise(
         Option.getOrThrow(Option.fromNullishOr(kind)).load("oncall", {
@@ -60,9 +66,7 @@ const pager = async () => {
 };
 
 it("refuses an instance that receives events and has no secret, with the reason", async () => {
-    const [kind] = await Effect.runPromise(
-        loadPlugins(pluginFiles(setup({ "pager.mjs": PAGER }), []))
-    );
+    const [kind] = await kindsOf({ "pager.mjs": PAGER });
 
     const loaded = await Effect.runPromise(
         Effect.result(
@@ -182,9 +186,9 @@ describe("plugins", () => {
     it("stops the start for a plugin that is not one, or that takes the name of a kind that is there", async () => {
         const load = (text: string) =>
             Effect.runPromise(
-                loadPlugins(pluginFiles(setup({ "p.mjs": text }), [])).pipe(
-                    Effect.flip
-                )
+                loadPlugins({
+                    files: pluginFiles(setup({ "p.mjs": text }), []),
+                }).pipe(Effect.flip)
             );
 
         expect((await load("export const x = 1;")).message).toContain(
@@ -193,6 +197,6 @@ describe("plugins", () => {
         expect(
             (await load(PAGER.replace('kind: "pager"', 'kind: "console"')))
                 .message
-        ).toContain('"console", which is there already');
+        ).toContain('the Source kind "console", which is there already');
     });
 });

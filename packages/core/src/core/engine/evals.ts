@@ -1,10 +1,10 @@
 // Evals (dsh `Evals`): the Evals of a Thread, one batch at a time, until its queue is empty, and the Evals a restart
-// cut. One Eval is `eval-run.ts`: the gate, one assessment, the Policy's judgement and what the Engine does with it.
+// cut. One Eval is `eval/run.ts`: the gate, one assessment, the Policy's judgement and what the Engine does with it.
 import { Effect } from "effect";
 import { claimed, requeued } from "../batch.ts";
 import * as Membership from "../membership.ts";
-import { evalRunPart } from "./eval-run.ts";
-import { evalVerdictsPart } from "./eval-verdicts.ts";
+import { evalRunPart } from "./eval/run.ts";
+import { evalJudgementsPart } from "./eval/judgements.ts";
 import type { EnginePart, Received } from "./part.ts";
 import type { Replies } from "./replies.ts";
 import type { Tickets } from "./tickets.ts";
@@ -18,7 +18,7 @@ export const evalsPart = (
 
     const { runBatch } = evalRunPart(
         part,
-        evalVerdictsPart(part, tickets, replies)
+        evalJudgementsPart(part, tickets, replies)
     );
 
     // The Threads whose Eval loop runs in this process. A Thread is in the set from claim to release.
@@ -64,6 +64,14 @@ export const evalsPart = (
     const drain = (key: string): Effect.Effect<Received> =>
         Effect.gen(function* () {
             if (!(yield* startLoop(key))) return "queued" as const;
+
+            // A batch that is claimed while no loop runs is an Eval that was cut (its fiber ended with no
+            // Decision). It goes back to the front, so the messages after it do not take its place and lose it.
+            yield* updateThread(key, (latest) =>
+                (latest.evaluating ?? []).length > 0
+                    ? requeued(latest, false)
+                    : latest
+            );
 
             let first: Received = "queued";
 
