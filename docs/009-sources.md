@@ -53,7 +53,8 @@ Rules for a kind:
 - The instance id is opaque. Use it as the `source` of each Trigger, of each actor and of each Channel, and as the start of each Thread key. Then two instances of one kind never mix.
 - Translate the provider's words into the domain inside the kind. Put other provider facts, such as a pull request number, in `Trigger.meta`.
 - Capture services, such as an HTTP client or signing keys, when the routes are built. A route handler then needs nothing for each request.
-- A kind does not call the Engine. It puts Triggers in the Inbox.
+- A kind does not call the Engine. It puts Triggers in the Inbox, which is all of the runtime that its parts get
+  ([015](015-plugin-trust.md), section 1.1).
 
 ### 1.2 A simple Source
 
@@ -589,9 +590,12 @@ There are two ways to write a Source kind. `haumea.source` (sections 1.2 to 1.6)
 owns the route, the Inbox, the poll loop and the sender, and the plugin writes a few functions that return
 Effects. `defineSource` (sections 1.1 and 1.7) is the full contract: the plugin owns its routes as an
 `HttpRouter` Layer, admits Triggers through the `Inbox` itself, and may run a socket or a loop. Use it when a
-simple Source cannot express the provider. A full Source is the one part of a plugin that runs with services of
-the runtime (the `Inbox`, the router): that is its contract, and the confinement of
-[015](015-plugin-trust.md), section 1.1, is about every other part.
+simple Source cannot express the provider. A full Source is confined as every other part of a plugin is
+([015](015-plugin-trust.md), section 1.1): its `routes`, each route, `run` and `poll` get the `Inbox` of their own
+instance (it admits only Triggers whose `source` is the instance's id), `routes` gets a router of its own routes,
+a route gets its request, and every part gets the HTTP client, the log, the clock and the plugin's data. None of
+them gets the Engine, the Store, the Policy, the Toolbox, Approvals or the Journal. The kinds that ship
+(`sources/`) run under the same rule.
 
 ## 2 The registry
 

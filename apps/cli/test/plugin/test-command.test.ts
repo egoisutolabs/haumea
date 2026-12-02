@@ -9,6 +9,7 @@ import { expect, it, onTestFinished } from "vitest";
 import type { Context } from "../../src/cli/context.ts";
 import { command } from "../../src/cli/main.ts";
 import { pluginTestFiles, testCommand } from "../../src/cli/plugin/test.ts";
+import { buildCommand, runBuilt } from "../support/built-command.ts";
 import { haumea } from "../support/haumea-process.ts";
 
 const home = async () => {
@@ -284,3 +285,46 @@ it("takes no part flags with --service, says what that starter is, and says that
     expect(await at.cli("help", "plugin", "new")).toBe(0);
     expect(at.said.at(-1)).toContain("haumea plugin new <name> --service");
 });
+
+it("the test of each starter passes as it is written, with the command as it is built", () => {
+    // The built command, and homes, in folders outside the repository: no `node_modules` is above the plugins.
+    const built = buildCommand();
+
+    onTestFinished(() =>
+        fs.rmSync(built.dir, { recursive: true, force: true })
+    );
+
+    const starters: ReadonlyArray<ReadonlyArray<string>> = [
+        [],
+        ["--ts"],
+        ["--ts", "--tool"],
+        ["--ts", "--hook"],
+        ["--ts", "--command"],
+        ["--ts", "--source"],
+        ["--ts", "--tool", "--hook", "--command"],
+        ["--service"],
+    ];
+
+    for (const flags of starters) {
+        const dir = fs.realpathSync(
+            fs.mkdtempSync(join(tmpdir(), "haumea-starter-"))
+        );
+
+        onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+        const run = (...words: ReadonlyArray<string>) =>
+            runBuilt(built.bin, dir, words);
+
+        expect(run("init").status).toBe(0);
+
+        const made = run("plugin", "new", "starter", ...flags);
+
+        expect(made.status, made.output).toBe(0);
+
+        const tested = run("plugin", "test", "starter");
+
+        expect(tested.output, flags.join(" ")).toMatch(/fail 0/);
+        expect(tested.output).not.toContain("ERR_MODULE_NOT_FOUND");
+        expect(tested.status, tested.output).toBe(0);
+    }
+}, 300_000);

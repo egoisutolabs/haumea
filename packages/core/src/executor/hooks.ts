@@ -39,6 +39,12 @@ export const sessionHooks = (
             yield* markProgress(session);
         }),
     compact: (history, tokens) => compact(deps, session, history, tokens),
+    // A call of an earlier turn keeps its record in the Journal after a compaction took it out of the history.
+    callIdTaken: (id) =>
+        Effect.map(
+            deps.journal.intent(session.ticket.id, id),
+            (intent) => intent !== undefined
+        ),
 });
 
 /** The stall watch reads when the session last made progress. */

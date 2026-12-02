@@ -5,7 +5,13 @@ import { Effect, Schema, Layer } from "effect";
 import { Prompt } from "effect/ai";
 import { SqlClient } from "effect/sql";
 import { ToolArgs } from "../../agent/tool.ts";
-import { Journal, type CallIntent } from "../../agent/journal.ts";
+import {
+    CallAmbiguous,
+    CallBegunTwice,
+    Journal,
+    mayBeginAgain,
+    type CallIntent,
+} from "../../agent/journal.ts";
 
 export const MessageJson = Schema.fromJsonString(Prompt.Message);
 
@@ -53,6 +59,12 @@ export const InputJson = Schema.fromJsonString(
 
 export const BodyRow = Schema.Struct({ body: Schema.String });
 export const IntentRow = Schema.Struct({ intent: Schema.String });
+
+export const BegunRow = Schema.Struct({
+    intent: Schema.String,
+    outcome: Schema.NullOr(Schema.String),
+});
+
 export const OutcomeRow = Schema.Struct({ outcome: Schema.String });
 export const TicketRow = Schema.Struct({ ticket_id: Schema.String });
 export const CountRow = Schema.Struct({ n: Schema.Number });
@@ -141,7 +153,10 @@ export const transcripts = (
             .pipe(Effect.orDie),
 });
 
-/** The tool-call operations of the Journal. */
+/**
+ * The tool-call operations of the Journal. A call is a row of its Ticket: the key is `(ticket_id, id)`, and the
+ * rows keep the order they were written in (`seq`).
+ */
 export const toolCalls = (
     sql: SqlClient.SqlClient
 ): Pick<
@@ -155,25 +170,65 @@ export const toolCalls = (
     | "callsOfTool"
 > => ({
     begin: (intent) =>
-        Schema.encodeEffect(IntentJson)(intent).pipe(
-            Effect.flatMap(
-                (body) =>
-                    sql`INSERT INTO tool_calls (id, ticket_id, intent) VALUES (${intent.id}, ${intent.ticketId}, ${body}) ON CONFLICT (id) DO NOTHING`
-            ),
-            Effect.asVoid,
-            Effect.orDie
-        ),
-    finish: (callId, output) =>
-        Schema.encodeEffect(OutputJson)(output).pipe(
-            Effect.flatMap(
-                (body) =>
-                    sql`UPDATE tool_calls SET outcome = ${body} WHERE id = ${callId}`
-            ),
-            Effect.asVoid,
-            Effect.orDie
-        ),
-    outcome: (callId) =>
-        sql`SELECT outcome FROM tool_calls WHERE id = ${callId} AND outcome IS NOT NULL`.pipe(
+        sql
+            .withTransaction(
+                Effect.gen(function* () {
+                    const body = yield* Schema.encodeEffect(IntentJson)(intent);
+
+                    const begun = (yield* rows(
+                        BegunRow,
+                        yield* sql`SELECT intent, outcome FROM tool_calls WHERE ticket_id = ${intent.ticketId} AND id = ${intent.id}`
+                    ))[0];
+
+                    if (begun === undefined) {
+                        yield* sql`INSERT INTO tool_calls (ticket_id, id, intent) VALUES (${intent.ticketId}, ${intent.id}, ${body})`;
+
+                        return;
+                    }
+
+                    const before = yield* Schema.decodeEffect(IntentJson)(
+                        begun.intent
+                    );
+
+                    // Only the replay of a cut call writes a second intent; anything else is a defect.
+                    if (!mayBeginAgain(before, begun.outcome !== null, intent))
+                        return yield* Effect.die(
+                            new CallBegunTwice(
+                                intent.ticketId,
+                                intent.id,
+                                intent.tool
+                            )
+                        );
+
+                    yield* sql`UPDATE tool_calls SET intent = ${body} WHERE ticket_id = ${intent.ticketId} AND id = ${intent.id}`;
+                })
+            )
+            .pipe(Effect.orDie),
+    finish: (callId, output, ticketId) =>
+        sql
+            .withTransaction(
+                Effect.gen(function* () {
+                    const body = yield* Schema.encodeEffect(OutputJson)(output);
+
+                    if (ticketId !== undefined) {
+                        yield* sql`UPDATE tool_calls SET outcome = ${body} WHERE ticket_id = ${ticketId} AND id = ${callId}`;
+
+                        return;
+                    }
+
+                    // No Ticket named: the outcome is the one call's that has the id.
+                    const holders =
+                        yield* sql`SELECT 1 FROM tool_calls WHERE id = ${callId} LIMIT 2`;
+
+                    if (holders.length > 1)
+                        return yield* Effect.die(new CallAmbiguous(callId));
+
+                    yield* sql`UPDATE tool_calls SET outcome = ${body} WHERE id = ${callId}`;
+                })
+            )
+            .pipe(Effect.orDie),
+    outcome: (ticketId, callId) =>
+        sql`SELECT outcome FROM tool_calls WHERE ticket_id = ${ticketId} AND id = ${callId} AND outcome IS NOT NULL`.pipe(
             Effect.flatMap((result) => rows(OutcomeRow, result)),
             Effect.flatMap((found) =>
                 found[0] === undefined
@@ -182,8 +237,8 @@ export const toolCalls = (
             ),
             Effect.orDie
         ),
-    intent: (callId) =>
-        sql`SELECT intent FROM tool_calls WHERE id = ${callId}`.pipe(
+    intent: (ticketId, callId) =>
+        sql`SELECT intent FROM tool_calls WHERE ticket_id = ${ticketId} AND id = ${callId}`.pipe(
             Effect.flatMap((result) => rows(IntentRow, result)),
             Effect.flatMap(
                 (
@@ -201,7 +256,7 @@ export const toolCalls = (
             Effect.orDie
         ),
     callsOfTool: (tool, since) =>
-        sql`SELECT intent FROM tool_calls WHERE json_extract(intent, '$.tool') = ${tool} AND COALESCE(json_extract(intent, '$.at'), 0) >= ${since} ORDER BY rowid`.pipe(
+        sql`SELECT intent FROM tool_calls WHERE json_extract(intent, '$.tool') = ${tool} AND COALESCE(json_extract(intent, '$.at'), 0) >= ${since} ORDER BY seq`.pipe(
             Effect.flatMap((result) => rows(IntentRow, result)),
             Effect.flatMap((found) =>
                 Effect.forEach(
@@ -213,7 +268,7 @@ export const toolCalls = (
             Effect.orDie
         ),
     unfinished: (ticketId) =>
-        sql`SELECT intent FROM tool_calls WHERE ticket_id = ${ticketId} AND outcome IS NULL ORDER BY rowid`.pipe(
+        sql`SELECT intent FROM tool_calls WHERE ticket_id = ${ticketId} AND outcome IS NULL ORDER BY seq`.pipe(
             Effect.flatMap((result) => rows(IntentRow, result)),
             Effect.flatMap((found) =>
                 Effect.forEach(

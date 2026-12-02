@@ -55,6 +55,7 @@ A person at the dashboard reads the answer of a Ticket's agent while the model w
 - If a model request still fails after its retries, and the failure is temporary (a rate limit, the network), the same Assignment goes on by itself: after 15 seconds, then 30, then 60, the agent gets a note ("Your last turn failed for a passing reason…") and a new run, at most 3 times (dsh `TRANSIENT_TRIES`). The wait holds no worker slot. A restart during the wait finds a running Assignment, and the restart rule decides it.
 - If the run still fails, or the reason cannot pass, the Executor reports `failed` in the host's own words; the provider's text goes to the log (`run failed`), not to the conversation. A used-up budget of the model gateway (LiteLLM's "Budget has been exceeded") does not go on: the Report says that a person must raise the budget. haumea has no budget of its own: the gateway holds it, as in dsh.
 - If a run reaches `agents.maxTurns`, it reports `blocked`.
+- If something inside haumea fails in a run (a defect, not a failed model request), the run does not end in silence (`packages/core/src/executor/run-died.ts`). A tool whose run dies ends its call: a write gets an unknown outcome, recorded on the Ticket for a person as a cut write is, and a read gets a failed result; the run goes on, and the agent reads that result. A defect anywhere else ends the run's fiber: one error line (`run died`) carries the cause, the Ticket and the Assignment; the session is released; each call with an intent and no outcome gets its result (a write is recorded as uncertain and a person is told; a read fails); and the Assignment reports `failed` ("Something inside haumea failed while I worked on this…"). A later message binds a new session, which repairs the transcript (section 2.2) and runs. Nothing is tried again by itself: a write that died may have happened.
 - Before each tool call, the guard reads the stored Ticket: a call runs only while the Ticket is open and the session runs its current Assignment. After an Approval, the guard checks the Policy again, so a call that the Policy came to deny does not run.
 - The intent of a call that ran after an Approval records the Approval's id.
 
@@ -73,6 +74,8 @@ It writes the outcome after the call.
 
 The `interrupted` text tells the model to check the effect before it calls the tool again.
 Thus a restart never makes a second Jira issue or a second build without a decision of the model.
+
+A call is one of its Ticket: the Journal keys its intent and outcome by the Ticket and the call id (`tool_calls`, migration `0017_tool_calls_by_ticket`). The host makes the id: a model provider may send an id a second time (some number the calls of each answer from the start, `call_0`, `call_1`), so before an answer joins the history, a call whose id the history or the Journal of the Ticket has already gets the id with a counter (`call_0_2`, `uniqueCallIds` in `packages/core/src/agent/loop.ts`). The model then reads and cites the id the Journal has; the Approval (`<ticket>:<call id>`) and the evidence use it too. A second intent for a call that the Journal holds is a defect, never a write that is dropped or one that replaces another call's record; only the replay of a cut call writes its intent again. A history of before this change can hold a later call under the id of an earlier one whose record the Journal kept: recovery gives that call no saved result of the other call, and records it as uncertain.
 
 ### 2.2 Transcript repair
 
@@ -172,6 +175,9 @@ A person can also ask for a schedule in chat ("every Monday at 9, summarize the 
 3. Each one is stored as its own `chat-schedule` timer, whose payload is the schedule and its next run: it survives a restart, and a cancel removes the timer.
 4. A run is its owner's request again: an addressed Trigger from the owner on `schedule:<id>`, explicit by the gate, in any mode. When the owner is no longer on the allowed list, the schedule stops: one note in its conversation, an `ignore` Decision, no next timer.
 5. Missed, skipped and early runs follow the rules of config schedules. The owner, or a person allowed on the owner's Source, may cancel it.
+6. A person's stop of a Ticket cancels the schedules that Ticket set up (`cancelOfTicket`, `packages/core/src/core/schedule-timers.ts`, in the stop's transaction): what the stopped work scheduled makes no more requests in a person's name. A Ticket that ends in any other way keeps its schedules: a schedule outlives the work that set it up.
+
+Open (a design decision, not made yet): `haumea_schedule` is a host tool, so no tool rule and no Approval sees it, and the host takes the model's word that a person asked for the schedule. An agent that read a hostile tool result can set a schedule whose runs are explicit requests, in the words the model wrote, in a person's name. The two ways out are to ask the owner at creation (an Approval card with the cron and the whole text, answered by that person), or to make each run less than explicit (judged as an inferred event under a rule, as a config schedule is). Until then the stop above, the five schedules per person, the hourly limit and the allowed list bound it.
 
 ## 7 Scripts: `haumea_code`
 

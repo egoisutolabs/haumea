@@ -159,6 +159,36 @@ describe("self-repair", () => {
             expect((yield* store.ticket("k-m1"))?.repairs).toBeUndefined();
         })
     );
+
+    it.effect(
+        "replaces a running Assignment whose session has no live run fiber",
+        () =>
+            Effect.gen(function* () {
+                const { engine, store, owed } = yield* harness;
+
+                yield* engine.receive(message);
+                yield* engine.assignmentStarted("k-m1", "k-m1:a0");
+                yield* engine.inputsDelivered("k-m1", "k-m1:a0", ["m1"]);
+                // The session is still there, but its runs ended without a Report: nothing runs the Assignment.
+                yield* Ref.set(owed, {
+                    launch: false,
+                    delivery: false,
+                    session: "k-m1:a0",
+                    running: false,
+                });
+                yield* engine.repair;
+                yield* engine.repair;
+
+                const ticket = yield* store.ticket("k-m1");
+
+                expect(ticket?.repairs?.map((entry) => entry.kind)).toEqual([
+                    "run",
+                ]);
+                expect(
+                    ticket?.assignments?.map((entry) => entry.endedReason)
+                ).toEqual(["stalled", undefined]);
+            })
+    );
 });
 
 const running: Ticket = {

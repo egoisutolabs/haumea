@@ -27,13 +27,9 @@ export const resultData = (
         const found: Record<string, Schema.Json> = {};
 
         for (const id of ids) {
-            const outcome = yield* journal.outcome(id);
+            const outcome = yield* journal.outcome(ticketId, id);
 
-            if (outcome?.data === undefined) continue;
-
-            const intent = yield* journal.intent(id);
-
-            if (intent?.ticketId === ticketId) found[id] = outcome.data;
+            if (outcome?.data !== undefined) found[id] = outcome.data;
         }
 
         return found;

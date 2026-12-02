@@ -5,6 +5,7 @@ import * as Execution from "../../lifecycle/execution.ts";
 import * as Lifecycle from "../../lifecycle/ticket.ts";
 import * as Membership from "../../membership.ts";
 import type { Ticket, TicketInput } from "../../models/ticket.ts";
+import { cancelOfTicket } from "../../schedule-timers.ts";
 import type { After, EnginePart } from "../part.ts";
 import type { TicketOwnership } from "./ownership.ts";
 
@@ -15,7 +16,7 @@ export const ticketWorkPart = (
     part: EnginePart,
     ownership: TicketOwnership
 ) => {
-    const { now, apply, updateThread, threadOf, saveMembership } = part;
+    const { now, apply, updateThread, threadOf, saveMembership, timers } = part;
     const { letGo, resolve } = ownership;
 
     /**
@@ -85,6 +86,18 @@ export const ticketWorkPart = (
             yield* resolve(ticket, how.outcome, lettingGo, at);
 
             const ending = yield* apply(Lifecycle.end(ticket, how, reason, at));
+
+            // A person's stop ends what the work scheduled too: its chat schedules make no more requests in a
+            // person's name. An end of any other kind keeps them: a schedule outlives the work that set it up.
+            if (ending !== undefined && how.by === "person") {
+                const cancelled = yield* cancelOfTicket(timers, ticket.id);
+
+                if (cancelled.length > 0)
+                    yield* Effect.logInfo("schedules cancelled by a stop", {
+                        ticket: ticket.id,
+                        schedules: cancelled,
+                    });
+            }
 
             // Its Threads no longer reach it; each remembers it for an Eval that may reopen it.
             if (ending !== undefined)

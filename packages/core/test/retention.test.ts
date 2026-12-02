@@ -116,7 +116,9 @@ for (const [name, layer] of Object.entries(adapters)) {
 
                     // The agent's steps and the tool's result are gone; the Ticket is still there to read.
                     expect(yield* journal.transcript("old")).toEqual([]);
-                    expect(yield* journal.outcome("call-old")).toBeUndefined();
+                    expect(
+                        yield* journal.outcome("old", "call-old")
+                    ).toBeUndefined();
                     expect(yield* journal.inbox("old")).toEqual([]);
                     expect(yield* store.ticket("old")).toMatchObject({
                         title: "Ticket old",
@@ -130,7 +132,7 @@ for (const [name, layer] of Object.entries(adapters)) {
                     for (const id of ["recent", "open"]) {
                         expect(yield* journal.transcript(id)).toHaveLength(2);
                         expect(
-                            yield* journal.outcome(`call-${id}`)
+                            yield* journal.outcome(id, `call-${id}`)
                         ).toBeDefined();
                         expect(yield* journal.inbox(id)).toHaveLength(1);
                     }

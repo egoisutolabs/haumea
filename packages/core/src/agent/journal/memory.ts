@@ -2,16 +2,19 @@
 // Ticket), and the operations of the port on one Ref. The layer of it is `MemoryJournal` in `journal.ts`.
 import { Effect, Ref } from "effect";
 import type { Prompt } from "effect/ai";
-import type {
-    CallIntent,
-    CallOutcome,
-    InboxEntry,
-    Journal,
+import {
+    CallAmbiguous,
+    CallBegunTwice,
+    mayBeginAgain,
+    type CallIntent,
+    type CallOutcome,
+    type InboxEntry,
+    type Journal,
 } from "../journal.ts";
 
 // The state, and its changes that are more than one field.
 
-/** Everything the memory Journal holds, as one value in one Ref. */
+/** Everything the memory Journal holds, as one value in one Ref. The calls are by `callKey`: Ticket and call id. */
 export interface MemoryState {
     readonly transcripts: ReadonlyMap<string, ReadonlyArray<Prompt.Message>>;
     readonly intents: ReadonlyMap<string, CallIntent>;
@@ -44,6 +47,10 @@ export const taking = (
 export const inputKey = (ticketId: string, inputId: string): string =>
     `${ticketId}\u0000${inputId}`;
 
+/** The key of one call of one Ticket: the same call id in another Ticket is another call. */
+export const callKey = (ticketId: string, callId: string): string =>
+    `${ticketId}\u0000${callId}`;
+
 /** A Journal with nothing in it. */
 export const empty: MemoryState = {
     transcripts: new Map(),
@@ -58,7 +65,7 @@ export const cleared = (
     ticketId: string
 ): readonly [boolean, MemoryState] => {
     const calls = Array.from(s.intents.values()).flatMap((intent) =>
-        intent.ticketId === ticketId ? [intent.id] : []
+        intent.ticketId === ticketId ? [callKey(ticketId, intent.id)] : []
     );
 
     const inputs = Array.from(s.inputs).filter(
@@ -117,17 +124,67 @@ export const memoryJournal = Effect.gen(function* () {
                 transcripts: new Map(s.transcripts).set(ticketId, messages),
             })),
         begin: (intent) =>
-            Ref.update(state, (s) => ({
-                ...s,
-                intents: new Map(s.intents).set(intent.id, intent),
-            })),
-        finish: (callId, output) =>
-            Ref.update(state, (s) => ({
-                ...s,
-                outcomes: new Map(s.outcomes).set(callId, output),
-            })),
-        outcome: (callId) => Effect.map(read, (s) => s.outcomes.get(callId)),
-        intent: (callId) => Effect.map(read, (s) => s.intents.get(callId)),
+            Ref.modify(state, (s) => {
+                const key = callKey(intent.ticketId, intent.id);
+                const before = s.intents.get(key);
+
+                if (
+                    before !== undefined &&
+                    !mayBeginAgain(before, s.outcomes.has(key), intent)
+                )
+                    return [false, s];
+
+                return [
+                    true,
+                    { ...s, intents: new Map(s.intents).set(key, intent) },
+                ];
+            }).pipe(
+                Effect.flatMap((written) =>
+                    written
+                        ? Effect.void
+                        : Effect.die(
+                              new CallBegunTwice(
+                                  intent.ticketId,
+                                  intent.id,
+                                  intent.tool
+                              )
+                          )
+                )
+            ),
+        // An outcome belongs to an intent: one for a call that was never begun is not kept, as in SQLite.
+        finish: (callId, output, ticketId) =>
+            Ref.modify(state, (s) => {
+                const keys =
+                    ticketId === undefined
+                        ? Array.from(s.intents.values()).flatMap((intent) =>
+                              intent.id === callId
+                                  ? [callKey(intent.ticketId, callId)]
+                                  : []
+                          )
+                        : [callKey(ticketId, callId)];
+
+                const key = keys[0];
+
+                if (keys.length > 1) return [false, s];
+
+                return [
+                    true,
+                    key !== undefined && s.intents.has(key)
+                        ? {
+                              ...s,
+                              outcomes: new Map(s.outcomes).set(key, output),
+                          }
+                        : s,
+                ];
+            }).pipe(
+                Effect.flatMap((one) =>
+                    one ? Effect.void : Effect.die(new CallAmbiguous(callId))
+                )
+            ),
+        outcome: (ticketId, callId) =>
+            Effect.map(read, (s) => s.outcomes.get(callKey(ticketId, callId))),
+        intent: (ticketId, callId) =>
+            Effect.map(read, (s) => s.intents.get(callKey(ticketId, callId))),
         used: (ticketId) =>
             Effect.map(read, (s) =>
                 Array.from(s.intents.values()).some(
@@ -139,7 +196,7 @@ export const memoryJournal = Effect.gen(function* () {
                 Array.from(s.intents.values()).filter(
                     (intent) =>
                         intent.ticketId === ticketId &&
-                        !s.outcomes.has(intent.id)
+                        !s.outcomes.has(callKey(ticketId, intent.id))
                 )
             ),
         callsOfTool: (tool, since) =>

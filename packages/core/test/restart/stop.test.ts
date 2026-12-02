@@ -42,9 +42,9 @@ for (const storage of ["memory", "sqlite"] as const) {
                         { callId: "cut" },
                     ]);
                     expect(ticket?.uncertain).toHaveLength(1);
-                    expect((yield* live.journal.outcome("cut"))?.text).toBe(
-                        INTERRUPTED
-                    );
+                    expect(
+                        (yield* live.journal.outcome("k-m1", "cut"))?.text
+                    ).toBe(INTERRUPTED);
                     expect(
                         yield* Context.get(live.context, Activities).get("k-m1")
                     ).toBeUndefined();

@@ -20,9 +20,10 @@ In each batch:
 
 - The gate checks each Trigger. A refused Trigger gets its own `ignore` Decision.
 - A Trigger that a Ticket owns was accepted already: it is not assessed again, so a batch that is queued a second time opens no second Ticket. The fresh Triggers beside it keep their Eval.
-- The primary Trigger gives the Eval its strength. The newest explicit Trigger wins, by the time of the event, not by the order of arrival. If no Trigger is explicit, the newest inferred one wins.
+- The primary Trigger gives the Eval its strength. The newest explicit Trigger wins, by the time of the event, not by the order of arrival. If no Trigger is explicit, the newest inferred one that may open work alone wins (a follow-up that the gate refuses alone, `refusedAlone`, does not), and else the newest one.
+- The primary lends its strength to nothing beside it: each Trigger keeps its own gate result to the end of the Eval ([002 Policy](002-policy.md), section 3.2). A message of a person who is not allowed is never a request of a Ticket that the Eval opens or attaches to; it gets its own `ignore` Decision.
 - The assessor gets the primary Trigger and the full batch. The Decision records all Trigger ids of the batch.
-- An accepted Ticket starts with all messages of the batch. It takes part in every Thread of those messages, and answers in each of their conversations.
+- An accepted Ticket starts with the messages of the batch that may reach it: the requests, and what it reads only as `context` (an event beside a person's request). It takes part in every Thread of its requests, answers in each of their conversations, and follows the Threads of its context for context.
 - An accept needs a title, a scope and a reason with text; an assessment without one is not valid, and the model is asked again.
 - A message that is assessed again keeps its earlier judgments in the Decision (`earlier`, the last 20). A message that an Eval holds now is not queued for a second one.
 - While a Ticket waits for a person after a `blocked` or `failed` Report, an event, a bot's message or a context message does not wake its agent: it is kept (`held`) and goes with the person's next message, or with a retry.
@@ -77,7 +78,7 @@ Which Tickets are on a Thread, and how, is Thread membership (`packages/core/src
 These Tickets own the message. The `Disposition` record of the message stores its owners, its hand-backs and the Tickets that resolved it.
 The rules are pure steps in `packages/core/src/core/ownership.ts` (terms in `GLOSSARY.md`); the Engine keeps the transaction and queues the Eval.
 
-- A Ticket owns the messages of the batch that opened it, and the follow-ups that reach it while it is open.
+- A Ticket owns the requests of the batch that opened it, and the follow-ups that reach it while it is open. A message it got only as `context` is not its own.
 - No message resumes an ended Ticket by itself. A message on its Thread goes to an Eval, which sees the Thread's ended Tickets and may `attach` the message to one: that reopens it. Thus a new request in a direct chat, which is one Thread for ever, opens a new Ticket.
 - A message leaves a Ticket at most once (a hand-back, or let go when the Ticket ends unread). It goes to a fresh Eval when no Ticket owns it any more and no `stop` Decision settled it. Only a `stop` Decision settles a released message. An earlier `accept`, `attach` or `ignore` of the same message does not.
 - The message a Ticket was opened for (`originTriggerId`) never leaves it: the Ticket's outcome answers it, and `resolve` records that. The agent reports `dropped` when that work is not its own.

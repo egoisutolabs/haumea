@@ -104,7 +104,7 @@ export const innerCalls = (options: InnerCallsOptions) => {
         open.clear();
 
         const intents = yield* Effect.forEach(left, ([id]) =>
-            journal.intent(id)
+            journal.intent(session.ticket.id, id)
         );
 
         const unknown = intents.flatMap((intent) =>
@@ -120,7 +120,11 @@ export const innerCalls = (options: InnerCallsOptions) => {
             (intent) =>
                 intent === undefined
                     ? Effect.void
-                    : journal.finish(intent.id, errorOutput(CUT_BY_END)),
+                    : journal.finish(
+                          intent.id,
+                          errorOutput(CUT_BY_END),
+                          intent.ticketId
+                      ),
             { discard: true }
         );
 

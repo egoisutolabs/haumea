@@ -2,6 +2,8 @@
 // route in the failure of two instances that share one, are redacted for the secrets of the owning plugin.
 import { Effect, Exit, Layer } from "effect";
 import { expect, it } from "vitest";
+import { FetchHttpClient, HttpRouter } from "effect/http";
+import { collectingInbox } from "../../src/sources/inbox.ts";
 import { SourceError } from "../../src/sources/kind.ts";
 import { loadInstances } from "../../src/sources/registry.ts";
 import { configured, secret } from "../support/plugin/redact.ts";
@@ -56,9 +58,18 @@ it("redacts the failure of a Source's routes for the secrets of its plugin", asy
 
     const failure = failureOf(
         await Effect.runPromiseExit(
-            Effect.scoped(Layer.build(instance!.routes!)).pipe(
-                // SAFETY: the layer fails before it reads a router or an Inbox; the test gives none.
-                (built) => built as Effect.Effect<never, SourceError>
+            Effect.scoped(
+                Layer.build(
+                    instance!.routes!.pipe(
+                        Layer.provide(
+                            Layer.mergeAll(
+                                HttpRouter.layer,
+                                collectingInbox([]),
+                                FetchHttpClient.layer
+                            )
+                        )
+                    )
+                )
             )
         )
     );

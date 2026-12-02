@@ -4,8 +4,9 @@
 import {
     Context,
     Data,
-    type Duration,
+    Duration,
     Effect,
+    Option,
     Predicate,
     type Schema,
     Stream,
@@ -36,7 +37,10 @@ import type {
 import type { ReceiveAnswers } from "../source/event.ts";
 import type { PluginRequest, Verdict } from "../source/verify.ts";
 import { asked, hostWork } from "../work.ts";
-import type { Erased, PluginHost } from "./host.ts";
+import type { Erased } from "./host.ts";
+import { declared, type DeclaredPart } from "./made.ts";
+import { plain, written } from "./plain.ts";
+import { confinedSetup } from "./setup.ts";
 import {
     type Fitting,
     functionFault,
@@ -46,33 +50,6 @@ import {
     type SuccessOf,
 } from "./returns.ts";
 import { CurrentCommand, CurrentTicket, PluginData } from "./services.ts";
-
-declare const Requirements: unique symbol;
-
-/**
- * A declared part: `R` is what its Effects still need, `Name` the name a message of the compiler gives it, and
- * `bind` gives the part as the host holds it, for one host.
- */
-export interface DeclaredPart<
-    Tag extends string,
-    Bound,
-    out R,
-    out Name extends string = string,
-> {
-    readonly [Requirements]?: (_: never) => R;
-    readonly _tag: Tag;
-    readonly name: Name;
-    readonly bind: (host: PluginHost) => Bound;
-}
-
-/** Whether a given value is a declared part of this kind. */
-export const isDeclared = <Entry, Tag extends string>(
-    part: Entry,
-    tag: Tag
-): part is Entry & DeclaredPart<Tag, Erased, Erased> =>
-    Predicate.hasProperty(part, "_tag") &&
-    part._tag === tag &&
-    Predicate.hasProperty(part, "bind");
 
 /** A bound part while it is built: each function is added only when the author gave it. */
 type Draft<T> = { -readonly [K in keyof T]: T[K] };
@@ -175,11 +152,12 @@ export type HooksOf<Call, Result, Activity> = Fitting<
 
 /** The declared hooks of a definition. */
 const hooksOf = <Call, Result, Activity>(
-    definition: HooksDefinition<Call, Result, Activity>
-): DeclaredHooks<Erased, Erased> => ({
-    _tag: "haumea/Hooks",
-    name: "hooks",
-    bind: (host) => {
+    given: HooksDefinition<Call, Result, Activity>
+): DeclaredHooks<Erased, Erased> => {
+    // The definition is read one time, here: a later change of it changes nothing.
+    const definition = written(given);
+
+    return declared("haumea/Hooks", "hooks", (host): PluginHooks => {
         // SAFETY: `RightAnswer` and `ReturnsEffect` checked the functions where the hooks are declared, and the
         // host checks what each one answers when it runs (`asked`, and `gates.ts` for the value).
         // A field that no hook has stays, so that the check of the parts names it with the hooks that exist.
@@ -193,19 +171,20 @@ const hooksOf = <Call, Result, Activity>(
         }))
             refuse(functionFault(`The hook \`${name}\``, hook, 1));
 
-        const hooks: Draft<PluginHooks> = { ...unknown };
+        const hooks: Draft<PluginHooks> = { ...plain(unknown) };
 
         if (toolCall !== undefined)
             hooks.toolCall = (event) =>
                 hostWork(
-                    host
-                        .run(
-                            "hook.toolCall",
-                            eventAttributes(event),
-                            Context.make(CurrentTicket, event.ticket),
-                            asked("The hook `toolCall`", () => toolCall(event))
-                        )
-                        .pipe(
+                    host.run(
+                        "hook.toolCall",
+                        eventAttributes(event),
+                        Context.make(CurrentTicket, event.ticket),
+                        // The two refusals become their data in the plugin's own fiber: the host reads the
+                        // answer as a copy, and no object of the plugin.
+                        asked("The hook `toolCall`", () =>
+                            toolCall(event)
+                        ).pipe(
                             Effect.catchIf(
                                 (failure) => failure instanceof ToolCallDenied,
                                 (denied) =>
@@ -222,6 +201,7 @@ const hooksOf = <Call, Result, Activity>(
                                     })
                             )
                         )
+                    )
                 );
 
         if (toolResult !== undefined)
@@ -247,8 +227,8 @@ const hooksOf = <Call, Result, Activity>(
                 );
 
         return hooks;
-    },
-});
+    });
+};
 
 // Commands.
 
@@ -298,57 +278,66 @@ export const declareCommand = <
 
 /** The declared command of a definition. */
 const commandOf = <Run, Name extends string, Lazy>(
-    definition: CommandDefinition<Run, Name, Lazy>
-): DeclaredCommand<Erased, Name, Lazy> => ({
-    _tag: "haumea/Command",
-    name: definition.name,
-    bind: (host) => {
-        // SAFETY: `ReturnsEffect` checked `run` where the command is declared; `asked` checks its answer.
-        const run = definition.run as (words: ReadonlyArray<string>) => Notice;
+    given: CommandDefinition<Run, Name, Lazy>
+): DeclaredCommand<Erased, Name, Lazy> => {
+    // The definition is read one time, here: a later change of it changes nothing.
+    const definition = written(given);
 
-        refuse(
-            functionFault(
-                `\`run\` of the command ${definition.name}`,
-                run,
-                1,
-                run === undefined
-                    ? REQUIRED
-                    : "The second parameter `context` is gone: it is the service CurrentCommand (`const command = yield* haumea.CurrentCommand`), and `command.say(text)` is an Effect."
-            )
-        );
+    return declared(
+        "haumea/Command",
+        definition.name,
+        (host): PluginCommand => {
+            // SAFETY: `ReturnsEffect` checked `run` where the command is declared; `asked` checks its answer.
+            const run = definition.run as (
+                words: ReadonlyArray<string>
+            ) => Notice;
 
-        // A field that no command has stays, so that the check of the parts names it.
-        const { layer: _layer, ...written } = definition;
+            refuse(
+                functionFault(
+                    `\`run\` of the command ${definition.name}`,
+                    run,
+                    1,
+                    run === undefined
+                        ? REQUIRED
+                        : "The second parameter `context` is gone: it is the service CurrentCommand (`const command = yield* haumea.CurrentCommand`), and `command.say(text)` is an Effect."
+                )
+            );
 
-        return {
-            ...written,
-            run: (words, context) =>
-                hostWork(
-                    host.run(
-                        `command.${definition.name}`,
-                        {},
-                        Context.make(CurrentCommand, {
-                            words,
-                            env: context.env,
-                            cwd: context.cwd,
-                            config: context.config,
-                            secrets: context.secrets,
-                            settings: context.settings,
-                            // Read at use: the directory is made only for a command that asks for it.
-                            get dataDir() {
-                                return context.dataDir;
-                            },
-                            say: (text) => Effect.sync(() => context.say(text)),
-                        }),
-                        asked(`\`run\` of the command ${definition.name}`, () =>
-                            run(words)
-                        ),
-                        { layer: definition.layer !== false }
-                    )
-                ),
-        };
-    },
-});
+            // A field that no command has stays, so that the check of the parts names it.
+            const { layer: _layer, run: _run, ...data } = definition;
+
+            return {
+                ...plain(data),
+                run: (words, context) =>
+                    hostWork(
+                        host.run(
+                            `command.${definition.name}`,
+                            {},
+                            Context.make(CurrentCommand, {
+                                words,
+                                env: context.env,
+                                cwd: context.cwd,
+                                config: context.config,
+                                secrets: context.secrets,
+                                settings: context.settings,
+                                // Read at use: the directory is made only for a command that asks for it.
+                                get dataDir() {
+                                    return context.dataDir;
+                                },
+                                say: (text) =>
+                                    Effect.sync(() => context.say(text)),
+                            }),
+                            asked(
+                                `\`run\` of the command ${definition.name}`,
+                                () => run(words)
+                            ),
+                            { layer: definition.layer !== false }
+                        )
+                    ),
+            };
+        }
+    );
+};
 
 // Custom models.
 
@@ -430,11 +419,12 @@ export const declareModel = <Made, const Name extends string = string>(
 
 /** The declared model of a definition. */
 const modelOf = <Made, Name extends string>(
-    definition: ModelDefinition<Made, Name>
-): DeclaredModel<Erased, Name> => ({
-    _tag: "haumea/Model",
-    name: definition.name,
-    bind: (host) => {
+    given: ModelDefinition<Made, Name>
+): DeclaredModel<Erased, Name> => {
+    // The definition is read one time, here: a later change of it changes nothing.
+    const definition = written(given);
+
+    return declared("haumea/Model", definition.name, (host): CustomModel => {
         // SAFETY: `ReturnsAnswer` checked `generate` where the model is declared; its answer is checked below.
         const generate = definition.generate as (
             request: ModelRequest
@@ -453,9 +443,11 @@ const modelOf = <Made, Name extends string>(
             )
         );
 
+        const { generate: _generate, ...data } = definition;
+
         return {
             // A field that no model has stays, so that the check of the parts names it.
-            ...definition,
+            ...plain(data),
             generate: (request) =>
                 hostWork(
                     host.run(
@@ -463,11 +455,14 @@ const modelOf = <Made, Name extends string>(
                         {},
                         Context.empty(),
                         Effect.suspend(() => {
-                            const made = generate({
-                                system: request.system,
-                                messages: request.messages,
-                                tools: request.tools,
-                            });
+                            // The plugin gets a copy of the request: the history stays the host's own.
+                            const made = generate(
+                                plain({
+                                    system: request.system,
+                                    messages: request.messages,
+                                    tools: request.tools,
+                                })
+                            );
 
                             return Stream.isStream(made)
                                 ? collected(made, request.onText)
@@ -476,8 +471,8 @@ const modelOf = <Made, Name extends string>(
                     )
                 ),
         };
-    },
-});
+    });
+};
 
 // Simple Sources.
 
@@ -618,17 +613,22 @@ export const declareSource = <
 
 /** The declared kind of a definition. */
 const sourceOf = <S, Checked, Received, Sent, Turn, Kind extends string>(
-    definition: SourceDefinition<S, Checked, Received, Sent, Turn, Kind>
-): DeclaredSource<Erased, Kind> => ({
-    _tag: "haumea/Source",
-    name: definition.kind,
-    bind: (host) => {
+    given: SourceDefinition<S, Checked, Received, Sent, Turn, Kind>
+): DeclaredSource<Erased, Kind> => {
+    // The definition is read one time, here: a later change of it changes nothing.
+    const definition = written(given);
+
+    return declared("haumea/Source", definition.kind, (host): SourceKind => {
         const {
             verify: _verify,
             receive: _receive,
             send: _send,
             poll: _poll,
-            ...rest
+            settings,
+            setup,
+            secret,
+            binds,
+            ...data
         } = definition;
 
         // SAFETY: `ReturnsEffect` checked each function where the Source is declared; `asked` checks its answer.
@@ -644,7 +644,24 @@ const sourceOf = <S, Checked, Received, Sent, Turn, Kind extends string>(
         refuse(functionFault(place("send"), send, 2));
         refuse(functionFault(place("poll.run"), poll?.run, 2));
 
-        const bound: Draft<SimpleSource<S>> = rest;
+        // The data of the definition is the host's own copy; the Schema of the settings stays what it is, and
+        // the three plain functions run in a fiber that holds nothing (`host.sync`).
+        const bound: Draft<SimpleSource<S>> = { ...plain(data), settings };
+
+        if (setup !== undefined)
+            bound.setup = Predicate.isFunction(setup)
+                ? confinedSetup(host, setup)
+                : setup;
+
+        if (secret !== undefined)
+            bound.secret = Predicate.isFunction(secret)
+                ? (given) => host.sync(() => secret(given))
+                : secret;
+
+        if (binds !== undefined)
+            bound.binds = Predicate.isFunction(binds)
+                ? (event) => host.sync(() => binds(plain(event)))
+                : binds;
 
         /** Keep the cursor of a turn whose events are all stored. A turn without a cursor keeps the old one. */
         const kept = (instance: string, cursor: Schema.Json | undefined) =>
@@ -698,7 +715,11 @@ const sourceOf = <S, Checked, Received, Sent, Turn, Kind extends string>(
 
         if (poll !== undefined)
             bound.poll = {
-                every: poll.every,
+                // A duration is read into the host's own value: the loop sleeps on it at each turn.
+                every: Option.getOrElse(
+                    Duration.fromInput(poll.every),
+                    () => poll.every
+                ),
                 turn: (instance, settings) =>
                     hostWork(
                         host.run(
@@ -728,15 +749,20 @@ const sourceOf = <S, Checked, Received, Sent, Turn, Kind extends string>(
                                               )
                                           );
 
+                                // The events and the cursor are the host's own copies; the commit is the
+                                // host's own Effect.
+                                const next = plain(turn.cursor);
+
                                 return {
-                                    events: turn.events,
-                                    commit: kept(instance, turn.cursor),
+                                    events: plain(turn.events),
+                                    commit: kept(instance, next),
                                 };
-                            })
+                            }),
+                            { ownAnswer: true }
                         )
                     ),
             };
 
-        return simpleSource<S>(bound);
-    },
-});
+        return simpleSource<S>(bound, host);
+    });
+};

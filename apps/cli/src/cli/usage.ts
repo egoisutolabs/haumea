@@ -528,13 +528,24 @@ export const USAGE = {
                 "load one more plugin file, for this run only",
             ],
             [
+                "haumea ask --offline --plugin <file> --allow <tool>=<tier>",
+                "give the file's tool a tier, for this run only",
+            ],
+            [
                 "haumea ask --offline --logs --trace",
                 "show what the plugins' parts log, and their spans at the end",
             ],
         ],
-        options: ["--offline", "--logs", "--trace", "--plugin <file>"],
-        example: "haumea ask --offline --plugin ./pager.mjs",
-        more: "`haumea tools` shows each tool with its arguments, and `haumea tools <name>` a `call` line to type.\n`--plugin` may be given more than once. The config is not changed, so the file is gone at the next run.",
+        options: [
+            "--offline",
+            "--logs",
+            "--trace",
+            "--plugin <file>",
+            "--allow <tool>=<tier>",
+        ],
+        example:
+            "haumea ask --offline --plugin ./pager.mjs --allow 'pager_*=read'",
+        more: "The session reads the Policy in force, as `haumea tools` does: the state's newest revision once this home has served, else the config file's. Its first lines say which.\n`haumea tools` shows each tool with its arguments, and `haumea tools <name>` a `call` line to type.\n`--plugin` and `--allow` may be given more than once. The config and the Policy are not changed, so the file and its tiers are gone at the next run.\n`--allow` is offline only, and gives a tier only to a tool of a `--plugin` file that no rule of the Policy names: it never changes a rule that is there, a deny included.",
     },
     backup: {
         menu: "backup [file]",

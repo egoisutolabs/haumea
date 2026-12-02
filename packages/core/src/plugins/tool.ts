@@ -142,8 +142,18 @@ const definitionFault = <A>(tool: BoundTool<A>): string | undefined => {
         : undefined;
 };
 
+/**
+ * Where the decoding of a call's arguments runs. A Schema is the plugin's: its filters and transformations are
+ * the plugin's code, so `haumea.tool` gives the plugin's own fiber here. The default runs it where it is called.
+ */
+export type Decoding = <Decoded, E>(
+    work: Effect.Effect<Decoded, E>
+) => Effect.Effect<Decoded, E>;
+
+const HERE: Decoding = (work) => work;
+
 /** The JSON Schema the model gets, and the decoder of a call's arguments, for either form of `parameters`. */
-const argumentsOf = <A>(tool: BoundTool<A>) => {
+const argumentsOf = <A>(tool: BoundTool<A>, decoding: Decoding) => {
     const given = tool.parameters;
 
     if (!Schema.isSchema(given))
@@ -182,7 +192,9 @@ const argumentsOf = <A>(tool: BoundTool<A>) => {
             ...(named ?? document.schema),
             $defs: document.definitions,
         } as AgentTool["parameters"],
-        decode: (args: ToolArgs) => Effect.mapError(decode(args), String),
+        // The failure becomes its text in the same fiber: the host reads no object of the Schema.
+        decode: (args: ToolArgs) =>
+            decoding(Effect.mapError(decode(args), String)),
     };
 };
 
@@ -190,7 +202,10 @@ const argumentsOf = <A>(tool: BoundTool<A>) => {
  * The tool of the agent loop for a plugin's tool. A definition with a missing part throws here, while the plugin
  * loads, and not at the first call an agent makes.
  */
-export const pluginTool = <A>(tool: BoundTool<A>): AgentTool => {
+export const pluginTool = <A>(
+    tool: BoundTool<A>,
+    decoding: Decoding = HERE
+): AgentTool => {
     // Only the list of tools knows the place of a tool without a name: the check of the parts refuses it there.
     if (!Predicate.isString(tool.name) || tool.name === "") return UNNAMED_TOOL;
 
@@ -198,7 +213,7 @@ export const pluginTool = <A>(tool: BoundTool<A>): AgentTool => {
 
     if (fault !== undefined) throw new TypeError(fault);
 
-    const { parameters, decode } = argumentsOf(tool);
+    const { parameters, decode } = argumentsOf(tool, decoding);
 
     return {
         name: tool.name,
@@ -224,10 +239,11 @@ export const toolFault = (tool: WeakKey): string | undefined =>
  */
 export const checkedTool = <A>(
     tool: BoundTool<A>,
-    written?: string
+    written?: string,
+    decoding: Decoding = HERE
 ): AgentTool => {
     try {
-        const made = pluginTool(tool);
+        const made = pluginTool(tool, decoding);
 
         // A fault of the functions as their author wrote them, which the bound form no longer shows.
         if (written !== undefined && made !== UNNAMED_TOOL)

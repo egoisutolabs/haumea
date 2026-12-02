@@ -4,8 +4,11 @@ import { refusedSettingsMistakes } from "../app/config/settings.ts";
 import {
     type Contribution,
     definePlugin,
+    isBound,
     type PluginAnswer,
+    renamed,
 } from "./contribution.ts";
+import { apartSync } from "./declared/apart.ts";
 import { schemaFault, schemaFaults, SETTINGS, STRICT } from "./fault.ts";
 import { loadedPlugin, type LoadedPlugin } from "./loaded.ts";
 
@@ -101,51 +104,63 @@ export const configured = <S>(
             `\`haumea.configure({ ... })\` cannot be used: ${schemaFault(defined.failure, definition)}`
         );
 
-    const schema = jsonSchemaOf(definition.settings);
+    // The definition is read one time, here: a later change of it changes nothing.
+    const { name, settings, make } = definition;
+    const schema = jsonSchemaOf(settings);
 
-    return {
+    // The Schema is the plugin's: its filters are the plugin's code, so each decoding runs in a fiber that holds
+    // nothing, whoever of the host asks.
+    const recipe: ConfiguredPlugin = Object.freeze({
         _tag: "haumea/ConfiguredPlugin",
-        name: definition.name,
+        name,
         schema,
-        faults: (entry) => {
-            const decoded = Schema.decodeUnknownResult(
-                definition.settings,
-                STRICT
-            )(entry);
+        faults: (entry: Readonly<Record<string, Schema.Json>>) =>
+            apartSync(() => {
+                const decoded = Schema.decodeUnknownResult(
+                    settings,
+                    STRICT
+                )(entry);
 
-            return decoded._tag === "Failure"
-                ? schemaFaults(decoded.failure, entry, SETTINGS)
-                : [];
-        },
-        build: (entry) => {
-            const decoded = Schema.decodeUnknownResult(
-                definition.settings,
-                STRICT
-            )(entry);
+                return decoded._tag === "Failure"
+                    ? schemaFaults(decoded.failure, entry, SETTINGS)
+                    : [];
+            }),
+        build: (entry: Readonly<Record<string, Schema.Json>>) =>
+            apartSync(() => {
+                const decoded = Schema.decodeUnknownResult(
+                    settings,
+                    STRICT
+                )(entry);
 
-            if (decoded._tag === "Failure")
-                throw new SettingsMistakes(
-                    definition.name,
-                    refusedSettingsMistakes(
-                        schema,
-                        decoded.failure,
-                        entry,
-                        `pluginSettings.${definition.name}`,
-                        `the plugin ${definition.name}`
-                    )
-                );
+                if (decoded._tag === "Failure")
+                    throw new SettingsMistakes(
+                        name,
+                        refusedSettingsMistakes(
+                            schema,
+                            decoded.failure,
+                            entry,
+                            `pluginSettings.${name}`,
+                            `the plugin ${name}`
+                        )
+                    );
 
-            return definition.make(decoded.success);
-        },
-    };
+                return make(decoded.success);
+            }),
+    });
+
+    recipes.add(recipe);
+
+    return recipe;
 };
 
-/** Whether the answer asks the loader to decode settings first. */
+/** The recipes that `haumea.configure` made. An object that a plugin wrote with their tag is none. */
+const recipes = new WeakSet<object>();
+
+/** Whether the answer is a recipe of `haumea.configure`, which asks the loader to decode settings first. */
 export const isConfigured = (
     answer: PluginAnswer | ConfiguredPlugin
 ): answer is ConfiguredPlugin =>
-    Predicate.hasProperty(answer, "_tag") &&
-    answer._tag === "haumea/ConfiguredPlugin";
+    Predicate.isObject(answer) && recipes.has(answer);
 
 const schemaPart = (
     recipe: ConfiguredPlugin
@@ -193,7 +208,8 @@ export const configuredParts = (
 
     const parts = recipe.build(entry === undefined ? {} : entry);
 
-    if (!Predicate.isObject(parts))
+    // Only parts that haumea bound are loaded: `make` answers them through `haumea.configure` or `haumea.plugin`.
+    if (!isBound(parts))
         throw new TypeError(
             `The plugin ${recipe.name} must make plugin parts.`
         );
@@ -204,11 +220,7 @@ export const configuredParts = (
         );
 
     return {
-        ...loadedPlugin(
-            recipe.name,
-            definePlugin({ ...parts, name: recipe.name }),
-            dataDir
-        ),
+        ...loadedPlugin(recipe.name, renamed(parts, recipe.name), dataDir),
         settingsFaults: recipe.faults,
         ...schemaPart(recipe),
     };

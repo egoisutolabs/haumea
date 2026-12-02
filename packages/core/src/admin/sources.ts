@@ -31,11 +31,10 @@ export const citedSources = (
         const found: Record<string, CitedSource> = {};
 
         for (const id of ids) {
-            const intent = yield* journal.intent(id);
-            const outcome = yield* journal.outcome(id);
+            const intent = yield* journal.intent(ticket.id, id);
+            const outcome = yield* journal.outcome(ticket.id, id);
 
-            if (intent?.ticketId !== ticket.id || outcome === undefined)
-                continue;
+            if (intent === undefined || outcome === undefined) continue;
 
             found[id] = {
                 tool: intent.tool,

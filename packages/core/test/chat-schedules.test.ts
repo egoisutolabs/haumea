@@ -201,6 +201,65 @@ describe("schedules from chat", () => {
     );
 
     it.effect(
+        "is cancelled by a person's stop of the Ticket that made it, and outlives a Ticket that ends otherwise",
+        () =>
+            Effect.gen(function* () {
+                const { book, ticket, fire, raw, store, engine } =
+                    yield* opened;
+
+                const made = yield* book.create(ticket, weekly);
+                const id = "id" in made ? made.id : "";
+                const here = { source: "teams", address: "c1" };
+
+                // Another Ticket's schedule is not the stopped work's.
+                yield* engine.receive({
+                    ...person,
+                    id: "m9",
+                    threads: ["teams:c9"],
+                });
+
+                const other = yield* store.ticket("k-m9");
+
+                if (other === undefined)
+                    return yield* Effect.die(
+                        "the second request opened no Ticket"
+                    );
+
+                yield* book.create(other, weekly);
+                expect((yield* book.list(here)).length).toBe(2);
+
+                // Alice stops the work: what it scheduled stops with it.
+                yield* engine.stop(ticket.id, "stopped by a person");
+                expect(
+                    (yield* book.list(here)).map(
+                        (entry) => entry.schedule.ticketId
+                    )
+                ).toEqual(["k-m9"]);
+
+                // Monday comes: the stopped work's schedule makes no request in Alice's name.
+                yield* TestClock.setTime(MONDAY);
+                yield* fire(MONDAY);
+                yield* raw.drain(`schedule:${id}`);
+                expect(
+                    (yield* store.tickets).some((entry) =>
+                        entry.threads.includes(`schedule:${id}`)
+                    )
+                ).toBe(false);
+
+                // A Ticket that completes keeps its schedule: it outlives the work that set it up.
+                yield* engine.report("k-m9", {
+                    state: "ready",
+                    text: "Set up.",
+                    evidence: [],
+                });
+                expect((yield* store.ticket("k-m9"))?.ended?.by).not.toBe(
+                    "person"
+                );
+                expect((yield* book.list(here)).length).toBe(1);
+            })
+    );
+
+    it.effect(
         "stops, with one note in the conversation, once its owner is no longer on the allowed list",
         () =>
             Effect.gen(function* () {

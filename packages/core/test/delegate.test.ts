@@ -112,7 +112,7 @@ describe("haumea_delegate", () => {
                 expect((yield* Ref.get(runs)).map(([name]) => name)).toEqual([
                     "jenkins_get_build",
                 ]);
-                expect(yield* journal.intent("k-1/d1:1")).toMatchObject({
+                expect(yield* journal.intent("k-1", "k-1/d1:1")).toMatchObject({
                     ticketId: "k-1",
                     tool: "jenkins_get_build",
                 });

@@ -1,5 +1,5 @@
 // The layers of the harness: the app of main.ts with state in memory, the terminal as its one Source, and the
-// config and the Policy with the person at the terminal on the allowed list.
+// config, and the Policy in force with the person at the terminal on the allowed list (`policy.ts`).
 import { NodeServices } from "@effect/platform-node";
 import { MemoryJournal } from "@haumea/core/agent/journal.ts";
 import { AssessorLive } from "@haumea/core/app/assessment.ts";
@@ -24,7 +24,7 @@ import {
     OutboxLive,
     ReplyDelivery,
 } from "@haumea/core/core/outbox.ts";
-import { PolicySource, Bindings } from "@haumea/core/core/ports.ts";
+import { Bindings } from "@haumea/core/core/ports.ts";
 import { MemoryTimers } from "@haumea/core/core/timers.ts";
 import { Activities } from "@haumea/core/executor/activity.ts";
 import { AgentExecutor } from "@haumea/core/executor/agent.ts";
@@ -43,8 +43,15 @@ import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { BUNDLED } from "../bundled.ts";
 import { RESERVED } from "../cli/host-commands.ts";
-import { extraPlugins, OFFLINE, OfflineLlm, offlineEnv } from "./offline.ts";
-import { PERSON, SOURCE, TerminalChannels } from "./terminal.ts";
+import {
+    extraAllowances,
+    extraPlugins,
+    OFFLINE,
+    OfflineLlm,
+    offlineEnv,
+} from "./offline.ts";
+import { askPolicy } from "./policy.ts";
+import { SOURCE, TerminalChannels } from "./terminal.ts";
 
 /** The config of the harness: the same file as `haumea serve` reads. Its Sources do not run here. */
 const DevConfig = Layer.effect(
@@ -58,30 +65,6 @@ const DevConfig = Layer.effect(
             [SOURCE]
         )
     )
-);
-
-/** The configured Policy, with the person at the terminal on the allowed list of the `terminal` Source. */
-const DevPolicy = Layer.effect(
-    PolicySource,
-    Effect.gen(function* () {
-        const config = yield* HaumeaConfig;
-        const policy = config.policy;
-
-        const part = policy.sources[SOURCE] ?? {
-            allowed: [],
-            bots: [],
-            admission: {},
-        };
-
-        const allowed = [...part.allowed, { id: PERSON.id, name: PERSON.name }];
-
-        const current = {
-            ...policy,
-            sources: { ...policy.sources, [SOURCE]: { ...part, allowed } },
-        };
-
-        return { current: Effect.succeed(current) };
-    })
 );
 
 const State = Layer.mergeAll(
@@ -148,7 +131,8 @@ export const App = Layer.mergeAll(
     Layer.provideMerge(
         Layer.mergeAll(
             Ports,
-            DevPolicy,
+            // The Policy in force, with the person at the terminal allowed; the tiers of `--allow`, offline.
+            askPolicy(extraPlugins(), extraAllowances()),
             ConfiguredSettings,
             Schedules.configured
         )

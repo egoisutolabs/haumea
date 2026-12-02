@@ -62,6 +62,11 @@ export interface AgentHarnessOptions {
     readonly destinations?: ReadonlyArray<Destination>;
     /** The stored scripts (`haumea_run_script`); none by default. */
     readonly scripts?: Layer.Layer<StoredScripts, unknown>;
+    /**
+     * The Journal and the Store, by default in memory and new for each harness. A test of a restart builds them
+     * one time and gives them to two harnesses: the second one is the process after the restart.
+     */
+    readonly state?: Layer.Layer<Journal | Store>;
 }
 
 /** One turn of the scripted model: the parts of its answer, or the failure of the request. */
@@ -150,9 +155,8 @@ export const agentHarness = (
                 Layer.provide(MemoryApprovalLog),
                 Layer.provide(MemoryTimers)
             ),
-            MemoryJournal,
+            options.state ?? Layer.mergeAll(MemoryJournal, MemoryStore),
             MemoryLessons,
-            MemoryStore,
             Activities.layer,
             options.services ?? Services.none,
             options.scripts ?? StoredScripts.none,

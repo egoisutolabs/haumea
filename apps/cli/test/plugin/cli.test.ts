@@ -108,6 +108,7 @@ it("adds and removes package names, preserving the config when npm fails", async
     );
     expect(at.run).toHaveBeenCalledWith("npm", [
         "install",
+        "--legacy-peer-deps",
         "--save-exact",
         "--prefix",
         at.dir,
@@ -131,6 +132,7 @@ it("adds and removes package names, preserving the config when npm fails", async
     expect(await at.cli("plugin", "remove", "@team/rota")).toBe(0);
     expect(at.run).toHaveBeenLastCalledWith("npm", [
         "uninstall",
+        "--legacy-peer-deps",
         "--prefix",
         at.dir,
         "@team/rota",

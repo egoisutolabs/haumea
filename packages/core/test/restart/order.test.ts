@@ -69,7 +69,7 @@ for (const { storage, first, inner, kind } of cases) {
 
                             if (first === HALT && generation === 1) {
                                 expect(
-                                    yield* live.journal.outcome("cut")
+                                    yield* live.journal.outcome("k-m1", "cut")
                                 ).toBeUndefined();
                                 expect(
                                     (yield* live.store.ticket("k-m1"))
@@ -85,7 +85,10 @@ for (const { storage, first, inner, kind } of cases) {
 
                             const ticket = yield* live.store.ticket("k-m1");
 
-                            const output = yield* live.journal.outcome("cut");
+                            const output = yield* live.journal.outcome(
+                                "k-m1",
+                                "cut"
+                            );
 
                             const unknown =
                                 kind === "write" || kind === "unknown";

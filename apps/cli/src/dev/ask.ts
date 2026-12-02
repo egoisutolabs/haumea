@@ -12,6 +12,7 @@ import { spanCollector } from "@haumea/core/plugins/testing/trace.ts";
 import { Effect, Layer, Logger, References, Schedule } from "effect";
 import { App } from "./layers.ts";
 import { OFFLINE_NOTICE, askOptions, askWords } from "./offline.ts";
+import { SessionPolicy } from "./policy.ts";
 import { THREAD, ask, message, terminal } from "./terminal.ts";
 
 /** The operator's commands of the harness: what a person does outside a conversation (`EngineForPeople`). */
@@ -130,14 +131,14 @@ const evidenceLines = (ticket: Ticket) =>
 
         for (const report of ticket.reports) {
             for (const entry of report.evidence ?? []) {
-                const intent = yield* journal.intent(entry.callId);
+                const intent = yield* journal.intent(ticket.id, entry.callId);
                 // A call a script made: `<ticket>/<outer call>:<n>`; the outer call's intent says which script.
                 const outer = /^[^/]+\/(.+):\d+$/.exec(entry.callId)?.[1];
 
                 const via =
                     outer === undefined
                         ? undefined
-                        : yield* journal.intent(outer);
+                        : yield* journal.intent(ticket.id, outer);
 
                 lines.push(
                     `    evidence ${entry.callId} (${intent?.tool ?? "in the transcript"}${via === undefined ? "" : `, via ${via.tool}`}): ${entry.claim}${entry.quote === undefined ? "" : ` "${entry.quote}"`}`
@@ -177,6 +178,7 @@ const session = (offline: boolean, extra: ReadonlyArray<string>) =>
     Effect.gen(function* () {
         const engine = yield* Engine;
         const tools = (yield* Toolbox).tools;
+        const policy = yield* SessionPolicy;
 
         yield* Effect.sync(() =>
             console.log(
@@ -187,6 +189,8 @@ const session = (offline: boolean, extra: ReadonlyArray<string>) =>
                         : [
                               `Loaded for this run only: ${extra.join(", ")}. The config is not changed.`,
                           ]),
+                    // Which Policy decides each call, and the tiers the person gave for this run only.
+                    ...policy.lines,
                     ...(offline ? [OFFLINE_NOTICE] : []),
                     "",
                 ].join("\n")

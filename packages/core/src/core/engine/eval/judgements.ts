@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import { MAX_EXPIRIES, outOfRetries, requeued, settled } from "../../batch.ts";
 import { batchIds, type EnginePart, type After } from "../part.ts";
 import type { Replies } from "../replies.ts";
-import { judge, stopRefusal } from "../../policy/judge.ts";
+import { assessedOf, judge, stopRefusal } from "../../policy/judge.ts";
 import type { Assessed } from "../../models/decision.ts";
 import type { Assessment } from "../../ports.ts";
 import type { Tickets } from "../tickets.ts";
@@ -137,7 +137,7 @@ export const evalJudgementsPart = (
 
         switch (judgement._tag) {
             case "Open":
-                return accept(eval_, judgement);
+                return accept(eval_, judgement, assessedOf(assessment));
             case "Attach":
                 return attachTo(
                     eval_,

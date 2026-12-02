@@ -109,6 +109,8 @@ lock prevents halt and launch from writing outcomes at the same time; the stored
 Thus either order gives the same result: an eligible read runs again and adds no uncertain entry; a write is
 reconciled or recorded uncertain once. Another restart keeps saved outcomes and does not repeat completed calls.
 
+A run whose fiber ends with a defect is accounted for at once, as a crash is ([008 Agents at work](008-agents.md), section 2): its calls with an intent and no outcome get a result (a write is recorded as uncertain), the session is released, and the Assignment reports `failed`; a later Input starts a run.
+
 A person's STOP ends the current Assignment without a replacement. Its halt still records every call with an
 intent and no outcome as interrupted and uncertain, including reads. If the person stops a replacement before
 its launch, that replacement's halt accounts for the inherited calls. A cancelled call can still have changed the other system.
@@ -141,7 +143,7 @@ A Ticket ends in one transaction with what it owns (dsh `end` and `letGo`):
 
 Every minute, after the restart rule, two passes run:
 
-1. The self-repair pass (`Engine.repair`) looks for work that no record owns: a pending Assignment whose `launch` effect is gone, `undelivered` Inputs whose `delivery` effect is gone, or a running Assignment that has not settled and that no session runs. It asks the Executor what it holds for the Assignment (`Executor.holds`): the effect queue stays the Executor's own. A finding must hold on two passes in a row, so work that moves is not touched. The pass queues the work again, or replaces the Assignment, and records the repair on the Ticket (`repairs`). It repairs each kind at most twice since the Ticket's latest Report; then the Ticket reports `blocked`, and a person's message releases it.
+1. The self-repair pass (`Engine.repair`) looks for work that no record owns: a pending Assignment whose `launch` effect is gone, `undelivered` Inputs whose `delivery` effect is gone, or a running Assignment that has not settled and that no session runs, or whose session's runs ended (no live run fiber). It asks the Executor what it holds for the Assignment (`Executor.holds`): the effect queue stays the Executor's own. A finding must hold on two passes in a row, so work that moves is not touched. The pass queues the work again, or replaces the Assignment, and records the repair on the Ticket (`repairs`). It repairs each kind at most twice since the Ticket's latest Report; then the Ticket reports `blocked`, and a person's message releases it.
 2. The stall watch (`watchPass`) sends one notice when an agent makes no progress for 15 minutes, a tool call runs for an hour, or a launch waits 30 minutes. The message id names the point of progress, so the outbox sends it one time. The watch changes no record.
 
 `waitingOf` (`packages/core/src/core/stage.ts`) derives what a Ticket waits for, and who acts next: a person (an Approval or an answer), the worker, a new event, or nothing. A Report counts only while no Input reached its Assignment after it. The orchestrator's Ticket list shows it.
@@ -155,20 +157,20 @@ If the agent did not read the request before the Ticket ended, `letGo` sends it 
 
 The state is in one SQLite file (`state.path`). The migrations of `packages/core/src/store/sqlite/database.ts` make these tables:
 
-| Table                                         | Contents                                                                                                           |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `dispositions`                                | The owners and the hand-backs of each person's message that reached Tickets (migration `0004_dispositions`).       |
-| `triggers`, `threads`, `tickets`, `decisions` | One JSON document for each record. The Schema of `core/models/` decodes it.                                        |
-| `transcript`                                  | The messages of each Ticket, in order. `Prompt.Message` decodes them.                                              |
-| `tool_calls`                                  | The intent of each external call, and its outcome.                                                                 |
-| `inbox`                                       | The Inputs of each Ticket, with a `taken` flag. The key is the Ticket and the Input id.                            |
-| `timers`                                      | The durable timers, with their due time.                                                                           |
-| `outbox`                                      | The outbox receipts: each outbound message, its state, attempts and last error (migration `0006_outbox`).          |
-| `effect`                                      | The durable effects, with their payload, queue position, generation and retry state (`0007_effects`).              |
-| `approvals`                                   | Each Approval request and its state (migration `0008_approvals`).                                                  |
-| `transcript_checkpoint`                       | The summary and the kept messages that a transcript starts from after a compaction (`0003_transcript_checkpoint`). |
-| `policy_revision`                             | Each saved Policy as a full snapshot (`0011_policy`). The newest one is the Policy in force.                       |
-| `lesson`                                      | The Lessons that haumea keeps for later Tickets (`0014_lessons`; [008 Agents at work](008-agents.md), section 11). |
+| Table                                         | Contents                                                                                                                |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `dispositions`                                | The owners and the hand-backs of each person's message that reached Tickets (migration `0004_dispositions`).            |
+| `triggers`, `threads`, `tickets`, `decisions` | One JSON document for each record. The Schema of `core/models/` decodes it.                                             |
+| `transcript`                                  | The messages of each Ticket, in order. `Prompt.Message` decodes them.                                                   |
+| `tool_calls`                                  | The intent of each external call, and its outcome. The key is the Ticket and the call id (`0017_tool_calls_by_ticket`). |
+| `inbox`                                       | The Inputs of each Ticket, with a `taken` flag. The key is the Ticket and the Input id.                                 |
+| `timers`                                      | The durable timers, with their due time.                                                                                |
+| `outbox`                                      | The outbox receipts: each outbound message, its state, attempts and last error (migration `0006_outbox`).               |
+| `effect`                                      | The durable effects, with their payload, queue position, generation and retry state (`0007_effects`).                   |
+| `approvals`                                   | Each Approval request and its state (migration `0008_approvals`).                                                       |
+| `transcript_checkpoint`                       | The summary and the kept messages that a transcript starts from after a compaction (`0003_transcript_checkpoint`).      |
+| `policy_revision`                             | Each saved Policy as a full snapshot (`0011_policy`). The newest one is the Policy in force.                            |
+| `lesson`                                      | The Lessons that haumea keeps for later Tickets (`0014_lessons`; [008 Agents at work](008-agents.md), section 11).      |
 
 ### 8.1 What keeps the state small
 

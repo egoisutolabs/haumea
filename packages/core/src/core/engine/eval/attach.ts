@@ -1,9 +1,15 @@
-// The `Attach` judgement of an Eval: the batch goes to an existing Ticket as follow-ups or as context, and an ended
-// Ticket reopens under its Mandate, unless the attach is refused.
+// The `Attach` judgement of an Eval: each Trigger of the batch goes to an existing Ticket as a follow-up or as
+// context, or not at all, by its own gate result; an ended Ticket reopens under its Mandate, unless the attach is
+// refused.
 import { Effect } from "effect";
 import { isOpen } from "../../models/ticket.ts";
 import * as Ownership from "../../ownership.ts";
-import { attachRefusal } from "../../policy/judge.ts";
+import { primaryOf } from "../../batch.ts";
+import {
+    attachRefusal,
+    attachStanding,
+    standingsOf,
+} from "../../policy/judge.ts";
 import type { Assessed } from "../../models/decision.ts";
 import type { Batch } from "./gate.ts";
 import { batchIds, triggerInput, type EnginePart } from "../part.ts";
@@ -14,8 +20,11 @@ export const evalAttachPart = (part: EnginePart, tickets: Tickets) => {
 
     /**
      * Route a batch to an existing Ticket, whose agent then decides the messages as follow-ups. A Ticket never gets
-     * back a message that it handed back; an ended Ticket reopens under its Mandate (`attachRefusal`). An inferred
-     * batch reaches an open Ticket with an explicit Mandate only as context.
+     * back a message that it handed back; an ended Ticket reopens under its Mandate (`attachRefusal`).
+     *
+     * Each Trigger of the batch is to the target what its own gate result makes it (`attachStanding`): a request
+     * that the Ticket owns, context that it does not (what nobody asked for, beside work a person asked for), or
+     * nothing, with an `ignore` Decision of its own.
      */
     const attachTo = (
         eval_: Batch,
@@ -25,10 +34,33 @@ export const evalAttachPart = (part: EnginePart, tickets: Tickets) => {
     ) =>
         Effect.gen(function* () {
             const { thread, policy, batch, primary } = eval_;
-            const trigger = primary.trigger;
             const target = yield* store.ticket(ticketId);
 
-            const dispositions = yield* Effect.forEach(batch, (entry) =>
+            const refusal = (why: string) =>
+                `attach refused: ${why} (${ticketId})`;
+
+            const { taken, refused } =
+                target === undefined
+                    ? { taken: [], refused: [] }
+                    : standingsOf(eval_.admitted, (entry) =>
+                          attachStanding(entry, primary, target)
+                      );
+
+            for (const { entry, reason: why } of refused)
+                yield* decide(entry.trigger, thread, policy, {
+                    kind: "ignore",
+                    reason: refusal(why),
+                    assessed,
+                });
+
+            // The Trigger that gives the attach its strength: the primary, unless it is nothing to the target.
+            const lead = primaryOf(taken.map(({ entry }) => entry));
+            const routed = taken.map(({ entry }) => entry.trigger);
+
+            if (target !== undefined && lead === undefined)
+                return "ignored" as const;
+
+            const dispositions = yield* Effect.forEach(routed, (entry) =>
                 store.disposition(entry.id)
             );
 
@@ -43,7 +75,7 @@ export const evalAttachPart = (part: EnginePart, tickets: Tickets) => {
 
             const why = attachRefusal(
                 target,
-                primary,
+                lead ?? primary,
                 {
                     handedBack: dispositions.some(
                         (entry) => !Ownership.mayTake(entry, ticketId)
@@ -53,25 +85,26 @@ export const evalAttachPart = (part: EnginePart, tickets: Tickets) => {
                 policy
             );
 
-            if (why !== undefined || target === undefined)
-                return yield* decide(trigger, thread, policy, {
-                    kind: "ignore",
-                    reason: `attach refused: ${why ?? "no such Ticket"} (${ticketId})`,
-                    assessed,
-                    ...batchIds(batch),
-                }).pipe(Effect.as("ignored" as const));
+            if (why !== undefined || target === undefined || lead === undefined)
+                return yield* decide(
+                    (lead ?? primary).trigger,
+                    thread,
+                    policy,
+                    {
+                        kind: "ignore",
+                        reason: refusal(why ?? "no such Ticket"),
+                        assessed,
+                        ...batchIds(target === undefined ? batch : routed),
+                    }
+                ).pipe(Effect.as("ignored" as const));
 
             const at = yield* now;
 
-            // What nobody asked for does not steer work that a person asked for: an inferred batch informs an
-            // open Ticket with an explicit Mandate. The Ticket follows the Thread for context and owns nothing.
-            const informs =
-                isOpen(target) &&
-                primary.strength === "inferred" &&
-                target.mandate.strength === "explicit";
+            // A Ticket that gets a request takes part in the Thread, so it stops following it only for context;
+            // an ended Ticket that the attach reopens takes part again in the Thread it opened on too. A Ticket
+            // that the batch only informs follows the Thread for context and owns nothing.
+            const informs = taken.every(({ context }) => context);
 
-            // An attach makes the Ticket take part in the Thread, so it stops following it only for context.
-            // An ended Ticket that it reopens takes part again in the Thread it opened on too.
             const joined = informs
                 ? yield* tickets.followThread(target, thread.key)
                 : yield* tickets.join(
@@ -86,32 +119,41 @@ export const evalAttachPart = (part: EnginePart, tickets: Tickets) => {
                             )
                   );
 
-            if (!informs)
-                yield* Effect.forEach(
-                    batch,
-                    (entry) => tickets.own(entry.id, [ticketId]),
-                    { discard: true }
-                );
+            yield* Effect.forEach(
+                taken,
+                ({ entry, context }) =>
+                    context
+                        ? Effect.void
+                        : tickets.own(entry.trigger.id, [ticketId]),
+                { discard: true }
+            );
 
-            const [first, ...rest] = batch.map((entry) =>
-                triggerInput(entry, at, informs)
+            const inputs = taken.map(({ entry, context }) =>
+                triggerInput(entry.trigger, at, context)
             );
 
             let latest = joined;
 
-            if (first !== undefined)
-                latest = isOpen(joined)
-                    ? yield* tickets.addInput(joined, first)
-                    : yield* tickets.resume(joined, first);
+            // An ended Ticket reopens with the request that reopens it; the rest follow in the order they came.
+            if (!isOpen(joined)) {
+                const opener =
+                    inputs.find((input) => input.context !== true) ?? inputs[0];
 
-            for (const input of rest)
-                latest = yield* tickets.addInput(latest, input);
+                if (opener !== undefined)
+                    latest = yield* tickets.resume(joined, opener);
 
-            yield* decide(trigger, thread, policy, {
+                for (const input of inputs)
+                    if (input !== opener)
+                        latest = yield* tickets.addInput(latest, input);
+            } else
+                for (const input of inputs)
+                    latest = yield* tickets.addInput(latest, input);
+
+            yield* decide(lead.trigger, thread, policy, {
                 kind: "attach",
                 reason,
                 ticketId,
-                ...batchIds(batch),
+                ...batchIds(routed),
             });
 
             return "attached" as const;

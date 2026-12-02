@@ -1,9 +1,15 @@
-// The chat schedules at work (part C5–C7). Each one is stored as its own timer: the payload is the schedule and its
-// next run's time, so it survives a restart with no table of its own, and cancelling it removes the timer. This file
-// holds the timer of a schedule, the run when its timer is due with the timer of the run after it, and the service.
-import { Effect, Option, Schema, Clock, Queue, Layer } from "effect";
-import { ChatSchedule } from "../core/models/schedule.ts";
+// The chat schedules at work (part C5–C7). Each one is stored as its own timer (`core/schedule-timers.ts`). This file
+// holds the run when its timer is due with the timer of the run after it, and the service.
+import { Effect, Option, Clock, Queue, Layer } from "effect";
+import type { ChatSchedule } from "../core/models/schedule.ts";
 import { Timers } from "../core/timers.ts";
+import {
+    arm,
+    CHAT_SCHEDULE,
+    decode,
+    stored,
+    timerId,
+} from "../core/schedule-timers.ts";
 import { Engine, type EngineForSources } from "../core/engine.ts";
 import { handlers } from "../core/handlers.ts";
 import * as Membership from "../core/membership.ts";
@@ -20,58 +26,6 @@ import {
 import { Admitted } from "../sources/inbox.ts";
 import { isOpen, type Ticket } from "../core/models/ticket.ts";
 import { ScheduleBook } from "../core/schedule-book.ts";
-
-/** The timer kind of a chat schedule's next run. */
-export const CHAT_SCHEDULE = "chat-schedule";
-
-const ChatDue = Schema.fromJsonString(
-    Schema.Struct({
-        schedule: ChatSchedule,
-        at: Schema.Number,
-        /** Set when an early firing set the timer again, so the runner keeps it. */
-        checked: Schema.optionalKey(Schema.Number),
-    })
-);
-
-/** The id of the timer of a chat schedule. */
-export const timerId = (id: string): string => `chat-schedule:${id}`;
-
-/** A stored chat schedule and its next run, when the payload of a timer reads as one. */
-export const decode = Schema.decodeUnknownOption(ChatDue);
-
-/** Set the timer of a chat schedule's next run. */
-export const arm = (
-    timers: Timers["Service"],
-    schedule: ChatSchedule,
-    at: number,
-    checked?: number
-) =>
-    Effect.gen(function* () {
-        const payload = yield* Schema.encodeEffect(ChatDue)(
-            checked === undefined ? { schedule, at } : { schedule, at, checked }
-        ).pipe(Effect.orDie);
-
-        yield* timers.schedule({
-            id: timerId(schedule.id),
-            kind: CHAT_SCHEDULE,
-            at,
-            payload,
-        });
-    });
-
-/** Every stored chat schedule, with its next run. */
-export const stored = (timers: Timers["Service"]) =>
-    Effect.map(timers.due(Number.MAX_SAFE_INTEGER), (all) =>
-        all.flatMap((timer) => {
-            if (timer.kind !== CHAT_SCHEDULE) return [];
-
-            const due = decode(timer.payload);
-
-            return Option.isSome(due)
-                ? [{ schedule: due.value.schedule, next: due.value.at }]
-                : [];
-        })
-    );
 
 /**
  * The handler of `chat-schedule` timers: as for a config schedule, but the run is its owner's request, so it stops,

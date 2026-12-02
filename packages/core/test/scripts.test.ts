@@ -177,17 +177,17 @@ describe("stored scripts", () => {
                 ]);
 
                 // The run is a call of its own, recorded with the script's hash; the inner call hangs off its id.
-                const run = yield* journal.intent("c1");
+                const run = yield* journal.intent("k-1", "c1");
 
                 expect(run).toMatchObject({
                     tool: "script:hosts-with-errors",
                     replay: "unsafe",
                 });
                 expect(run?.args["script_hash"]).toHaveLength(16);
-                expect((yield* journal.outcome("c1"))?.text).toContain(
+                expect((yield* journal.outcome("k-1", "c1"))?.text).toContain(
                     'return: ["a"]'
                 );
-                expect(yield* journal.intent("k-1/c1:1")).toMatchObject({
+                expect(yield* journal.intent("k-1", "k-1/c1:1")).toMatchObject({
                     tool: "datadog_search_logs",
                 });
             })

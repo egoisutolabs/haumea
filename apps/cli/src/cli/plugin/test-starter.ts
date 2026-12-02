@@ -111,6 +111,13 @@ const HELPERS = {
 const PARTS = ["--source", "--tool", "--hook", "--command"] as const;
 
 /**
+ * The ending of the TypeScript plugin that the test imports. It is not written into the import below as one
+ * text: the build of this package turns every `from "./<file>.ts"` of its source into `.js`, and would so change
+ * the text of the starter's test, too, into an import of a file that does not exist.
+ */
+const TS = ".ts";
+
+/**
  * Render the test file of a starter: one test for each chosen part, on Node's own test runner. It imports the
  * testing kit by its public name, which `haumea plugin test` resolves to the installed haumea.
  */
@@ -135,7 +142,7 @@ export const starterTestText = (
         'import assert from "node:assert/strict";',
         `import { ${helpers.join(", ")} } from "@haumea/core/testing";`,
         'import { Effect } from "effect";',
-        ...(typescript ? [`import plugin from "./${name}.ts";`] : []),
+        ...(typescript ? [`import plugin from "./${name}${TS}";`] : []),
         "",
         "// Each test loads the plugin through the checks of haumea's own loader.",
         typescript

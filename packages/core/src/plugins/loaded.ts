@@ -5,12 +5,14 @@ import type { SourceKind } from "../sources/kind.ts";
 import type { PluginAgent } from "./agent.ts";
 import { type LoadedCommand, loadedCommand } from "./command.ts";
 import type { PluginHost } from "./declared/host.ts";
-import { isDeclared } from "./declared/parts.ts";
+import { isDeclared } from "./declared/made.ts";
 import { hostPlugin } from "./declared/plugin.ts";
 import { pluginData, temporaryDataRoot } from "./data.ts";
 import {
     type AnsweredPart,
     type Contribution,
+    hostOf,
+    isBound,
     PLUGIN_API_VERSION,
     type PluginAnswer,
     type PluginStatus,
@@ -66,6 +68,7 @@ export interface LoadedPlugin {
     readonly hosts?: ReadonlyArray<PluginHost>;
 }
 
+/** Whether an answered part says that it is bound parts. Only `isBound` says whether haumea made it. */
 const isContribution = (
     part: SourceKind | Contribution
 ): part is Contribution =>
@@ -83,17 +86,14 @@ export const loadedPlugin = (
     answer: PluginAnswer,
     dataDir: () => string = UNPLACED
 ): LoadedPlugin => {
-    // A Source kind of the simple form that the plugin answered by itself is a plugin of that one kind.
-    const parts = [answer]
-        .flat()
-        .map((part: AnsweredPart): SourceKind | Contribution =>
-            isDeclared(part, "haumea/Source")
-                ? hostPlugin({ sources: [part] })
-                : part
-        );
+    // The answer is read one time: a list that a plugin changes later is no list of the host.
+    const answered: ReadonlyArray<AnsweredPart> = Array.from([answer].flat());
 
     // Every fault of every part is found before any of it is used, so one run tells them all.
-    const faults = parts.flatMap((part) => {
+    const faults = answered.flatMap((part) => {
+        // A Source kind of the simple form is checked by its constructor, when it is bound below.
+        if (isDeclared(part, "haumea/Source")) return [];
+
         if (!Predicate.isObject(part))
             return [
                 "it must answer a Source kind, `haumea.plugin({ ... })`, or a list of them",
@@ -113,7 +113,11 @@ export const loadedPlugin = (
 
     if (faults.length > 0) throw new PluginFaults(faults);
 
-    const named = parts.filter(isContribution);
+    // A Source kind that the plugin answered by itself is a plugin of that one kind: its functions run through
+    // a host as the functions of every other part do.
+    const named = answered.map((part) =>
+        isBound(part) ? part : hostPlugin({ sources: [part] })
+    );
 
     const name = named.find((part) => part.name !== undefined)?.name ?? origin;
     const panels = named.flatMap((part) => part.panels ?? []);
@@ -144,9 +148,7 @@ export const loadedPlugin = (
         statuses: named.flatMap((part) =>
             part.status === undefined ? [] : [part.status]
         ),
-        sources: parts.flatMap((part) =>
-            isContribution(part) ? (part.sources ?? []) : [part]
-        ),
+        sources: named.flatMap((part) => part.sources ?? []),
         tools: named.flatMap((part) => part.tools ?? []),
         skills: named.flatMap((part) => part.skills ?? []),
         hooks: named.flatMap((part) =>
@@ -159,9 +161,11 @@ export const loadedPlugin = (
         ),
         models: named.flatMap((part) => part.models ?? []),
         agents: named.flatMap((part) => part.agents ?? []),
-        hosts: named.flatMap((part) =>
-            part.host === undefined ? [] : [part.host]
-        ),
+        hosts: named.flatMap((part) => {
+            const host = hostOf(part);
+
+            return host === undefined ? [] : [host];
+        }),
     };
 
     const noted = notes === "" ? loaded : { ...loaded, notes };

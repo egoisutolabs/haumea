@@ -56,6 +56,12 @@ export interface LoopHooks {
         history: ReadonlyArray<Prompt.Message>,
         tokens: number
     ) => Effect.Effect<ReadonlyArray<Prompt.Message> | undefined>;
+    /**
+     * Whether the host's records hold a call of this agent under the id already, such as an intent of a turn
+     * that a compaction took out of the history. The loop gives such a call of a new answer another id
+     * (`uniqueCallIds`). Without it, only the history is asked.
+     */
+    readonly callIdTaken?: (id: string) => Effect.Effect<boolean>;
 }
 
 /** What one agent runs with. */
@@ -147,24 +153,33 @@ export const toolResults = (
         }),
     });
 
-/** The tool calls in a history that have no result after them, in order. A crash can leave them. */
+/**
+ * The tool calls in a history that have no result after them, in order. A crash can leave them. A result answers
+ * the oldest open call of its id: in a history of before the host made the ids (`uniqueCallIds`), a call whose id
+ * an earlier turn used, and answered, is still a call without a result.
+ */
 export const unansweredCalls = (
     history: ReadonlyArray<Prompt.Message>
 ): ReadonlyArray<ToolCall> => {
-    const answered = new Set<string>();
-    const calls: Array<ToolCall> = [];
+    let open: Array<ToolCall> = [];
 
     for (const message of history) {
         if (message.role === "tool") {
-            for (const part of message.content)
-                if (part.type === "tool-result") answered.add(part.id);
+            for (const part of message.content) {
+                if (part.type !== "tool-result") continue;
+
+                const answered = open.findIndex((call) => call.id === part.id);
+
+                if (answered >= 0)
+                    open = open.filter((_, index) => index !== answered);
+            }
         }
 
         if (message.role === "assistant") {
             for (const part of message.content) {
                 if (part.type !== "tool-call") continue;
 
-                calls.push({
+                open.push({
                     id: part.id,
                     name: part.name,
                     args: Option.getOrElse(decodeArgs(part.params), () => ({})),
@@ -173,8 +188,68 @@ export const unansweredCalls = (
         }
     }
 
-    return calls.filter((call) => !answered.has(call.id));
+    return open;
 };
+
+/** The ids of the tool calls and results in a history. */
+export const callIdsOf = (
+    history: ReadonlyArray<Prompt.Message>
+): ReadonlySet<string> =>
+    new Set(
+        history.flatMap((message) =>
+            message.role === "assistant" || message.role === "tool"
+                ? message.content.flatMap((part) =>
+                      part.type === "tool-call" || part.type === "tool-result"
+                          ? [part.id]
+                          : []
+                  )
+                : []
+        )
+    );
+
+/**
+ * Make the ids of the calls of one answer the host's own: an id is used one time by an agent. The identity of a
+ * call is the host's to make, because every record of the call hangs off it (its intent and outcome in the
+ * Journal, its Approval, the evidence that cites it), and a model provider may send an id a second time: some
+ * number the calls of each answer from the start (`call_0`, `call_1`). A call whose id is free keeps it; one
+ * whose id is taken gets it with a counter (`call_0_2`). The answer joins the history with these ids, so the model
+ * reads, and cites, the id that the host's records have. A call that the provider ran itself keeps its id: its
+ * result in the same answer names it.
+ */
+export const uniqueCallIds = <Part extends { readonly type: string }>(
+    parts: ReadonlyArray<Part>,
+    taken: (id: string) => Effect.Effect<boolean>
+): Effect.Effect<Array<Part>> =>
+    Effect.gen(function* () {
+        const given = new Set<string>();
+        const unique: Array<Part> = [];
+
+        for (const part of parts) {
+            if (!isOwnCall(part)) {
+                unique.push(part);
+                continue;
+            }
+
+            let id = part.id;
+
+            for (let count = 2; given.has(id) || (yield* taken(id)); count++)
+                id = `${part.id}_${count}`;
+
+            given.add(id);
+            unique.push(id === part.id ? part : { ...part, id });
+        }
+
+        return unique;
+    });
+
+/** A tool call of an answer that the host runs. */
+const isOwnCall = (part: {
+    readonly type: string;
+}): part is { readonly type: "tool-call"; readonly id: string } =>
+    part.type === "tool-call" &&
+    "id" in part &&
+    typeof part.id === "string" &&
+    !("providerExecuted" in part && part.providerExecuted === true);
 
 // One tool call of a round: an unreadable or unknown call gets an error result, an allowed one runs, a long result is cut.
 
@@ -314,8 +389,17 @@ export const run = (
 
             const response = yield* modelTurn(spec, toolkit, history, turn);
 
+            // The ids of the answer's calls become the host's own before anything records the answer.
+            const known = callIdsOf(history);
+
+            const content = yield* uniqueCallIds(response.content, (id) =>
+                known.has(id)
+                    ? Effect.succeed(true)
+                    : (hooks.callIdTaken?.(id) ?? Effect.succeed(false))
+            );
+
             yield* Effect.forEach(
-                Prompt.fromResponseParts(response.content).content,
+                Prompt.fromResponseParts(content).content,
                 (message) => append(message),
                 {
                     discard: true,
@@ -326,7 +410,9 @@ export const run = (
                 (response.usage.inputTokens.total ?? 0) +
                 (response.usage.outputTokens.total ?? 0);
 
-            const calls = rounds.read(response.toolCalls);
+            const calls = rounds.read(
+                content.filter((part) => part.type === "tool-call")
+            );
 
             if (calls.length === 0) {
                 // A message steered in after the answer starts another turn.

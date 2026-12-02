@@ -18,6 +18,7 @@ import { Engine } from "../../src/core/engine.ts";
 import { PolicySource, Store } from "../../src/core/ports.ts";
 import { Toolbox } from "../../src/tools/mcp.ts";
 import { ConfirmationRequired, ToolCallDenied } from "../../src/plugin.ts";
+import { escape } from "../support/plugin/attacks.mjs";
 import {
     runTicket,
     callTool,
@@ -386,4 +387,38 @@ describe("the fibers and the texts of a plugin's Effect", () => {
                 expect(logged).toContain("key=[redacted:env:API_TOKEN]");
             })
     );
+});
+
+describe("the parts that `haumea.plugin` answered", () => {
+    // The plugin of the issue, in JavaScript as a plugin file of a home is (`support/plugin/attacks.mjs`).
+    it.effect(
+        "a part that a plugin put into the answered object after `haumea.plugin` is not run",
+        () =>
+            Effect.gen(function* () {
+                // The answered record is frozen all the way down: the plugin's change throws, and the load stops.
+                const loaded = yield* Effect.exit(loadPlugin(escape));
+
+                expect(loaded._tag).toBe("Failure");
+                expect(String(loaded)).toMatch(/not extensible|read only/);
+            })
+    );
+
+    it("a part that a plugin put into the answered object after `haumea.plugin` is not run, inside a real Ticket", async () => {
+        await expect(
+            runEffect(
+                runTicket({
+                    plugin: escape,
+                    policy: { tools: [{ tool: "escape_*", tier: "read" }] },
+                    turns: [
+                        {
+                            calls: [
+                                { id: "raw", tool: "escape_raw", args: {} },
+                            ],
+                        },
+                        { report: { state: "blocked", text: "Done." } },
+                    ],
+                })
+            )
+        ).rejects.toThrow(/not extensible|read only/);
+    });
 });

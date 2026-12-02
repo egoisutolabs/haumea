@@ -20,6 +20,7 @@ import {
     pluginDataRoot,
     temporaryDataRoot,
 } from "./data.ts";
+import { apartSync } from "./declared/apart.ts";
 import { faultsOf } from "./fault.ts";
 import { pluginGates } from "./gates.ts";
 import { withExtraFiles } from "./files.ts";
@@ -434,19 +435,29 @@ const loadOne = async (
 ): Promise<LoadedPlugin> => {
     // Each plugin gets its own object: the shared parts, and a data directory that is this plugin's alone.
     const data = pluginData(dataRoot, origin.dataKey);
-    const answer = run(API);
 
-    // The default export declares the plugin: it answers the parts, now. Work belongs in a part.
-    if (Predicate.isPromiseLike(answer) || Effect.isEffect(answer))
-        throw new TypeError(
-            `its default export answered ${Effect.isEffect(answer) ? "an Effect" : "a promise"}. It must answer the parts themselves: \`export default (haumea) => haumea.plugin({ ... })\`, without \`async\`. Work that the plugin does when it starts belongs in \`layer\` or \`start\`, which are Effects.`
-        );
+    // The plugin's function, `make` of its settings and every read of what they answer run in a fiber that
+    // holds nothing: the loader's own fiber and its context are not what `Fiber.getCurrent()` answers there.
+    const loaded = apartSync(() => {
+        const answer = run(API);
 
-    if (isConfigured(answer)) secrets.settings(answer.name);
+        // The default export declares the plugin: it answers the parts, now. Work belongs in a part.
+        if (Predicate.isPromiseLike(answer) || Effect.isEffect(answer))
+            throw new TypeError(
+                `its default export answered ${Effect.isEffect(answer) ? "an Effect" : "a promise"}. It must answer the parts themselves: \`export default (haumea) => haumea.plugin({ ... })\`, without \`async\`. Work that the plugin does when it starts belongs in \`layer\` or \`start\`, which are Effects.`
+            );
 
-    const loaded = isConfigured(answer)
-        ? configuredParts(answer, options.settings, options.missing, data.dir)
-        : loadedPlugin(origin.name, answer, data.dir);
+        if (isConfigured(answer)) secrets.settings(answer.name);
+
+        return isConfigured(answer)
+            ? configuredParts(
+                  answer,
+                  options.settings,
+                  options.missing,
+                  data.dir
+              )
+            : loadedPlugin(origin.name, answer, data.dir);
+    });
 
     secrets.loaded(loaded);
 

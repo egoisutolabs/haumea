@@ -1,12 +1,14 @@
 // The runs of a session. Inputs come in through the Journal's inbox (`deliverInputs`); the session runs until the
 // inbox is empty (`runUntilInboxEmpty`). One run (`runOnce`) is the agent loop on the Inputs it took, in a worker
 // slot; it ends with a Report, the agent's or the host's.
-import { Effect, Result, FiberMap, Queue } from "effect";
+import { Cause, Effect, Exit, FiberMap, Queue, Result } from "effect";
 import { run, type AgentSpec, type LoopHooks } from "../agent/loop.ts";
 import type { ReportInput, Input } from "../core/ports.ts";
 import { withModel, type Llm } from "../llm.ts";
 import type { Journal } from "../agent/journal.ts";
 import type { EngineCalls } from "./engine-calls.ts";
+import type { RecoveryLock } from "./recovery-lock.ts";
+import { runsDied } from "./run-died.ts";
 import { failureText, goingOn } from "./run-failures.ts";
 import type { ExecutorSettings } from "./runtime.ts";
 import type { Session, Sessions } from "./session.ts";
@@ -19,7 +21,9 @@ export interface RunDeps {
     readonly journal: Journal["Service"];
     /** The fibers of the sessions' runs, by Ticket. */
     readonly runs: FiberMap.FiberMap<string>;
-    readonly calls: Pick<EngineCalls["Service"], "report">;
+    readonly calls: Pick<EngineCalls["Service"], "report" | "recordUncertain">;
+    /** The lock the account of a dead run's cut calls holds, as a stop's does (`run-died.ts`). */
+    readonly lock: RecoveryLock;
     readonly llm: Pick<Llm["Service"], "worker">;
     readonly slots: WorkerSlots;
     readonly config: Pick<ExecutorSettings["Service"], "maxTurns">;
@@ -58,7 +62,11 @@ export const deliverInputs = (
         yield* startRuns(deps, session);
     });
 
-/** Start the session's runs in their own fiber, unless they go on already. */
+/**
+ * Start the session's runs in their own fiber, unless they go on already. However the fiber ends, the session no
+ * longer runs; a fiber that ends with a defect is the decision of `runsDied`, never a silent end that leaves the
+ * Ticket running with nobody to run it. An interruption is a stop or a shutdown, whose owner accounts for it.
+ */
 const startRuns = (deps: RunDeps, session: Session) =>
     Effect.gen(function* () {
         if (session.running) return;
@@ -67,7 +75,19 @@ const startRuns = (deps: RunDeps, session: Session) =>
         yield* FiberMap.run(
             deps.runs,
             session.ticket.id,
-            runUntilInboxEmpty(deps, session)
+            runUntilInboxEmpty(deps, session).pipe(
+                Effect.onExit((exit) =>
+                    Effect.gen(function* () {
+                        session.running = false;
+
+                        if (
+                            Exit.isFailure(exit) &&
+                            !Cause.hasInterruptsOnly(exit.cause)
+                        )
+                            yield* runsDied(deps, session, exit.cause);
+                    })
+                )
+            )
         );
     });
 

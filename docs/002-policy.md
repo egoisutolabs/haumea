@@ -166,7 +166,13 @@ The assessment is a model's answer. The judgement (`packages/core/src/core/polic
 | `attach`   | The batch goes to the Ticket, if `attachRefusal` allows         | The same; an ended Ticket only as below                                                                                     |
 | `stop`     | The Ticket stops, if `stopRefusal` allows (section 7)           | Refused                                                                                                                     |
 
-An inferred batch that is attached to an open Ticket with an explicit Mandate only informs it: its messages come to the agent marked `context`, the Ticket becomes a context follower of the Thread and owns nothing there. What nobody asked for does not steer work that a person asked for.
+The judgement reads the primary Trigger of the batch, which gives the Eval its strength. It lends its sender's authority to nothing beside it: each Trigger of the batch keeps its own gate result to the end of the Eval, and the Policy says what each one is to the work (`openStanding`, `attachStanding` in `judge.ts`): a request that the Ticket owns, `context` that it does not own, or nothing.
+
+- A Trigger that may open no work alone (`refusedAlone`: a person who is not allowed and whom no admission row admits, or a message no rule matches) is nothing to a Ticket that an accept opens: it gets an `ignore` Decision of its own, with its own reason (`not_allowed`, `no_rule_matches`), and keeps what the model said as `assessed`. On an attach, a message of a person who is not allowed is never a request of the target either (`attach refused: its sender is not on the allowed list…`). The agent of an open Ticket on the Thread read it as context when it came.
+- What nobody asked for (an inferred Trigger) is `context` of work a person asked for: of a Ticket that a person's request opens, and of an open Ticket with an explicit Mandate, or one that a person's request of the batch reopens. Beside an inferred Mandate, an event is a request only where its own gate result offers the Mandate's rules.
+- An explicit request is a request. Two allowed people in one batch both ask.
+
+The Mandate, the Ticket's conversations and its Threads come from the requests only. An inferred batch that is attached to an open Ticket with an explicit Mandate only informs it: its messages come to the agent marked `context`, the Ticket becomes a context follower of the Thread and owns nothing there. What nobody asked for does not steer work that a person asked for.
 
 `attachRefusal` refuses a missing Ticket, one that a person stopped, and one that handed a message of the batch back. An ended target reopens: its Mandate must hold (section 6), and an inferred batch (an event, or a message nobody sent to the agent) reopens it only where an inferred accept of its rules would be made: mode `auto`, its rules enabled. So an event never reopens a person's Ticket, whose Mandate has no rules.
 

@@ -43,7 +43,7 @@ it("continues after one package fails, skips local files, and preserves disabled
     const run = vi.fn(async (_file: string, args: ReadonlyArray<string>) => {
         if (args.at(-1) === "first@latest")
             return { code: 7, text: "registry down" };
-        const stage = args[3] ?? "";
+        const stage = args[args.indexOf("--prefix") + 1] ?? "";
         fs.cpSync(join(dir, "node_modules"), join(stage, "node_modules"), {
             recursive: true,
         });

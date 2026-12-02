@@ -167,10 +167,11 @@ export const callRecords = (
                     const found: CallFacts & {
                         readonly endedAt: number | undefined;
                     } = {
-                        intent: yield* journal.intent(id),
+                        intent: yield* journal.intent(ticket.id, id),
                         approval: yield* log.get(approvalIdOf(ticket.id, id)),
                         // Absent for a call that was cut, and in a record older than the times.
-                        endedAt: (yield* journal.outcome(id))?.endedAt,
+                        endedAt: (yield* journal.outcome(ticket.id, id))
+                            ?.endedAt,
                     };
 
                     return [id, found] as const;

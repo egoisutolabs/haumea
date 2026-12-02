@@ -253,7 +253,11 @@ export const QueuedExecutor = Layer.effect(
 
                     return live === undefined
                         ? pending
-                        : { ...pending, session: live.assignmentId };
+                        : {
+                              ...pending,
+                              session: live.assignmentId,
+                              running: live.running,
+                          };
                 }),
         };
     })

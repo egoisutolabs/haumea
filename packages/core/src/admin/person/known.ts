@@ -48,7 +48,7 @@ export const workFacts = Effect.gen(function* () {
                 yield* Effect.forEach(callIds(transcript), (id) =>
                     Effect.gen(function* () {
                         const found: CallFacts = {
-                            intent: yield* journal.intent(id),
+                            intent: yield* journal.intent(ticket.id, id),
                             approval:
                                 log === undefined
                                     ? undefined
